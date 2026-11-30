@@ -9,6 +9,7 @@
 // Secrets: JURY_API_KEY, JURY_BASE_URL (the same OpenRouter key as the AI jury). Model: ai_bot_config llm_model.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import AiEng from "../ai-telegram/engine.ts";
+import { ema, atrA, rsi, aggr, structure, tfRead, session, newsNear, strategies, statsFrom, checkPlan, flags } from "./ctx.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -19,12 +20,7 @@ const KEY = env("JURY_API_KEY").trim();
 const SYMS = ["XAUUSD", "BTCUSD", "NQ"], TFS = [5, 15, 60];
 const MODE_FOR_TF = { 15: "intraday", 60: "swing" };   // the engine's own read where a mode trades this timeframe
 
-/* ---------- indicators ---------- */
-const ema = (a, n) => { const k = 2 / (n + 1), o = []; let e = null; a.forEach((v, i) => { e = e == null ? v : v * k + e * (1 - k); o[i] = i >= n - 1 ? e : null; }); return o; };
-function atrA(m, n = 14) { const o = new Array(m.length).fill(null); let a = 0; for (let i = 1; i < m.length; i++) { const tr = Math.max(m[i].h - m[i].l, Math.abs(m[i].h - m[i - 1].c), Math.abs(m[i].l - m[i - 1].c)); a = i <= n ? (a * (i - 1) + tr) / i : (a * (n - 1) + tr) / n; if (i >= n) o[i] = a; } return o; }
-function rsi(c, n = 14) { let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n; for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); }
-
-function context(sym, tf, m) {
+function context(sym, tf, m, extra = {}) {
   const n = m.length - 1, px = m[n].c, dp = px >= 100 ? 2 : 5, f = (v) => +(+v).toFixed(dp);
   const c = m.map((b) => b.c), e20 = ema(c, 20), e50 = ema(c, 50), A = atrA(m), a = A[n];
   // swing highs / lows (3-bar fractal) in the last 200 candles: the nearest 3 above and below price
@@ -44,25 +40,50 @@ function context(sym, tf, m) {
   const mode = MODE_FOR_TF[tf];
   if (mode) { try { const P = AiEng.prep(m, null, mode, sym), ev = AiEng.evalAt(P, n, null);
     engine = { mode, grade: ev.grade, side: ev.side || null, failing: (ev.checks || []).filter((x) => !x.pass).map((x) => x.key) }; } catch (_) { /* optional */ } }
-  const day = m.slice(-Math.round(86400 / (tf * 60)));
+  const day = m.slice(-Math.round(86400 / (tf * 60))), st = structure(m, A, dp), tS = m[n].t + tf * 60;
   return {
     market: sym, timeframe: tf + "m", time_utc: new Date((m[n].t + tf * 60) * 1000).toISOString().slice(0, 16), price: f(px),
     ema20: f(e20[n]), ema50: f(e50[n]), ema20_slope_atr: +((e20[n] - e20[n - 5]) / a).toFixed(2), rsi14: +rsi(c.slice(-200)).toFixed(1), atr14: f(a),
     day_high: f(Math.max(...day.map((b) => b.h))), day_low: f(Math.min(...day.map((b) => b.l))),
     levels_above: above, levels_below: below, zones, engine,
+    structure: st.last, equal_highs: st.equal_highs, equal_lows: st.equal_lows,
+    htf: extra.htf || [], session: session(tS, AiEng.nyMin), news: newsNear(extra.news, tS), strategies: extra.strategies || [], spread: extra.spread ?? null,
     candles: m.slice(-60).map((b) => [new Date(b.t * 1000).toISOString().slice(5, 16), f(b.o), f(b.h), f(b.l), f(b.c)]),
   };
 }
 
+/* ---------- higher timeframes, news and the strategies' record (all optional: a failure only leaves that part out) ---------- */
+const HTF = { 5: [[15, 15, "15m"], [60, 60, "1h"]], 15: [[60, 60, "1h"], [60, 240, "4h"]], 60: [[60, 240, "4h"], [60, 1440, "1d"]] };
+async function getJson(path) { try { const r = await fetch(SITE + path, { signal: AbortSignal.timeout(15000) }); return r.ok ? await r.json() : null; } catch (_) { return null; } }
+async function extras(admin, sym, tf, m) {
+  const want = [...new Set(HTF[tf].map((x) => x[0]).filter((x) => x !== tf))];
+  const [news, ...feeds] = await Promise.all([getJson("/api/news"), ...want.map((x) => getJson(`/api/candles?symbol=${sym}&tf=${x}`))]);
+  const src = { [tf]: m }; want.forEach((x, i) => { if (Array.isArray(feeds[i]?.candles)) src[x] = feeds[i].candles; });
+  const dp = m[m.length - 1].c >= 100 ? 2 : 5;
+  const htf = HTF[tf].map(([from, step, label]) => { const c = src[from]; if (!c) return null; return tfRead(step === from ? c : aggr(c, step * 60), label, dp); }).filter(Boolean);
+  let rows = []; try { const since = new Date(Date.now() - 30 * 86400e3).toISOString(); ({ data: rows } = await admin.from("ai_signals").select("mode,r_result").eq("symbol", sym).gte("created_at", since).not("r_result", "is", null).limit(2000)); } catch (_) { /* no record */ }
+  let strat = []; try { strat = strategies(AiEng, sym, m, tf, statsFrom(rows)); } catch (_) { /* optional */ }
+  return { htf, news, strategies: strat, spread: { XAUUSD: 0.4, BTCUSD: 15, NQ: 1 }[sym] ?? null };
+}
+
 /* ---------- model ---------- */
 const LANG = { en: "English", km: "Khmer (ខ្មែរ)" };
-const SCAN_SYS = (lang) => `You are AROM LLM, the market analyst of AROM TRADE. You get one market's data: price, EMA 20/50, RSI, ATR, the day range, swing levels, unfilled order blocks (OB) and fair value gaps (FVG), the rule engine's own read (may be null) and the last 60 candles (UTC, oldest first: time, open, high, low, close).
-Find at most ONE trade setup that is available now (market order) or at a nearby level (limit order). Use only the data. Do not invent news.
-Rules: the stop goes beyond real structure, between 0.5 and 3 ATR from the entry. TP1 is at least 1R away, at or before the next real level; TP2 is optional. A limit entry must be within 3 ATR of price. If nothing clean exists, set "setup" to null and say what to wait for. Being flat is a valid answer.
-Write every text field in ${LANG[lang] || "English"}, but keep trading terms in English (FVG, OB, EMA, RSI, ATR, bullish, bearish, support, resistance, pullback, breakout, R). Keep numbers as plain numbers.
+const SCAN_SYS = (lang) => `You are AROM LLM, the senior market analyst of AROM TRADE. You get ONE market's data, all computed from real candles:
+- price, EMA 20/50, RSI 14, ATR 14, day range, spread (cost per trade in price units);
+- htf: the higher timeframes (trend, last break of structure, where price sits in the recent range: premium above 60 %, discount below 40 %);
+- structure: the latest BOS / CHoCH on this timeframe; equal_highs / equal_lows: resting liquidity price has not taken yet;
+- levels_above / levels_below (swing levels), zones (unfilled OB / FVG, with distance in ATR);
+- session and killzone; news: high-impact USD events (in_min < 0 = already out);
+- engine and strategies: what AROM's own rule strategies say now (side, grade) and their real 30-day record on this market (trades, win %, average R);
+- the last 60 candles (UTC, oldest first: time, open, high, low, close).
+Work in this order: 1) higher-timeframe bias, 2) structure on this timeframe, 3) the zone or level to trade from, 4) where liquidity sits (targets and traps), 5) session and news, 6) whether the AROM strategies with a good record agree.
+Find at most ONE setup available now (market) or at a nearby level (limit). Use only the data. Do not invent news or prices.
+Rules: trade with the higher-timeframe trend unless a CHoCH on this timeframe clearly shows a reversal (then say so in reasons and keep confidence under 60). Buy in discount / sell in premium where possible. The stop goes beyond real structure or the zone, 0.5 to 3 ATR from the entry, never inside an untaken equal high / low on the stop side. TP1 is at least 1R after the spread and at or before the next real level or liquidity pool; TP2 optional. A limit entry must be within 3 ATR. With high-impact news within 30 minutes, or when the higher timeframes disagree and no CHoCH confirms, prefer no setup. If nothing clean exists, set "setup" to null and say exactly what to wait for (a level and a condition). Being flat is a valid answer.
+Confidence: 70+ only when the higher timeframes, structure, zone and the AROM strategies with a positive record agree; 40-60 for a decent but contested setup; under 40 is not worth trading.
+Write every text field in ${LANG[lang] || "English"}, but keep trading terms in English (FVG, OB, BOS, CHoCH, EMA, RSI, ATR, bullish, bearish, support, resistance, pullback, breakout, liquidity, premium, discount, R). Keep numbers as plain numbers.
 Answer with ONE JSON object and nothing else:
-{"bias":"bullish"|"bearish"|"neutral","setup":{"side":"BUY"|"SELL","order":"market"|"limit","entry":0,"sl":0,"tp1":0,"tp2":0,"invalidation":"max 20 words"}|null,"confidence":0-100,"summary":"max 40 words","reasons":["max 3, max 15 words each"],"risks":["max 3, max 15 words each"],"wait_for":"max 25 words"}`;
-const CHAT_SYS = (lang) => `You are AROM LLM, the market analyst of AROM TRADE. Answer the member's question about the market data and the last scan below. Be concrete and short (max 150 words), use the numbers given, never promise results, and say clearly when the data cannot answer. You do not place trades. Write in ${LANG[lang] || "English"}, keeping trading terms in English (FVG, OB, EMA, RSI, ATR, bullish, bearish, support, resistance).`;
+{"bias":"bullish"|"bearish"|"neutral","setup":{"side":"BUY"|"SELL","order":"market"|"limit","entry":0,"sl":0,"tp1":0,"tp2":0,"invalidation":"max 20 words"}|null,"confidence":0-100,"summary":"max 40 words","reasons":["max 4, max 18 words each"],"risks":["max 3, max 15 words each"],"wait_for":"max 25 words"}`;
+const CHAT_SYS = (lang) => `You are AROM LLM, the market analyst of AROM TRADE. Answer the member's question about the market data and the last scan below. Be concrete and short (max 150 words), use the numbers given (higher timeframes, structure, liquidity, session, news and the AROM strategies' record are in the data), never promise results, and say clearly when the data cannot answer. You do not place trades. Write in ${LANG[lang] || "English"}, keeping trading terms in English (FVG, OB, EMA, RSI, ATR, bullish, bearish, support, resistance).`;
 
 async function ask(model, messages, max) {
   const tries = [{ extra: { reasoning: { effort: "none" } }, max }, { extra: {}, max: max + 2000 }];
@@ -82,25 +103,6 @@ async function ask(model, messages, max) {
   return last;
 }
 
-/* ---------- the model's plan must pass these checks, or it is dropped ---------- */
-function checkPlan(s, ctx) {
-  if (!s || typeof s !== "object") return { setup: null, note: null };
-  const px = ctx.price, a = ctx.atr14, side = String(s.side || "").toUpperCase(), buy = side === "BUY";
-  const [en, sl, t1] = [s.entry, s.sl, s.tp1].map(Number); let t2 = s.tp2 == null || s.tp2 === 0 ? null : Number(s.tp2);
-  const bad = (why) => ({ setup: null, note: why });
-  if (side !== "BUY" && side !== "SELL") return bad("side");
-  if (![en, sl, t1].every(Number.isFinite) || !(a > 0)) return bad("numbers");
-  if (buy ? !(sl < en && t1 > en) : !(sl > en && t1 < en)) return bad("levels on the wrong side");
-  const risk = Math.abs(en - sl);
-  if (risk < 0.3 * a || risk > 4 * a) return bad("stop distance");
-  if (Math.abs(en - px) > 3 * a) return bad("entry too far from price");
-  const rr1 = Math.abs(t1 - en) / risk; if (rr1 < 1) return bad("reward below 1R");
-  if (t2 != null && (!Number.isFinite(t2) || (buy ? t2 <= t1 : t2 >= t1))) t2 = null;
-  const order = Math.abs(en - px) <= 0.3 * a ? "market" : "limit";
-  const dp = px >= 100 ? 2 : 5, f = (v) => +v.toFixed(dp);
-  return { setup: { side, order, entry: f(en), sl: f(sl), tp1: f(t1), tp2: t2 == null ? null : f(t2), rr1: +rr1.toFixed(2), rr2: t2 == null ? null : +(Math.abs(t2 - en) / risk).toFixed(2),
-    risk_atr: +(risk / a).toFixed(2), invalidation: String(s.invalidation || "").slice(0, 200) }, note: null };
-}
 /* ---------- AROM strategy fallback: the same read with rules only, used when the model is off, out of credit or failing ----------
    Trend from EMA 20/50, entry at the nearest unfilled OB / FVG on the trend side (within 3 ATR), stop 1 ATR beyond it, TP1 / TP2 at the next
    swing levels. The plan goes through the same checkPlan as the model's. No confidence number: the rules do not estimate one. */
@@ -118,7 +120,8 @@ const TXT = {
 };
 function strategyScan(ctx, lang, tf) {
   const T = TXT[lang] || TXT.en, px = ctx.price, a = ctx.atr14;
-  const bias = px > ctx.ema50 && ctx.ema20 > ctx.ema50 ? "bullish" : px < ctx.ema50 && ctx.ema20 < ctx.ema50 ? "bearish" : "neutral";
+  const h0 = (ctx.htf || [])[0], raw = px > ctx.ema50 && ctx.ema20 > ctx.ema50 ? "bullish" : px < ctx.ema50 && ctx.ema20 < ctx.ema50 ? "bearish" : "neutral";
+  const bias = h0 && h0.trend !== "neutral" && raw !== "neutral" && h0.trend !== raw ? "neutral" : raw;   // no rule plan against the next higher timeframe
   const reasons = [T[bias === "bullish" ? "bull" : bias === "bearish" ? "bear" : "flat"]], risks = [];
   let plan = { setup: null, note: null }, zone = null;
   if (bias !== "neutral") {
@@ -155,11 +158,11 @@ Deno.serve(async (req) => {
       if (!c.cron_secret || k.length !== c.cron_secret.length || k !== c.cron_secret) return json({ error: "unauthorized" }, 401);
       const cr = await fetch(`${SITE}/api/candles?symbol=XAUUSD&tf=15`, { signal: AbortSignal.timeout(20000) }); const cj = await cr.json().catch(() => null);
       if (!Array.isArray(cj?.candles)) return json({ error: "no_data", status: cr.status });
-      const ctx = context("XAUUSD", 15, cj.candles), model = c.llm_model || "deepseek/deepseek-v4.1-flash-1017";
-      const r = await ask(model, [{ role: "system", content: SCAN_SYS("km") }, { role: "user", content: JSON.stringify(ctx) }], 900);
+      const ctx = context("XAUUSD", 15, cj.candles, await extras(adm, "XAUUSD", 15, cj.candles)), model = c.llm_model || "deepseek/deepseek-v4.1-flash-1017";
+      const r = await ask(model, [{ role: "system", content: SCAN_SYS("km") }, { role: "user", content: JSON.stringify(ctx) }], 1100);
       const o = r.ok ? parseObj(r.text) : null;
       const strat = strategyScan(ctx, "km", 15);
-      return json({ ok: !!o, strategy: strat, model, ctx_size: JSON.stringify(ctx).length, engine: ctx.engine, zones: ctx.zones.length, price: ctx.price, atr: ctx.atr14, raw: o ? null : r, plan: o ? checkPlan(o.setup, ctx) : null, answer: o, tokens: [r.tin, r.tout] });
+      return json({ ok: !!o, strategy: strat, model, htf: ctx.htf, structure: ctx.structure, session: ctx.session, news: ctx.news, strategies: ctx.strategies, flags: o ? flags(checkPlan(o.setup, ctx).setup, ctx) : null, ctx_size: JSON.stringify(ctx).length, engine: ctx.engine, zones: ctx.zones.length, price: ctx.price, atr: ctx.atr14, raw: o ? null : r, plan: o ? checkPlan(o.setup, ctx) : null, answer: o, tokens: [r.tin, r.tout] });
     }
     const url = env("SUPABASE_URL"), userClient = createClient(url, env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
     const { data: { user } } = await userClient.auth.getUser();
@@ -182,25 +185,27 @@ Deno.serve(async (req) => {
     const cr = await fetch(`${SITE}/api/candles?symbol=${sym}&tf=${tf}`, { signal: AbortSignal.timeout(20000) });
     const cj = await cr.json().catch(() => null);
     if (!cr.ok || !Array.isArray(cj?.candles) || cj.candles.length < 120) return json({ error: "no_data" }, 502);
-    const ctx = context(sym, tf, cj.candles);
+    const ctx = context(sym, tf, cj.candles, await extras(admin, sym, tf, cj.candles));
+    const brief = { htf: ctx.htf.map((h) => ({ tf: h.tf, trend: h.trend, zone: h.zone })), structure: ctx.structure, session: ctx.session, news: ctx.news, strategies: ctx.strategies.filter((x) => x.side).map((x) => ({ mode: x.mode, side: x.side, grade: x.grade })) };
 
     const { data: left } = await admin.rpc("llm_take", { p_user: user.id, p_limit: limit });
     if (left == null || left < 0) return json({ error: "quota", left: 0, limit }, 429);
 
     if (body.action === "scan") {
-      const r = useModel ? await ask(model, [{ role: "system", content: SCAN_SYS(lang) }, { role: "user", content: JSON.stringify(ctx) }], 900) : { ok: false, error: "model off" };
+      const r = useModel ? await ask(model, [{ role: "system", content: SCAN_SYS(lang) }, { role: "user", content: JSON.stringify(ctx) }], 1100) : { ok: false, error: "model off" };
       const o = r.ok ? parseObj(r.text) : null;
       if (!o) {   // model off, out of credit or failing: answer with the AROM strategy rules instead, free (the use is given back)
         if (useModel) console.error("arom-llm scan failed, strategy fallback", r.error, r.detail || "");
         await admin.rpc("llm_refund", { p_user: user.id });
-        const out = { ...strategyScan(ctx, lang, tf), via: "strategy", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, source: cj.source || null, model: null };
+        const st = strategyScan(ctx, lang, tf), fl = flags(st.setup, ctx);
+        const out = { ...st, flags: fl.flags, ctx: brief, via: "strategy", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, source: cj.source || null, model: null };
         await admin.from("llm_log").insert({ user_id: user.id, kind: "scan", sym, tf, model: "strategy", result: { ...out, fallback: r.error } });
         return json({ ok: true, left: left + 1, limit, scan: out });
       }
-      const chk = checkPlan(o.setup, ctx);
-      const out = { bias: ["bullish", "bearish", "neutral"].includes(o.bias) ? o.bias : "neutral", setup: chk.setup, rejected: chk.note,
-        confidence: Math.max(0, Math.min(100, Math.round(Number(o.confidence) || 0))), summary: String(o.summary || "").slice(0, 400),
-        reasons: strs(o.reasons, 3, 160), risks: strs(o.risks, 3, 160), wait_for: String(o.wait_for || "").slice(0, 240),
+      const chk = checkPlan(o.setup, ctx), fl = flags(chk.setup, ctx);
+      const out = { flags: fl.flags, ctx: brief, bias: ["bullish", "bearish", "neutral"].includes(o.bias) ? o.bias : "neutral", setup: chk.setup, rejected: chk.note,
+        confidence: Math.max(0, Math.min(fl.cap, Math.round(Number(o.confidence) || 0))), summary: String(o.summary || "").slice(0, 400),
+        reasons: strs(o.reasons, 4, 180), risks: strs(o.risks, 3, 160), wait_for: String(o.wait_for || "").slice(0, 240),
         via: "model", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, source: cj.source || null, model };
       await admin.from("llm_log").insert({ user_id: user.id, kind: "scan", sym, tf, model, result: out, tokens_in: r.tin, tokens_out: r.tout });
       return json({ ok: true, left, limit, scan: out });
