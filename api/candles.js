@@ -73,12 +73,24 @@ async function fromBinance(key, sym, tf, want) {
   let source = 'Binance · ' + sym.bn.replace('USDT', '/USDT');
   if (sym.spot) {   // gold token -> spot: shift every candle by (spot now - token now). Without a fresh, sane spot tick the token prices are used as they are.
     try {
-      let spot, age, via;   // SiftingIO spot first, gold-api.com when it has no fresh price
-      // the shift needs a price from the same moment as the last candle, so the stored SiftingIO price only when it is under 60 s old
-      try { const v = await storedSpot(key); if (!v || v.lag > 60) throw new Error('old'); spot = v.price; age = v.lag; via = 'SiftingIO'; }
-      catch (_) { const r = await fetch('https://api.gold-api.com/price/' + sym.spot, {signal: AbortSignal.timeout(3500)}); const j = await r.json(); spot = Number(j.price); age = Date.now() / 1000 - Date.parse(j.updatedAt) / 1000; via = 'gold-api.com'; }
-      const last = out[out.length - 1].c, d = spot - last;
-      if (isFinite(spot) && age < 180 && Math.abs(d) / last < 0.015) { out = out.map(b => ({...b, o: b.o + d, h: b.h + d, l: b.l + d, c: b.c + d})); source += ' shifted to spot (' + via + ', ' + (d >= 0 ? '+' : '') + d.toFixed(2) + ')'; }
+      // The token sits a few dollars away from spot, and that gap moves slowly, so it is measured at ONE moment from both sides:
+      // the stored SiftingIO trade (verified spot, refreshed every 5 min) against the token's own 1-minute close of that same minute.
+      // A 5-minute-old SiftingIO price is still exact this way. gold-api.com is only the fallback when there is no recent SiftingIO
+      // price; on 30 Nov 2026 it read $27 above spot (TradeOS / Alpha Vantage / SiftingIO all agreed on the lower price).
+      let d = null, via = '';
+      const v = await storedSpot(key).catch(() => null);
+      if (v && v.lag <= 1200) {
+        const m = Math.floor(v.time / 60) * 60;
+        let ref = tf.step === 60 ? out.find(b => b.t === m) : null;
+        if (!ref) { const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${sym.bn}&interval=1m&startTime=${m * 1000}&limit=1`, {signal: AbortSignal.timeout(4000)}); const k = (await r.json())[0]; if (k && Math.floor(k[0] / 1000) === m) ref = {c: +k[4]}; }
+        if (ref && Math.abs(v.price - ref.c) / ref.c < 0.015) { d = v.price - ref.c; via = 'SiftingIO'; }
+      }
+      if (d === null) {
+        const r = await fetch('https://api.gold-api.com/price/' + sym.spot, {signal: AbortSignal.timeout(3500)}); const j = await r.json();
+        const spot = Number(j.price), age = Date.now() / 1000 - Date.parse(j.updatedAt) / 1000, last = out[out.length - 1].c;
+        if (isFinite(spot) && age < 180 && Math.abs(spot - last) / last < 0.015) { d = spot - last; via = 'gold-api.com'; }
+      }
+      if (d !== null) { out = out.map(b => ({...b, o: b.o + d, h: b.h + d, l: b.l + d, c: b.c + d})); source += ' shifted to spot (' + via + ', ' + (d >= 0 ? '+' : '') + d.toFixed(2) + ')'; }
       else source += ' (not shifted to spot)';
     } catch (e) { source += ' (not shifted to spot)'; }
   }

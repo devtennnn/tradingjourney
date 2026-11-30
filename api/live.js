@@ -41,7 +41,7 @@ async function tdM1(origin, key, now) {
 }
 /** live price for the Twelve Data feed: the spot API tick when it is fresher than the last closed candle and within 0.5 % of it */
 function tdPrice(td, spot) {
-  if (spot && spot.lag <= 90 && spot.time > td.time && Math.abs(spot.price - td.price) / td.price <= 0.005) return {price: spot.price, time: spot.time, lag: spot.lag};
+  if (spot && spot.lag <= 90 && spot.time > td.time && Math.abs(spot.price - td.price) / td.price <= 0.0025) return {price: spot.price, time: spot.time, lag: spot.lag};
   return {price: td.price, time: td.time, lag: td.lag};
 }
 
@@ -102,7 +102,8 @@ module.exports = async (req, res) => {
     if (tdR.status === 'fulfilled') {
       const td = tdR.value, sp = gaR.status === 'fulfilled' ? gaR.value : null, p = tdPrice(td, sp);
       const body = {symbol: key, source: td.source, kind: 'spot', price: p.price, time: p.time, lag: p.lag, m1: td.m1, at: now};
-      if (sp && sp.lag <= 180 && Math.abs(sp.price - td.price) / td.price <= 0.015) body.spot = sp;
+      // the headline spot price must agree with the candles (which are aligned to verified SiftingIO spot): within 0.25 % (~$9 on gold)
+      if (sp && sp.lag <= 180 && Math.abs(sp.price - td.price) / td.price <= 0.0025) body.spot = sp;
       res.setHeader('Cache-Control', 'public, s-maxage=2, stale-while-revalidate=4');
       if (debug) { res.setHeader('Cache-Control', 'no-store'); body.m1 = undefined; body.bars = td.bars; body.why = 'Twelve Data 1-minute spot candles' + (p.price === td.price ? '' : ' + spot tick'); body.spot_api = sp; body.errors = gaR.status === 'rejected' ? ['spot: ' + gaR.reason.message] : []; body.sifting = await storedSpot(key).catch(() => null); }
       return res.status(200).json(body);
