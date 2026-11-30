@@ -53,10 +53,14 @@ async function fromTwelveData(sym, key, tf) {
 }
 
 const BN_IV = {60: '1m', 300: '5m', 900: '15m', 3600: '1h'};
-async function fromBinance(sym, tf, want) {
+async function fromBinance(key, sym, tf, want) {
   const iv = BN_IV[tf.step]; if (!iv) throw new Error('binance: no interval');
   let out = [], end = null;
-  for (let page = 0; page < 6 && out.length < want; page++) {   // 1000 candles per call, newest first by paging back with endTime
+  // 1000 candles per call, newest first by paging back with endTime. Gold (XAUT) also trades through the weekend, and those candles are dropped
+  // later, so count only market-open candles: on a Monday morning the last 2000 one-minute candles are almost all weekend (that made M1 fall
+  // back to Yahoo futures, ~10 min late and ~$20 off, until 30 Nov 2026).
+  const open = () => out.reduce((n, c) => n + (marketClosed(key, Math.floor(c.t)) ? 0 : 1), 0);
+  for (let page = 0; page < 10 && open() < want; page++) {
     const url = `https://data-api.binance.vision/api/v3/klines?symbol=${sym.bn}&interval=${iv}&limit=1000` + (end ? `&endTime=${end}` : '');
     const r = await fetch(url, {headers: {'User-Agent': 'arom-trade/1.0'}, signal: AbortSignal.timeout(8000)});
     if (!r.ok) throw new Error('binance: ' + r.status);
@@ -115,7 +119,7 @@ module.exports = async (req, res) => {
   const errors = [];
   const tdKey = process.env.TWELVEDATA_API_KEY;
   const providers = (tdKey && sym.td ? [() => fromTwelveData(sym, tdKey, tf), () => fromYahoo(sym, tf)] : [() => fromYahoo(sym, tf)]);
-  if (sym.bn) providers.unshift(() => fromBinance(sym, tf, full ? 5000 : tf.keep + 20));
+  if (sym.bn) providers.unshift(() => fromBinance(key, sym, tf, full ? 5000 : tf.keep + 20));
   for (const p of providers) {
     try {
       const out = await p();

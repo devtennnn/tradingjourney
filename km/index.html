@@ -10236,7 +10236,8 @@ async function liveTick(){
    so the chart stays on the spot level and only the moves come from the stream. Without that match no tick is applied and the 2-second
    poll is used. Gold also stops streaming while the gold market is closed (PAXG trades 24/7, gold does not). */
 const WS = {sock:null, sym:'', px:null, at:0, k:{}, retry:0, tmr:0, wait:0};
-const WS_SYM = {BTCUSD:'btcusdt', XAUUSD:'paxgusdt'}, WS_FRESH = {BTCUSD:5000, XAUUSD:20000}, WS_HOSTS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
+// gold: two Binance gold tokens; XAUT is the one the candles use (shifted to spot), PAXG trades more often. Each token is aligned with its OWN closed 1-minute candles, so both land on the same spot level.
+const WS_SYM = {BTCUSD:['btcusdt'], XAUUSD:['xautusdt', 'paxgusdt']}, WS_FRESH = {BTCUSD:5000, XAUUSD:20000}, WS_HOSTS = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'];
 const wsFresh = () => !!(WS.sock && WS.sym === AI.sym && WS.px != null && Date.now() - WS.at < (WS_FRESH[AI.sym] || 5000));
 // gold trades Sunday 18:00 to Friday 17:00 New York time with a daily break 17:00-18:00 (same rule as /api/candles); outside that, no gold stream
 const WS_NY = (() => { try{ return new Intl.DateTimeFormat('en-US', {timeZone:'America/New_York', weekday:'short', hour:'numeric', hourCycle:'h23'}); }catch(_){ return null; } })();
@@ -10247,25 +10248,26 @@ function wsSync(){
   const want = Prem.elite && AI.data && document.visibilityState === 'visible' && $('termCv') && WS_SYM[AI.sym] && wsOpen(AI.sym) && 'WebSocket' in window ? AI.sym : '';
   if(WS.sym === want && (WS.sock || !want || Date.now() < (WS.wait || 0))) return;
   if(WS.sock){ const o = WS.sock; WS.sock = null; o.onclose = null; try{ o.close(); }catch(_){} }
-  if(WS.sym !== want){ WS.k = {}; WS.px = null; }
+  if(WS.sym !== want){ WS.k = {}; WS.px = null; WS.tok = ''; }
   WS.sym = want; if(!want) return;
-  const s = WS_SYM[want]; let ws;
-  try{ ws = new WebSocket(WS_HOSTS[WS.retry % WS_HOSTS.length] + '/stream?streams=' + s + '@aggTrade/' + s + '@kline_1m'); }catch(e){ WS.retry++; return; }
+  const toks = WS_SYM[want]; let ws;
+  try{ ws = new WebSocket(WS_HOSTS[WS.retry % WS_HOSTS.length] + '/stream?streams=' + toks.map(s => s + '@aggTrade/' + s + '@kline_1m').join('/')); }catch(e){ WS.retry++; return; }
   WS.sock = ws;
   ws.onopen = () => { WS.retry = 0; };
   ws.onmessage = ev => { let m; try{ m = JSON.parse(ev.data); }catch(_){ return; } const d = m.data || m;
-    if(d.e === 'aggTrade'){ WS.px = +d.p; WS.at = Date.now(); wsApply(); }
-    else if(d.e === 'kline' && d.k && d.k.x){ WS.k[Math.floor(d.k.t / 1000)] = +d.k.c; const ks = Object.keys(WS.k); if(ks.length > 30) delete WS.k[ks.sort()[0]]; } };
+    const tok = String(d.s || '').toLowerCase(), K = WS.k[tok] || (WS.k[tok] = {});
+    if(d.e === 'aggTrade'){ WS.px = +d.p; WS.tok = tok; WS.at = Date.now(); wsApply(); }
+    else if(d.e === 'kline' && d.k && d.k.x){ K[Math.floor(d.k.t / 1000)] = +d.k.c; const ks = Object.keys(K); if(ks.length > 120) delete K[ks.sort()[0]]; } };
   ws.onerror = () => { try{ ws.close(); }catch(_){} };
   ws.onclose = () => { if(WS.sock !== ws) return; WS.sock = null; WS.retry++; WS.wait = Date.now() + Math.min(30000, 1000 * 2 ** Math.min(WS.retry, 5)); };   // liveTick (every 2 s) reconnects after the back-off
-  // closed 1-minute closes of the last 10 minutes, so the price alignment works from the first tick
-  fetch('https://data-api.binance.vision/api/v3/klines?symbol=' + s.toUpperCase() + '&interval=1m&limit=10').then(r => r.json())
-    .then(a => { if(Array.isArray(a) && WS.sym === want) a.slice(0, -1).forEach(k => { WS.k[Math.floor(k[0] / 1000)] = +k[4]; }); }).catch(() => {});
+  // closed 1-minute closes of the last hour, so the price alignment works from the first tick (even when the chart's last closed candle is a few minutes old)
+  toks.forEach(s => fetch('https://data-api.binance.vision/api/v3/klines?symbol=' + s.toUpperCase() + '&interval=1m&limit=60').then(r => r.json())
+    .then(a => { if(Array.isArray(a) && WS.sym === want){ const K = WS.k[s] || (WS.k[s] = {}); a.slice(0, -1).forEach(k => { K[Math.floor(k[0] / 1000)] = +k[4]; }); } }).catch(() => {}));
 }
 function wsApply(quiet){
   if(!AI.data || WS.sym !== AI.sym || WS.px == null) return;
   if(LIVE.sym !== AI.sym){ LIVE.sym = AI.sym; LIVE.price = null; LIVE.prev = null; LIVE.m5 = []; LIVE.spot = null; }   // the stream can start before the first poll answers
-  const c = AI.data.candles, last = c[c.length - 1], ST = aiM().base, ref = WS.k[last.t + ST - 60];
+  const c = AI.data.candles, last = c[c.length - 1], ST = aiM().base, ref = (WS.k[WS.tok] || {})[last.t + ST - 60];
   if(ref == null) return;
   if(Math.abs(last.c - ref) / last.c > 0.015) return;   // the token drifted too far from spot: leave it to the poll
   const px = WS.px + (last.c - ref), nowB = Math.floor(Date.now() / 1000 / ST) * ST;
@@ -10274,7 +10276,7 @@ function wsApply(quiet){
   if(!lk || lk.t < nowB){ const o = lk ? lk.c : last.c; lk = {t:nowB, o, h:Math.max(o, px), l:Math.min(o, px), c:px, live:true}; LIVE.m5.push(lk); }
   else if(lk.t === nowB){ lk.c = px; lk.h = Math.max(lk.h, px); lk.l = Math.min(lk.l, px); }
   if(px !== LIVE.price){ LIVE.prev = LIVE.price; LIVE.price = px; }
-  LIVE.at = Date.now(); LIVE.lag = 0; LIVE.ok = true; LIVE.kind = 'market'; LIVE.src = 'Binance ' + WS_SYM[AI.sym].toUpperCase() + ' tick stream' + (AI.sym === 'XAUUSD' ? ' (aligned to spot gold)' : '');
+  LIVE.at = Date.now(); LIVE.lag = 0; LIVE.ok = true; LIVE.kind = 'market'; LIVE.src = 'Binance ' + WS.tok.toUpperCase() + ' tick stream' + (AI.sym === 'XAUUSD' ? ' (aligned to spot gold)' : '');
   LIVE.spot = null;   // the headline shows the stream price, not the 2-second spot quote
   // redraw at most 4 times a second (Binance can send dozens of trades a second)
   if(!quiet && !WS.tmr) WS.tmr = setTimeout(() => { WS.tmr = 0; if(!TERM.drag && document.visibilityState === 'visible') termDraw(); }, 250);
