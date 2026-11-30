@@ -14,8 +14,9 @@ export const PLANS: Record<string, { price: number; col: string; label: string }
   course:  { price: Number(env("COURSE_PRICE", "19.99")), col: "course_until", label: "Academy" },
   // IB & Community Partner: 30 days of IB status + 30 days of Elite + three 5 % codes (database: ib_activate when the row turns paid)
   ib:      { price: Number(env("PLAN_PRICE_IB", "19.99")), col: "ib_until", label: "IB Partner" },
+  ib_boost: { price: Number(env("PLAN_PRICE_IB_BOOST", "2.50")), col: "ib_boost_until", label: "IB Boost (7 days)" },
 };
-export const planOf = (v: unknown) => (v === "course" ? "course" : v === "ib" ? "ib" : v === "ultra" ? "ultra" : v === "elite" ? "elite" : "premium");
+export const planOf = (v: unknown) => (v === "course" ? "course" : v === "ib" ? "ib" : v === "ib_boost" ? "ib_boost" : v === "ultra" ? "ultra" : v === "elite" ? "elite" : "premium");
 export const CURRENCY = "USD" as const;
 
 /* ---------- KHQRPay API ---------- */
@@ -94,6 +95,11 @@ export type Checkout =
 export async function createCheckout(admin: any, userId: string, planIn: unknown, promoIn: unknown, via: string): Promise<Checkout> {
   if (!kpKey()) { console.error("KHQRPAY_SECRET_KEY is not set"); return { ok: false, error: "unavailable" }; }
   const plan = planOf(planIn), P = PLANS[plan], promo = String(promoIn ?? "").trim();
+  if (plan === "ib_boost") {   // only an approved listing that is shown can be boosted (no promo codes on a boost)
+    const { data: okB } = await admin.rpc("ib_boost_allowed", { p_user: userId });
+    if (okB !== true) return { ok: false, error: "boost_not_allowed", plan };
+    if (promo) return { ok: false, error: "promo_plan_mismatch", plan: null };
+  }
   if (plan === "course") {   // lifetime access: never sell it twice
     const { data: pr } = await admin.from("profiles").select("course_until").eq("id", userId).maybeSingle();
     if (pr?.course_until && new Date(pr.course_until) > new Date()) return { ok: false, error: "already_owned", plan };
