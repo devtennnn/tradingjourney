@@ -17,11 +17,16 @@ const UA = {'User-Agent': 'Mozilla/5.0 (compatible; arom-trade/1.0)', Accept: 'a
 // CDN-cached, so this costs no extra Twelve Data credits), and the live price from gold-api.com spot when it is fresh and agrees.
 // If that is unavailable, the old Yahoo logic below runs unchanged.
 const TD_M1 = {XAUUSD: true, XAGUSD: true, BTCUSD: true};   // 1-minute candles from our own /api/candles (gold / BTC: Binance, silver: Twelve Data)
-const {siftPrice, siftInfo} = require('./_lib/sifting');
-// Spot gold / silver price: SiftingIO first (paid feed, key in Vercel), gold-api.com when SiftingIO has no fresh price.
+const {storedSpot} = require('./_lib/spot');
+// Spot gold / silver price. The SiftingIO price is read from our table spot_prices (one cron job fills it every 5 minutes, so viewers never
+// cause SiftingIO calls); it is used when it is fresher than gold-api.com's tick, which is the normal 2-second live source.
 async function spotPrice(key, now) {
-  try { const v = await siftPrice(key); if (v.lag <= 60) return v; throw new Error('sifting: price ' + v.lag + ' s old'); }
-  catch (e) { if (!GOLDAPI[key]) throw e; const g = await goldApi(GOLDAPI[key], now); g.fallback = String(e.message || e); return g; }
+  const [gR, sR] = await Promise.allSettled([goldApi(GOLDAPI[key], now), storedSpot(key)]);
+  const g = gR.status === 'fulfilled' ? gR.value : null, sp = sR.status === 'fulfilled' ? sR.value : null;
+  if (sp && sp.lag <= 60 && (!g || sp.time > g.time)) return {price: sp.price, time: sp.time, lag: sp.lag, source: 'SiftingIO'};
+  if (g) return g;
+  if (sp && sp.lag <= 300) return {price: sp.price, time: sp.time, lag: sp.lag, source: 'SiftingIO'};
+  throw new Error(gR.reason ? gR.reason.message : 'no spot price');
 }
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://aromx.trade').replace(/\/+$/, '');
 
@@ -99,7 +104,7 @@ module.exports = async (req, res) => {
       const body = {symbol: key, source: td.source, kind: 'spot', price: p.price, time: p.time, lag: p.lag, m1: td.m1, at: now};
       if (sp && sp.lag <= 180 && Math.abs(sp.price - td.price) / td.price <= 0.015) body.spot = sp;
       res.setHeader('Cache-Control', 'public, s-maxage=2, stale-while-revalidate=4');
-      if (debug) { res.setHeader('Cache-Control', 'no-store'); body.m1 = undefined; body.bars = td.bars; body.why = 'Twelve Data 1-minute spot candles' + (p.price === td.price ? '' : ' + spot tick'); body.spot_api = sp; body.errors = gaR.status === 'rejected' ? ['spot: ' + gaR.reason.message] : []; body.sifting = siftInfo(); }
+      if (debug) { res.setHeader('Cache-Control', 'no-store'); body.m1 = undefined; body.bars = td.bars; body.why = 'Twelve Data 1-minute spot candles' + (p.price === td.price ? '' : ' + spot tick'); body.spot_api = sp; body.errors = gaR.status === 'rejected' ? ['spot: ' + gaR.reason.message] : []; body.sifting = await storedSpot(key).catch(() => null); }
       return res.status(200).json(body);
     }
     if (debug) res.setHeader('X-Live-Fallback', String(tdR.reason && tdR.reason.message || 'td failed').slice(0, 120));
