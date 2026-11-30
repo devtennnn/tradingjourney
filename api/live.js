@@ -17,6 +17,12 @@ const UA = {'User-Agent': 'Mozilla/5.0 (compatible; arom-trade/1.0)', Accept: 'a
 // CDN-cached, so this costs no extra Twelve Data credits), and the live price from gold-api.com spot when it is fresh and agrees.
 // If that is unavailable, the old Yahoo logic below runs unchanged.
 const TD_M1 = {XAUUSD: true, XAGUSD: true, BTCUSD: true};   // 1-minute candles from our own /api/candles (gold / BTC: Binance, silver: Twelve Data)
+const {siftPrice, siftInfo} = require('./_lib/sifting');
+// Spot gold / silver price: SiftingIO first (paid feed, key in Vercel), gold-api.com when SiftingIO has no fresh price.
+async function spotPrice(key, now) {
+  try { const v = await siftPrice(key); if (v.lag <= 60) return v; throw new Error('sifting: price ' + v.lag + ' s old'); }
+  catch (e) { if (!GOLDAPI[key]) throw e; const g = await goldApi(GOLDAPI[key], now); g.fallback = String(e.message || e); return g; }
+}
 const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://aromx.trade').replace(/\/+$/, '');
 
 async function tdM1(origin, key, now) {
@@ -87,19 +93,19 @@ module.exports = async (req, res) => {
   const now = Math.floor(Date.now() / 1000), debug = req.query && String(req.query.debug) === '1';
   if (TD_M1[key]) {
     // fixed origin: never build a server-side URL from a request header (this response is shared through the CDN cache)
-    const [tdR, gaR] = await Promise.allSettled([tdM1(SITE_ORIGIN, key, now), (GOLDAPI[key] ? goldApi(GOLDAPI[key], now) : Promise.reject(new Error('no spot api')))]);
+    const [tdR, gaR] = await Promise.allSettled([tdM1(SITE_ORIGIN, key, now), (GOLDAPI[key] ? spotPrice(key, now) : Promise.reject(new Error('no spot api')))]);
     if (tdR.status === 'fulfilled') {
       const td = tdR.value, sp = gaR.status === 'fulfilled' ? gaR.value : null, p = tdPrice(td, sp);
       const body = {symbol: key, source: td.source, kind: 'spot', price: p.price, time: p.time, lag: p.lag, m1: td.m1, at: now};
       if (sp && sp.lag <= 180 && Math.abs(sp.price - td.price) / td.price <= 0.015) body.spot = sp;
       res.setHeader('Cache-Control', 'public, s-maxage=2, stale-while-revalidate=4');
-      if (debug) { res.setHeader('Cache-Control', 'no-store'); body.m1 = undefined; body.bars = td.bars; body.why = 'Twelve Data 1-minute spot candles' + (p.price === td.price ? '' : ' + spot tick'); body.spot_api = sp; body.errors = gaR.status === 'rejected' ? ['gold-api: ' + gaR.reason.message] : []; }
+      if (debug) { res.setHeader('Cache-Control', 'no-store'); body.m1 = undefined; body.bars = td.bars; body.why = 'Twelve Data 1-minute spot candles' + (p.price === td.price ? '' : ' + spot tick'); body.spot_api = sp; body.errors = gaR.status === 'rejected' ? ['spot: ' + gaR.reason.message] : []; body.sifting = siftInfo(); }
       return res.status(200).json(body);
     }
     if (debug) res.setHeader('X-Live-Fallback', String(tdR.reason && tdR.reason.message || 'td failed').slice(0, 120));
   }
   try {
-    const [futR, spotR, gaR] = await Promise.allSettled([yahoo(y, now), SPOT[key] ? yahoo(SPOT[key], now) : Promise.reject(new Error('no spot feed')), GOLDAPI[key] ? goldApi(GOLDAPI[key], now) : Promise.reject(new Error('no spot api'))]);
+    const [futR, spotR, gaR] = await Promise.allSettled([yahoo(y, now), SPOT[key] ? yahoo(SPOT[key], now) : Promise.reject(new Error('no spot feed')), GOLDAPI[key] ? spotPrice(key, now) : Promise.reject(new Error('no spot api'))]);
     const fut = futR.status === 'fulfilled' ? futR.value : null, spot = spotR.status === 'fulfilled' ? spotR.value : null;
     const pick = choose(fut, spot);
     if (!pick) throw new Error(futR.reason && futR.reason.message || 'no feed');

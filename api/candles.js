@@ -53,6 +53,7 @@ async function fromTwelveData(sym, key, tf) {
 }
 
 const BN_IV = {60: '1m', 300: '5m', 900: '15m', 3600: '1h'};
+const {siftPrice} = require('./_lib/sifting');
 async function fromBinance(key, sym, tf, want) {
   const iv = BN_IV[tf.step]; if (!iv) throw new Error('binance: no interval');
   let out = [], end = null;
@@ -72,9 +73,11 @@ async function fromBinance(key, sym, tf, want) {
   let source = 'Binance · ' + sym.bn.replace('USDT', '/USDT');
   if (sym.spot) {   // gold token -> spot: shift every candle by (spot now - token now). Without a fresh, sane spot tick the token prices are used as they are.
     try {
-      const r = await fetch('https://api.gold-api.com/price/' + sym.spot, {signal: AbortSignal.timeout(3500)}); const j = await r.json();
-      const spot = Number(j.price), age = Date.now() / 1000 - Date.parse(j.updatedAt) / 1000, last = out[out.length - 1].c, d = spot - last;
-      if (isFinite(spot) && age < 180 && Math.abs(d) / last < 0.015) { out = out.map(b => ({...b, o: b.o + d, h: b.h + d, l: b.l + d, c: b.c + d})); source += ' shifted to spot (gold-api.com, ' + (d >= 0 ? '+' : '') + d.toFixed(2) + ')'; }
+      let spot, age, via;   // SiftingIO spot first, gold-api.com when it has no fresh price
+      try { const v = await siftPrice(key); spot = v.price; age = v.lag; via = 'SiftingIO'; if (age > 60) throw new Error('old'); }
+      catch (_) { const r = await fetch('https://api.gold-api.com/price/' + sym.spot, {signal: AbortSignal.timeout(3500)}); const j = await r.json(); spot = Number(j.price); age = Date.now() / 1000 - Date.parse(j.updatedAt) / 1000; via = 'gold-api.com'; }
+      const last = out[out.length - 1].c, d = spot - last;
+      if (isFinite(spot) && age < 180 && Math.abs(d) / last < 0.015) { out = out.map(b => ({...b, o: b.o + d, h: b.h + d, l: b.l + d, c: b.c + d})); source += ' shifted to spot (' + via + ', ' + (d >= 0 ? '+' : '') + d.toFixed(2) + ')'; }
       else source += ' (not shifted to spot)';
     } catch (e) { source += ' (not shifted to spot)'; }
   }
