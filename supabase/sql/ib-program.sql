@@ -185,7 +185,8 @@ create or replace function public.ib_directory() returns table (ib_name text, ib
 language sql stable security definer set search_path = public as $$
   select p.ib_name, p.ib_photo, p.broker_name, p.broker_logo, p.ref_link, p.rebate, p.rebate_note, p.description, p.contact
   from ib_profiles p join profiles f on f.id = p.user_id
-  where p.status = 'approved' and f.ib_until > now() order by p.updated_at desc;
+  where p.status = 'approved' and (f.ib_until > now() or coalesce(f.is_admin, false))   -- the admin's own listing needs no IB plan
+  order by p.updated_at desc;
 $$;
 grant execute on function public.ib_directory() to anon, authenticated;
 
