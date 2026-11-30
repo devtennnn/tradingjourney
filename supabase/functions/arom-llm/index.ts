@@ -17,7 +17,7 @@ const json = (b, status = 200) => new Response(JSON.stringify(b), { status, head
 const SITE = env("SITE_URL", "https://aromx.trade").replace(/\/$/, "");
 const BASE = env("JURY_BASE_URL", "https://ai-gateway.vercel.sh/v1").replace(/\/$/, "");
 const KEY = env("JURY_API_KEY").trim();
-const SYMS = ["XAUUSD", "BTCUSD", "NQ"], TFS = [5, 15, 60];
+const SYMS = ["XAUUSD"], TFS = [5, 15, 60];   // gold only since 30 Nov 2026
 const MODE_FOR_TF = { 15: "intraday", 60: "swing" };   // the engine's own read where a mode trades this timeframe
 
 function context(sym, tf, m, extra = {}) {
