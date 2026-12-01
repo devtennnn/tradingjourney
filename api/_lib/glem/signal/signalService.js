@@ -9,14 +9,19 @@ const { evaluateSignal } = require('./signalEngine');
 const CORE_OVERRIDES = { includeM1: false, maxOut: { swings: 300, breaks: 3000, levels: 300, equal: 60, sweeps: 400, displacement: 400, fvg: 400, ob: 200 } };
 const SB_URL = (process.env.SUPABASE_URL || 'https://sksvwikfyrdhgjngekqp.supabase.co').replace(/\/$/, '');
 
+// economic calendar: /api/market-news (this + next week, the feed the site's news page uses) first, the plain /api/news as fallback
 async function loadNews(origin, fetchFn) {
-  try {
-    const r = await fetchFn(`${origin}/api/news?week=this`, { signal: AbortSignal.timeout(6000) });
-    if (!r.ok) return null;
-    const a = await r.json();
-    if (!Array.isArray(a)) return null;
-    return a.map((e) => ({ title: e.title, currency: String(e.country || '').toUpperCase(), impact: e.impact, time: Math.floor(Date.parse(e.date) / 1000) })).filter((e) => Number.isFinite(e.time));
-  } catch (_) { return null; }
+  const get = async (url) => { try { const r = await fetchFn(url, { signal: AbortSignal.timeout(6000) }); return r.ok ? await r.json() : null; } catch (_) { return null; } };
+  const [a, b] = await Promise.all([get(`${origin}/api/market-news?week=this`), get(`${origin}/api/market-news?week=next`)]);
+  const ev = [a, b].filter((x) => x && Array.isArray(x.events)).flatMap((x) => x.events);
+  if (a && Array.isArray(a.events)) {
+    const seen = new Set();
+    return ev.map((e) => ({ title: e.title, currency: String(e.country || '').toUpperCase(), impact: e.impact, time: Math.floor(Number(e.ms) / 1000) }))
+      .filter((e) => Number.isFinite(e.time) && !seen.has(e.currency + e.title + e.time) && seen.add(e.currency + e.title + e.time));
+  }
+  const c = await get(`${origin}/api/news?week=this`);
+  if (!Array.isArray(c)) return null;
+  return c.map((e) => ({ title: e.title, currency: String(e.country || '').toUpperCase(), impact: e.impact, time: Math.floor(Date.parse(e.date) / 1000) })).filter((e) => Number.isFinite(e.time));
 }
 async function loadSpread(fetchFn, now) {
   try {
