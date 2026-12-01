@@ -54,17 +54,19 @@ function aggregate(candles, fromStep, toStep) {
   return out.filter((b) => b.t + toStep <= lastSrcClose);
 }
 
-/** align all timeframes to one moment: no timeframe may contain a candle that closed after the slowest feed's last close */
+/** align all timeframes to one moment without throwing away closed lower-timeframe candles.
+    A feed whose last candle closed at L (step s) is known complete only up to L + s - 1 (its next candle has not closed yet);
+    the common bound is the earliest of those, so no feed may hold a candle that closed after another feed stopped reporting.
+    (A slow timeframe whose next candle is simply still forming does not hold the fast ones back.) asOf = latest kept close. */
 function synchronize(byTf, steps) {
-  const closes = Object.entries(byTf).filter(([, c]) => c && c.length).map(([tf, c]) => c[c.length - 1].t + steps[tf]);
-  if (!closes.length) return { asOf: null, byTf, trimmed: {} };
-  // H4 closes less often: sync on the fast feeds, then cut every feed at that moment
-  const fast = Object.entries(byTf).filter(([tf, c]) => c && c.length && steps[tf] <= 3600).map(([tf, c]) => c[c.length - 1].t + steps[tf]);
-  const asOf = Math.min(...(fast.length ? fast : closes));
-  const out = {}, trimmed = {};
+  const live = Object.entries(byTf).filter(([, c]) => c && c.length);
+  if (!live.length) return { asOf: null, byTf, trimmed: {} };
+  const bound = Math.min(...live.map(([tf, c]) => c[c.length - 1].t + 2 * steps[tf] - 1));
+  const out = {}, trimmed = {}; let asOf = null;
   for (const [tf, c] of Object.entries(byTf)) {
-    const keep = (c || []).filter((b) => b.t + steps[tf] <= asOf);
+    const keep = (c || []).filter((b) => b.t + steps[tf] <= bound);
     trimmed[tf] = (c || []).length - keep.length; out[tf] = keep;
+    if (keep.length) asOf = Math.max(asOf || 0, keep[keep.length - 1].t + steps[tf]);
   }
   return { asOf, byTf: out, trimmed };
 }

@@ -275,8 +275,15 @@ test('candles: H4 built from H1 only for fully closed buckets; timeframes synchr
   assert.equal(h4[0].h, Math.max(...h1.slice(0, 4).map((b) => b.h)));
   const m5 = calm(12), m1 = calm(65, 100, 60);                       // M1 runs 5 minutes past M5
   const s = synchronize({ M1: m1, M5: m5 }, { M1: 60, M5: 300 });
-  assert.equal(s.asOf, T0 + 3600);
-  assert.equal(s.byTf.M1.length, 60); assert.equal(s.trimmed.M1, 5); assert.equal(s.trimmed.M5, 0);
+  // M5 is complete only up to T0+3600+299 (its next candle has not closed): M1 keeps closes up to T0+3840
+  assert.equal(s.asOf, T0 + 3840);
+  assert.equal(s.byTf.M1.length, 64); assert.equal(s.trimmed.M1, 1); assert.equal(s.trimmed.M5, 0);
+  // a slow timeframe whose next candle is still forming does not hold the fast ones back
+  const s2 = synchronize({ M5: calm(23), H1: calm(1, 100, 3600) }, { M5: 300, H1: 3600 });
+  assert.equal(s2.asOf, T0 + 23 * 300); assert.equal(s2.trimmed.M5, 0);
+  // a feed that stopped early does hold the others back (no feed may run ahead of a lagging one)
+  const s3 = synchronize({ M5: calm(30), M15: calm(4, 100, 900) }, { M5: 300, M15: 900 });
+  assert.equal(s3.asOf, T0 + 4 * 900 + 600); assert.equal(s3.trimmed.M5, 30 - 14);
 });
 
 // ---------------------------------------------------------------- time zones / sessions
