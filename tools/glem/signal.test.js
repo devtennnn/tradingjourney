@@ -280,3 +280,13 @@ test('levels recorded at ENTRY_READY are shown instead of a re-priced recalculat
   applyFrozen(p, { ...snap, signal_id: 'other' }); applyFrozen(p, null);
   assert.equal(JSON.stringify(p), before);
 });
+
+test('calendar fallback: a stored copy from the current trading week is accepted, an older one is not', () => {
+  const { storedCalendarOk } = G('signal/signalService');
+  const now = Date.UTC(2026, 11, 2, 12) / 1000;                       // Wednesday
+  const ev = [{ title: 'NFP', currency: 'USD', impact: 'High', time: now + 86400 }];
+  assert.equal(storedCalendarOk({ events: ev, fetched_at: '2026-12-01T03:00:00Z' }, now), true);   // Monday this week
+  assert.equal(storedCalendarOk({ events: ev, fetched_at: '2026-11-25T03:00:00Z' }, now), false);  // last week
+  assert.equal(storedCalendarOk({ events: [], fetched_at: '2026-12-01T03:00:00Z' }, now), false);
+  assert.equal(storedCalendarOk(null, now), false);
+});

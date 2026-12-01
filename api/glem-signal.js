@@ -23,7 +23,10 @@ module.exports = async (req, res) => {
     const now = Math.floor(Date.now() / 1000);
     const since = new Date(tradingDayStart(now, { tz: 'America/New_York', rollover: '17:00' }) * 1000).toISOString();
     const lossesToday = await rpc('glem_losses_since', { p_since: since }, 4000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
-    const out = await runSignal(SITE_ORIGIN, { now, history: { lossesToday: Number.isFinite(lossesToday) ? lossesToday : 0 } });
+    // calendar store: the cron saves the last good weekly calendar; every run can fall back to it when Forex Factory rate-limits
+    const calendar = { get: () => rpc('glem_calendar_get', {}, 4000).then((r) => (r.ok ? r.json() : null)) };
+    if (key) calendar.put = (events) => rpc('glem_calendar_put', { p_key: key, p_events: events }, 4000);
+    const out = await runSignal(SITE_ORIGIN, { now, calendar, history: { lossesToday: Number.isFinite(lossesToday) ? lossesToday : 0 } });
     if (!Number.isFinite(lossesToday)) out.daily_risk.history = 'unavailable (counted from the engine only)';
     // levels as recorded when the setup reached ENTRY_READY (if the cron has stored it): never re-priced afterwards
     if (out.signal_id && out.entry.price != null) {

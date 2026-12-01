@@ -88,6 +88,29 @@ grant execute on function public.glem_snapshot(text) to anon, authenticated;
 revoke all on function public.glem_signal_put(text, jsonb, jsonb), public.glem_losses_since(timestamptz) from public;
 grant execute on function public.glem_signal_put(text, jsonb, jsonb), public.glem_losses_since(timestamptz) to anon, authenticated;
 
+-- last good weekly economic calendar (Forex Factory rate-limits the feed); written by the cron run, read when the feed fails
+create table if not exists public.glem_calendar (
+  id int primary key default 1 check (id = 1),
+  events jsonb not null,
+  fetched_at timestamptz not null default now()
+);
+alter table public.glem_calendar enable row level security;
+create or replace function public.glem_calendar_put(p_key text, p_events jsonb)
+returns boolean language plpgsql security definer set search_path = public as $$
+begin
+  if not spot_secret_ok(p_key) then raise exception 'unauthorized'; end if;
+  if jsonb_typeof(p_events) <> 'array' or jsonb_array_length(p_events) = 0 then return false; end if;
+  insert into glem_calendar (id, events, fetched_at) values (1, p_events, now())
+  on conflict (id) do update set events = excluded.events, fetched_at = excluded.fetched_at;
+  return true;
+end $$;
+create or replace function public.glem_calendar_get()
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('events', events, 'fetched_at', fetched_at) from glem_calendar where id = 1;
+$$;
+revoke all on function public.glem_calendar_put(text, jsonb), public.glem_calendar_get() from public;
+grant execute on function public.glem_calendar_put(text, jsonb), public.glem_calendar_get() to anon, authenticated;
+
 -- every 5 minutes, 1 minute after each M5 candle closes
 select cron.unschedule('arom-glem-signal') where exists (select 1 from cron.job where jobname = 'arom-glem-signal');
 select cron.schedule('arom-glem-signal', '1-59/5 * * * *', $c$ select net.http_get(url := 'https://aromx.trade/api/glem-signal?key=' || (select value from public.ai_bot_config where key = 'cron_secret'), timeout_milliseconds := 30000) $c$);
