@@ -20,7 +20,7 @@ function buildSetup(ctx, dir, sweep) {
   if (sweep.status !== 'confirmed') return null;
   const tSweep = U(sweep.confirmation_timestamp), extreme = sweep.sweep_extreme;
   // a setup exists only when the H1 bias at the sweep agrees with its direction
-  s.bias = E.marketBias(core, tSweep);
+  s.bias = E.marketBias(core, tSweep, cfg.bias);
   if (s.bias.direction !== dir) return null;
   push('SETUP_DETECTED', tSweep, { note: `${sweep.liquidity_level.name} ${sweep.liquidity_level.price} swept (${sweep.timeframe})` });
   s.status = 'SETUP_DETECTED';
@@ -64,7 +64,7 @@ function buildSetup(ctx, dir, sweep) {
   s.ob = E.obConfluence(core, dir, s.fvg, extreme, tReady);
   s.pd = E.premiumDiscountFit(core, dir, lv.entry, tReady);
   s.session = E.sessionAt(tReady, ctx.sessions, cfg.sessions.preferred);
-  s.bias = E.marketBias(core, tReady);
+  s.bias = E.marketBias(core, tReady, cfg.bias);
   s.score = ctx.score(s, s.bias);
   push('ENTRY_READY', tReady, { price: lv.entry, note: `entry ${lv.entry} (FVG ${s.fvg.lower}-${s.fvg.upper}), SL ${lv.sl}, TP1 ${lv.tp1}, TP2 ${lv.tp2}` });
   s.status = 'ENTRY_READY';
@@ -90,7 +90,7 @@ function buildSetup(ctx, dir, sweep) {
       if (!confirmed) { push('INVALIDATED', close, { note: 'retrace candle closed through the FVG (entry confirmation failed)' }); s.status = 'INVALIDATED'; s.reasons.push('entry confirmation failed: FVG closed through'); return s; }
       // safety filters and score at the moment of entry
       const blocks = ctx.filtersAt(j, close).filter((f) => !f.pass).map((f) => f.reason);
-      const bNow = E.marketBias(core, close);
+      const bNow = E.marketBias(core, close, cfg.bias);
       if (bNow.direction !== dir) blocks.push(`H1 bias no longer ${dir} at entry (${bNow.note})`);
       if (s.score.total < cfg.minScore) blocks.push(`confluence score ${s.score.total} below ${cfg.minScore}`);
       if (blocks.length) { push('INVALIDATED', close, { note: blocks.join('; ') }); s.status = 'INVALIDATED'; s.reasons.push(...blocks); return s; }

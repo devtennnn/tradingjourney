@@ -1178,6 +1178,19 @@ body[data-page="replay"] :is(.pg-main,.pg-an,.pg-pr,.pg-jr,.pg-nw,.pg-rf,.pg-pf,
 .adm-plan.ultra{color:#080c16;background:linear-gradient(135deg,#e5d4ff,#6affb5 55%,#2bf08a);box-shadow:0 0 12px rgba(43,240,138,.35)}
 .adm-plan.admin{color:#9db4ff;background:#141a2b;border:1px solid #2d3b66}
 .adm-sub{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap}
+.gl-now{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:14px;background:linear-gradient(145deg,#11182c,#0b101d)}
+.gl-now h4{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.gl-sig{padding:3px 10px;border-radius:999px;font-weight:900;font-size:12px;border:1px solid var(--line)}
+.gl-sig.BUY{color:#26a69a;border-color:#1f5f58}.gl-sig.SELL{color:#ef5350;border-color:#6e2737}.gl-sig.WAIT{color:var(--gold)}
+.gl-chk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 14px;margin:10px 0;font-size:12px}
+.gl-chk span.ok{color:#26a69a}.gl-chk span.no{color:var(--muted)}
+.gl-bar{display:flex;gap:3px;flex-wrap:wrap;margin-top:6px;font-size:11px;color:var(--muted)}
+.gl-bar i{font-style:normal;padding:2px 7px;border-radius:8px;border:1px solid var(--line)}.gl-bar i.on{color:#eef3f8;border-color:#3a4a6b}
+.gl-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
+.gl-st.TARGET_HIT{color:#26a69a;border-color:#1f5f58}.gl-st.STOP_LOSS_HIT{color:#ef5350;border-color:#6e2737}.gl-st.SIGNAL_ACTIVE{color:var(--gold);border-color:#6b5a26}
+.gl-ev{margin:6px 0 2px;padding-left:12px;border-left:2px solid var(--line);font-size:11.5px;color:var(--muted)}.gl-ev b{color:#eef3f8}
+.gl-up{color:#26a69a!important}.gl-dn{color:#ef5350!important}
+@media(max-width:700px){.gl-chk{grid-template-columns:1fr}}
 .adm-acts{display:flex;gap:4px;flex-wrap:wrap}
 .adm-acts button{height:28px;padding:0 9px;font-size:11px;font-weight:800;border-radius:8px;border:1px solid var(--line);background:#0c1828;color:var(--text);cursor:pointer;white-space:nowrap}
 .adm-acts button:hover{border-color:#2c7a53;color:var(--gold2)}
@@ -4909,6 +4922,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
       <button type="button" data-t="ib">IB program<span class="adm-badge" id="admIbBadge" hidden></span></button>
       <button type="button" data-t="course">Academy</button>
       <button type="button" data-t="aiq">AI report</button>
+      <button type="button" data-t="glem">GLEM Forward Test</button>
       <button type="button" data-t="nt">Notifications</button>
       <button type="button" data-t="int">Integrations</button>
       <button type="button" data-t="mt">Maintenance</button>
@@ -4982,6 +4996,10 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
           </div>
           <div id="btBody"></div>
         </div>
+      </div>
+      <div class="adm-pane" id="admGlem">
+        <div class="adm-tools"><span class="hint">AROM AI Signal Engine (GLEM Stage 2) · forward test · stored by the cron every 5 minutes · not sent to members</span><span class="grow"></span><select class="field" id="glDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+        <div id="glNow"></div><div class="adm-kpis" id="glKpi"></div><div id="glHealth" class="hint" style="margin:-4px 0 12px"></div><div id="glList"></div>
       </div>
       <div class="adm-pane" id="admSig" hidden><form id="sgForm"></form><div id="admSigList"></div></div>
       <div class="adm-pane" id="admInt"></div>
@@ -11449,13 +11467,14 @@ function openAdmin(){
 function admShow(tab, force){
   Adm.tab = tab;
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  const map = {ov:'admOv', users:'admUsers', keys:'admKeys', sig:'admSig', audit:'admAudit', pay:'admPay', promo:'admPromo', ptn:'admPtn', ib:'admIb', course:'admCourse', aiq:'admAiq', nt:'admNt', int:'admInt', mt:'admMt'};
+  const map = {ov:'admOv', users:'admUsers', keys:'admKeys', sig:'admSig', audit:'admAudit', pay:'admPay', promo:'admPromo', ptn:'admPtn', ib:'admIb', course:'admCourse', aiq:'admAiq', glem:'admGlem', nt:'admNt', int:'admInt', mt:'admMt'};
   Object.entries(map).forEach(([k, id]) => $(id).classList.toggle('on', k === tab));
   if(tab === 'ov') admLoadOverview();
   else if(tab === 'users' && (force || !Adm.users.length)) admLoadUsers(true);
   else if(tab === 'audit' && (force || !Adm.audit.length)) admLoadAudit(true);
   else if(tab === 'pay') admLoadPayments();
   else if(tab === 'aiq') admLoadAiq();
+  else if(tab === 'glem') glemAdmLoad();
   else if(tab === 'promo') admLoadPromo();
   else if(tab === 'ptn') ptnLoad();
   else if(tab === 'ib') ibaLoad();
@@ -11466,6 +11485,60 @@ function admShow(tab, force){
   else if(tab === 'mt') mtAdmLoad();
   admClaimBadge();
 }
+
+/* ---------- Admin → GLEM Forward Test: current engine decision (/api/glem-signal) + stored signals (RPC admin_glem_list) ---------- */
+const GL = {open:null};
+async function glemAdmLoad(){
+  ['glNow','glKpi','glHealth','glList'].forEach(id => $(id).innerHTML = '');
+  $('glList').innerHTML = '<div class="adm-msg">Loading…</div>';
+  const days = +$('glDays').value || 30;
+  const [cur, hist] = await Promise.allSettled([fetch('/api/glem-signal', {cache:'no-store'}).then(r => r.json()), admRpc('admin_glem_list', {p_days:days})]);
+  glemNow(cur.status === 'fulfilled' ? cur.value : null);
+  if(hist.status !== 'fulfilled'){ const m = String((hist.reason && hist.reason.message) || hist.reason || '');
+    $('glList').innerHTML = `<div class="adm-msg">${/forbidden/.test(m) ? 'Admins only.' : /function|does not exist|schema cache/i.test(m) ? 'Run <b>supabase/sql/glem-admin.sql</b> once in Supabase → SQL Editor, then reload this tab.' : esc(m)}</div>`; return; }
+  glemHist(hist.value || {}); admStamp();
+}
+const glPx = v => v == null || v === '' ? '—' : (+v).toFixed(2);
+const glT = v => v ? aiICT.format(new Date(typeof v === 'number' ? v * 1000 : v)) : '—';
+function glemNow(o){
+  if(!o || !o.engine){ $('glNow').innerHTML = '<div class="gl-now"><p class="hint">Current engine decision unavailable (/api/glem-signal did not answer).</p></div>'; return; }
+  const chk = (o.mandatory_conditions || []).map(c => `<span class="${c.pass ? 'ok' : 'no'}">${c.pass ? '✓' : '✗'} ${esc(c.label)}</span>`).join('');
+  const bd = Object.entries(o.confidence_breakdown || {}).map(([k, v]) => `<i class="${v.points ? 'on' : ''}">${esc(k.replace(/_/g, ' '))} ${v.points}/${v.max}</i>`).join('');
+  const lv = o.entry && o.entry.price != null ? `<p class="hint" style="margin:6px 0 0">Entry <b>${glPx(o.entry.price)}</b> (FVG ${glPx(o.entry.zone_low)}–${glPx(o.entry.zone_high)}) · SL <b>${glPx(o.stop_loss)}</b> · TP1 <b>${glPx(o.take_profit_1)}</b> · TP2 <b>${glPx(o.take_profit_2)}</b></p>` : '';
+  const why = (o.rejection_reasons || []).length ? `<p class="hint" style="margin:6px 0 0">Why not: ${esc(o.rejection_reasons.join(' · '))}</p>` : (o.missing_conditions || []).length ? `<p class="hint" style="margin:6px 0 0">Missing: ${esc(o.missing_conditions.join(' · '))}</p>` : '';
+  const f = o.news_filter || {}, sp = o.spread_filter || {}, vol = o.volatility_filter || {};
+  $('glNow').innerHTML = `<div class="gl-now"><h4>Now <span class="gl-sig ${esc(o.signal)}">${esc(o.signal)}</span><span class="gl-st">${esc(o.lifecycle_status || '')}</span>
+      <span class="hint">bias ${esc(o.market_bias)} · score ${o.confidence_score}/100 · data ${esc(o.data_status)} · as of ${esc((o.timestamp && o.timestamp.local) || '—')}</span></h4>
+    ${why}${lv}<div class="gl-chk">${chk}</div>${bd ? `<div class="gl-bar">${bd}</div>` : ''}
+    <p class="hint" style="margin:8px 0 0">News ${esc(f.status || '—')}${f.source ? ' (' + esc(String(f.source).replace(/T.*$/, '')) + ')' : ''} · spread ${esc(sp.status || '—')} ${sp.value != null ? glPx(sp.value) : ''}${sp.live === false ? ' (assumed)' : ''} · volatility ${esc(vol.status || '—')}</p></div>`;
+}
+function glemHist(d){
+  const t = d.summary || {}, kpi = (l, v, sub, cls) => `<div class="adm-kpi"><small>${l}</small><b class="${cls || ''}">${v}</b><span>${sub || '&nbsp;'}</span></div>`;
+  const closed = (+t.wins || 0) + (+t.losses || 0), wr = closed ? Math.round(100 * t.wins / closed) + '%' : '—', net = +t.net_r || 0;
+  $('glKpi').innerHTML = kpi('Setups stored', t.total || 0, `${t.waiting || 0} waiting · ${t.active || 0} active`)
+    + kpi('TP2 / SL', `${t.wins || 0} / ${t.losses || 0}`, `win rate ${wr} · TP1 reached ${t.tp1_hit || 0}`)
+    + kpi('Net R', (net > 0 ? '+' : '') + net.toFixed(2), 'closed trades only', net > 0 ? 'gl-up' : net < 0 ? 'gl-dn' : '')
+    + kpi('Not taken', (+t.expired || 0) + (+t.invalidated || 0), `${t.expired || 0} expired · ${t.invalidated || 0} invalidated`);
+  const c = d.cron || {}, cal = d.calendar || {};
+  $('glHealth').innerHTML = `Cron: last run ${esc(glT(c.last_run))} · ${c.ok_24h || 0} ok / ${c.failed_24h || 0} failed in 24 h · Calendar stored ${esc(glT(cal.fetched_at))} (${cal.events || 0} events)`;
+  const rows = d.signals || [];
+  if(!rows.length){ $('glList').innerHTML = '<div class="adm-msg">No GLEM setups stored yet in this period. A setup is stored when it reaches ENTRY_READY (sweep + M5 MSS + displacement FVG with valid stop and RR).</div>'; return; }
+  $('glList').innerHTML = `<div style="overflow-x:auto"><table class="adm-table"><thead><tr><th>Ready</th><th>Side</th><th>Status</th><th>Score</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>R</th><th></th></tr></thead><tbody>${rows.map((r, i) => {
+    const R = r.result && r.result.r != null ? +r.result.r : null, ev = (r.events || []);
+    const open = GL.open === r.signal_id;
+    const det = open ? `<tr><td colspan="10">${ev.map(e => `<div class="gl-ev"><b>${esc(e.status)}</b> · ${esc(glT(e.at))}${e.price != null ? ' · ' + glPx(e.price) : ''}${e.note ? ' — ' + esc(e.note) : ''}</div>`).join('')}
+        ${(r.rejection_reasons || []).length ? `<div class="gl-ev">Reasons: ${esc(r.rejection_reasons.join('; '))}</div>` : ''}
+        <div class="gl-ev">Sweep ${esc((r.sweep && r.sweep.level && r.sweep.level.name) || '—')} ${r.sweep && r.sweep.level ? glPx(r.sweep.level.price) : ''} · extreme ${glPx(r.sweep && r.sweep.extreme)} · FVG ${glPx(r.fvg && r.fvg.lower)}–${glPx(r.fvg && r.fvg.upper)} · bias ${esc(r.bias || '—')}${r.opposing_liquidity ? ' · target liquidity ' + esc(r.opposing_liquidity.name) + ' ' + glPx(r.opposing_liquidity.price) : ''}</div>
+        <div class="gl-ev" style="word-break:break-all">${esc(r.signal_id)}</div></td></tr>` : '';
+    return `<tr><td data-l="Ready">${esc(glT(r.created_at))}</td><td data-l="Side"><b class="${r.direction === 'BUY' ? 'gl-up' : 'gl-dn'}">${esc(r.direction)}</b></td>
+      <td data-l="Status"><span class="gl-st ${esc(r.status)}">${esc(r.status)}</span></td><td data-l="Score">${r.score ?? '—'}</td>
+      <td data-l="Entry">${glPx(r.entry)}</td><td data-l="SL">${glPx(r.stop_loss)}</td><td data-l="TP1">${glPx(r.take_profit_1)}</td><td data-l="TP2">${glPx(r.take_profit_2)}</td>
+      <td data-l="R" class="${R > 0 ? 'gl-up' : R < 0 ? 'gl-dn' : ''}">${R == null ? '—' : (R > 0 ? '+' : '') + R.toFixed(2)}</td>
+      <td><button type="button" class="btn secondary small" data-gl="${esc(r.signal_id)}">${open ? 'Hide' : 'Timeline'}</button></td></tr>${det}`; }).join('')}</tbody></table></div>`;
+  GL.data = d;
+}
+$('glDays').addEventListener('change', () => glemAdmLoad());
+$('glList').addEventListener('click', e => { const b = e.target.closest('[data-gl]'); if(!b) return; GL.open = GL.open === b.dataset.gl ? null : b.dataset.gl; if(GL.data) glemHist(GL.data); });
 
 /* ---------- Admin → IB program: review profiles, decide 10 % / 15 % code requests (RPCs admin_ib_*) ---------- */
 const IBA = {d:null};

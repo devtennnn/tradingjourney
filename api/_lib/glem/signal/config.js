@@ -19,6 +19,7 @@ const SIGNAL_DEFAULTS = Object.freeze({
   expiryBars: 6,                     // an unfilled setup expires after 6 M5 candles (from ENTRY_READY)
   entryFraction: 0.5,                // entry at 50 % of the FVG
   minScore: 75,                      // BUY / SELL also need this confluence score (never a probability)
+  bias: { h4ConflictBlocks: true },  // false: an H1 setup against H4 may still qualify (0 HTF points)
   allowDegraded: true,               // DEGRADED data (gaps, missing M1) is allowed when H1, M15 and M5 are OK
   risk: {
     minRR: 2,                        // minimum reward available to opposing liquidity, in R, after spread
