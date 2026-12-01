@@ -4,6 +4,7 @@
 const { loadMarketData, normalize } = require('../candleDataService');
 const { analyze } = require('../glemCoreEngine');
 const { evaluateSignal } = require('./signalEngine');
+const { tradingWeekStart } = require('../time');
 
 // Stage 1 is run without M1 and with wider output lists, so the M5 sweeps / MSS / FVGs a setup needs are never cut off
 const CORE_OVERRIDES = { includeM1: false, maxOut: { swings: 300, breaks: 3000, levels: 300, equal: 60, sweeps: 400, displacement: 400, fvg: 400, ob: 200 } };
@@ -34,12 +35,28 @@ async function loadSpread(fetchFn, now) {
   } catch (_) { return null; }
 }
 
-async function runSignal(origin, { now = Math.floor(Date.now() / 1000), fetchFn = fetch, history = {}, config } = {}) {
-  const data = await loadMarketData(origin, { includeM1: false }, { now, fetchFn });
-  const [news, spread] = await Promise.all([loadNews(origin, fetchFn), loadSpread(fetchFn, now)]);
-  const core = analyze({ candles: data.raw, now, config: CORE_OVERRIDES, sources: data.sources, fetchErrors: data.errors });
-  const m5 = data.raw.M5 ? normalize(data.raw.M5, 300, { now }).candles : [];
-  return evaluateSignal({ core, m5, now, news, spread, history, config });
+/** the weekly calendar does not change during its week: when the feed is rate-limited, the copy stored by the cron is used
+    if it was fetched in the current trading week (Sunday 17:00 New York minus one day of margin) */
+function storedCalendarOk(stored, now) {
+  if (!stored || !Array.isArray(stored.events) || !stored.events.length) return false;
+  const at = Date.parse(stored.fetched_at) / 1000;
+  return Number.isFinite(at) && at >= tradingWeekStart(now, { tz: 'America/New_York', rollover: '17:00' }) - 86400 && at <= now + 60;
 }
 
-module.exports = { runSignal, CORE_OVERRIDES, loadNews, loadSpread };
+async function runSignal(origin, { now = Math.floor(Date.now() / 1000), fetchFn = fetch, history = {}, config, calendar = {} } = {}) {
+  const data = await loadMarketData(origin, { includeM1: false }, { now, fetchFn });
+  let [news, spread] = await Promise.all([loadNews(origin, fetchFn), loadSpread(fetchFn, now)]);
+  let newsSource = news ? 'live' : null;
+  if (news && news.length && calendar.put) await calendar.put(news).catch(() => null);
+  if (!news && calendar.get) {
+    const stored = await calendar.get().catch(() => null);
+    if (storedCalendarOk(stored, now)) { news = stored.events; newsSource = `stored copy fetched ${stored.fetched_at}`; }
+  }
+  const core = analyze({ candles: data.raw, now, config: CORE_OVERRIDES, sources: data.sources, fetchErrors: data.errors });
+  const m5 = data.raw.M5 ? normalize(data.raw.M5, 300, { now }).candles : [];
+  const out = evaluateSignal({ core, m5, now, news, spread, history, config });
+  out.news_filter.source = newsSource;
+  return out;
+}
+
+module.exports = { runSignal, CORE_OVERRIDES, loadNews, loadSpread, storedCalendarOk };
