@@ -6,6 +6,7 @@
 //   POST { action: "briefing", kind: "daily"|"session", lang, symbols? }   -> market briefing for the watchlist (engine facts per instrument + AI explanation, cached with its timestamp; admin may pass force: true)
 //   POST { action: "journal_review", days: 7|30|90, lang }   -> review of the member's OWN journal (statistics calculated here; the AI explains them; no AI call under 5 trades)
 //   POST { action: "news_explain", symbol, lang }   -> up to 3 recent Marketaux headlines for that market, each explained in plain language (headlines are untrusted; cached 30 min; no AI call without headlines)
+//   POST { action: "signal_explain", lang }   -> the AROM AI Signal Engine decision (/api/glem-signal) explained; numbers are never changed, ungrounded text falls back to the engine explanation
 //   POST { action: "conversations" } / { action: "messages", conversation_id } -> the member's own saved chats
 // Secrets: OPENAI_API_KEY, OPENAI_MODEL (never hard-coded). Optional: OPENAI_MAX_OUTPUT_TOKENS (3000), OPENAI_REQUEST_TIMEOUT (seconds, 60), AI_DAILY_USAGE_LIMIT (40 OpenAI requests per member per 24 h),
 // AI_REPORT_CACHE_S (600), AI_BRIEFING_CACHE_S (daily 10800, session 3600), BRIEFING_SYMBOLS (comma list), OPENAI_BRIEFING_MAX_OUTPUT_TOKENS (6000), MARKETAUX_API_KEY (news headlines), SITE_URL.
@@ -241,6 +242,40 @@ async function analyze(b, ctx) {
 }
 
 
+// ---- AROM AI Signal Engine (Stage 2) explanation ----
+// The decision, entry, SL, TP and score come ONLY from /api/glem-signal (deterministic). The model rewrites them in plain language;
+// any number it writes that is not in the engine data rejects its text and the engine's own explanation is returned instead.
+const SIGNAL_SCHEMA = { type: "object", additionalProperties: false, required: ["summary", "why", "missing", "invalidation", "risk_note"],
+  properties: { summary: { type: "string" }, why: { type: "array", items: { type: "string" } }, missing: { type: "array", items: { type: "string" } }, invalidation: { type: "string" }, risk_note: { type: "string" } } };
+async function signalExplain(b, ctx) {
+  const lang = b.lang === "km" ? "km" : "en";
+  let sig = null;
+  try { const r = await fetch(`${SITE()}/api/glem-signal`, { signal: AbortSignal.timeout(30000) }); sig = await r.json(); } catch (_) { sig = null; }
+  if (!sig || sig.engine !== "AROM_AI_SIGNAL_ENGINE") return json({ error: "data_unavailable" }, 502);
+  const fallback = { summary: lang === "km" ? sig.explanation_km : sig.explanation, why: [], missing: sig.missing_conditions || [], invalidation: "", risk_note: "" };
+  const facts = { signal: sig.signal, as_of: sig.timestamp && sig.timestamp.local, data_status: sig.data_status, market_bias: sig.market_bias, lifecycle_status: sig.lifecycle_status,
+    confidence_score: sig.confidence_score, score_breakdown: Object.fromEntries(Object.entries(sig.confidence_breakdown || {}).map(([k, v]) => [k, { points: v.points, max: v.max, note: v.note }])),
+    entry: sig.entry, stop_loss: sig.stop_loss, take_profit_1: sig.take_profit_1, take_profit_2: sig.take_profit_2, risk_reward: sig.risk_reward, invalidation_price: sig.invalidation_price,
+    liquidity_sweep: sig.liquidity_sweep && { level: sig.liquidity_sweep.level, extreme: sig.liquidity_sweep.extreme, timeframe: sig.liquidity_sweep.timeframe }, mss: sig.mss && { kind: sig.mss.kind, level: sig.mss.level },
+    fvg: sig.fvg && { lower: sig.fvg.lower, upper: sig.fvg.upper }, mandatory_conditions: sig.mandatory_conditions, missing_conditions: sig.missing_conditions, rejection_reasons: sig.rejection_reasons,
+    news: sig.news_filter && { status: sig.news_filter.status, reason: sig.news_filter.reason }, spread: sig.spread_filter && { status: sig.spread_filter.status, value: sig.spread_filter.value, live: sig.spread_filter.live } };
+  const rs = await reserve(ctx.userId, "signal"); if (rs.error) return json({ ok: true, signal: sig, ai: { status: "fallback", reason: rs.error, text: fallback } });
+  const allowed = numbersIn(facts), prompt = `Explain this XAUUSD signal decision for a trader. Language: ${lang === "km" ? "Khmer (keep ICT/SMC terms such as FVG, MSS, liquidity sweep in English)" : "English"}.\nRules: the decision is ${sig.signal} and must not change; use ONLY numbers present in the data; do not predict prices, give no probability or guarantee; explain why (passed conditions), what is missing, what invalidates the setup, and one risk note. The score is a rule-based confluence count, not a probability.\n\nDATA:\n${JSON.stringify(facts)}`;
+  let usage = { input: 0, output: 0 }, ai = null, bad = [];
+  try {
+    for (let attempt = 0; attempt < 2 && !ai; attempt++) {
+      const r = await ask({ instructions: SYSTEM, input: [{ role: "user", content: attempt ? prompt + `\n\nYour previous text contained numbers that are not in the data: ${bad.join(", ")}. Rewrite it using only numbers from the data.` : prompt }], text: { format: { type: "json_schema", name: "arom_signal", schema: SIGNAL_SCHEMA, strict: true } } });
+      usage = { input: usage.input + r.usage.input, output: usage.output + r.usage.output };
+      if (r.refusal || r.status === "incomplete") break;
+      let parsed = null; try { parsed = JSON.parse(r.text); } catch { parsed = null; }
+      if (!parsed) break;
+      bad = ungroundedNumbers([parsed.summary, ...(parsed.why || []), ...(parsed.missing || []), parsed.invalidation, parsed.risk_note].join("\n"), allowed, 0.01); if (!bad.length) ai = parsed;
+    }
+  } catch (e) { await refund(rs.id, usage); const [code] = mapError(e); await health(false, code); return json({ ok: true, signal: sig, ai: { status: "fallback", reason: code, text: fallback } }); }
+  await health(true); await finish(rs.id, env("OPENAI_MODEL"), usage);
+  return json({ ok: true, signal: sig, ai: { status: ai ? "ok" : "rejected_ungrounded", model: env("OPENAI_MODEL"), language: lang, text: ai || fallback }, remaining: rs.remaining });
+}
+
 // ---- market briefing ----
 const sessionName = (ms) => { const h = new Date(ms).getUTCHours() + new Date(ms).getUTCMinutes() / 60; return h < 7 ? "Asia" : h < 12 ? "London" : h < 16 ? "London / New York overlap" : h < 21 ? "New York" : "Late New York / rollover"; };
 const inflight = new Map();
@@ -367,11 +402,11 @@ Deno.serve(async (req) => {
         return json({ ok: true, models: ok, current: env("OPENAI_MODEL") || null });
       } catch (e) { const [code, st] = mapError(e); console.error("arom-ai models:", e?.status, String(e?.message ?? e).slice(0, 200)); return json({ error: code }, st); }
     }
-    if (!["analyze", "chat", "briefing", "journal_review", "news_explain"].includes(action)) return json({ error: "unknown_action" }, 400);
+    if (!["analyze", "chat", "briefing", "journal_review", "news_explain", "signal_explain"].includes(action)) return json({ error: "unknown_action" }, 400);
     if (!env("OPENAI_API_KEY")) return json({ error: "not_configured", missing: "OPENAI_API_KEY" }, 503);
     if (!env("OPENAI_MODEL")) return json({ error: "not_configured", missing: "OPENAI_MODEL" }, 503);
     if (limited(user.id)) return json({ error: "slow_down" }, 429);
-    return action === "analyze" ? await analyze(b, ctx) : action === "journal_review" ? await journalReviewAction(b, ctx) : action === "news_explain" ? await newsExplain(b, ctx) : action === "briefing" ? await briefing(b, ctx, p.is_admin === true) : await chat(b, ctx);
+    return action === "signal_explain" ? await signalExplain(b, ctx) : action === "analyze" ? await analyze(b, ctx) : action === "journal_review" ? await journalReviewAction(b, ctx) : action === "news_explain" ? await newsExplain(b, ctx) : action === "briefing" ? await briefing(b, ctx, p.is_admin === true) : await chat(b, ctx);
   } catch (e) {
     console.error("arom-ai:", String(e?.message ?? e));
     return json({ error: "server_error" }, 500);

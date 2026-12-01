@@ -58,4 +58,4 @@ function merge(base, over) {
 }
 const resolveConfig = (over) => merge(DEFAULTS, over || {});
 
-module.exports = { DEFAULTS, resolveConfig };
+module.exports = { DEFAULTS, resolveConfig, merge };

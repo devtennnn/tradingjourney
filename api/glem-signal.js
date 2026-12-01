@@ -1,0 +1,39 @@
+// Vercel serverless function: AROM AI Signal Engine (Stage 2), XAUUSD only.
+//   GET /api/glem-signal                      current decision (BUY / SELL / WAIT / NO TRADE) with reasons, levels and score; CDN cache 60 s
+//   GET /api/glem-signal?key=<cron_secret>    same run, and stores every setup + lifecycle event in glem_signals (cron every 5 minutes)
+// Rule-based: numbers come from the engine only. No orders are placed anywhere.
+'use strict';
+const { runSignal } = require('./_lib/glem/signal/signalService');
+const { tradingDayStart } = require('./_lib/glem/time');
+const { SB_URL, SB_ANON } = require('./_lib/spot');
+
+const SITE_ORIGIN = (process.env.SITE_ORIGIN || 'https://aromx.trade').replace(/\/+$/, '');
+const rpc = (fn, body, ms = 8000) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SB_ANON, Authorization: 'Bearer ' + SB_ANON, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(ms) });
+
+module.exports = async (req, res) => {
+  const q = req.query || {}, key = String(q.key || '');
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  if (String(q.symbol || 'XAUUSD').toUpperCase() !== 'XAUUSD') return res.status(400).json({ error: 'AROM AI Signal Engine supports XAUUSD only' });
+  if (key) {
+    const ok = await rpc('spot_secret_ok', { p_key: key }).then((r) => r.json()).catch(() => false);
+    if (ok !== true) { res.setHeader('Cache-Control', 'no-store'); return res.status(401).json({ error: 'unauthorized' }); }
+  }
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const since = new Date(tradingDayStart(now, { tz: 'America/New_York', rollover: '17:00' }) * 1000).toISOString();
+    const lossesToday = await rpc('glem_losses_since', { p_since: since }, 4000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+    const out = await runSignal(SITE_ORIGIN, { now, history: { lossesToday: Number.isFinite(lossesToday) ? lossesToday : 0 } });
+    if (!Number.isFinite(lossesToday)) out.daily_risk.history = 'unavailable (counted from the engine only)';
+    if (key) {
+      const put = await rpc('glem_signal_put', { p_key: key, p_rows: out.setups, p_data_ref: { as_of: out.timestamp, data_status: out.data_status, engine: out.engine, version: out.version } }, 10000);
+      const saved = await put.json().catch(() => ({}));
+      res.setHeader('Cache-Control', 'no-store');
+      return res.status(put.ok ? 200 : 502).json({ ok: put.ok, saved, signal: out.signal, lifecycle_status: out.lifecycle_status, signal_id: out.signal_id, setups: out.setups.length });
+    }
+    res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=60');
+    return res.status(200).json(out);
+  } catch (e) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(502).json({ engine: 'AROM_AI_SIGNAL_ENGINE', symbol: 'XAUUSD', signal: 'NO TRADE', data_status: 'INSUFFICIENT', rejection_reasons: ['engine error: ' + String(e && e.message || e)] });
+  }
+};
