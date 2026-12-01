@@ -11,13 +11,13 @@ const { normalize } = require('../../api/_lib/glem/candleDataService');
 const { evaluateSignal } = require('../../api/_lib/glem/signal/signalEngine');
 const { CORE_OVERRIDES } = require('../../api/_lib/glem/signal/signalService');
 
-function replay(raw, { stepBars = 12, window = { M5: 900, M15: 700, H1: 700 }, from = 0 } = {}) {
+function replay(raw, { stepBars = 12, window = { M5: 900, M15: 700, H1: 700 }, from = 0, config } = {}) {
   const m5All = normalize(raw.M5, 300, { now: Infinity }).candles, seen = new Map(), decisions = [];
   for (let i = Math.max(from, 400); i < m5All.length; i += stepBars) {
     const now = m5All[i].t + 300 + 5, cut = (a, n) => a.filter((c) => c.t + (a === raw.H1 ? 3600 : a === raw.M15 ? 900 : 300) <= now).slice(-n);
     const r = { M5: cut(raw.M5, window.M5), M15: cut(raw.M15, window.M15), H1: cut(raw.H1, window.H1) };
     const core = analyze({ candles: r, now, config: CORE_OVERRIDES });
-    const o = evaluateSignal({ core, m5: normalize(r.M5, 300, { now }).candles, now, news: [], spread: null });
+    const o = evaluateSignal({ core, m5: normalize(r.M5, 300, { now }).candles, now, news: [], spread: null, config });
     decisions.push({ t: now, signal: o.signal, status: o.lifecycle_status, score: o.confidence_score });
     for (const s of o.setups) seen.set(s.signal_id, s);      // later runs carry the same setup further along its lifecycle
   }

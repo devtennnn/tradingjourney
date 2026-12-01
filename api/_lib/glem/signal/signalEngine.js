@@ -16,7 +16,7 @@ const r2 = (x) => (x == null || !Number.isFinite(x) ? null : Math.round(x * 100)
 /** transparent confluence score (0-100); mandatory conditions stay mandatory whatever the score */
 function scoreOf(s, bias, cfg) {
   const W = cfg.score, b = {};
-  b.htf_alignment = { points: bias.h4Agrees ? W.htf : bias.direction ? Math.round(W.htf * 2 / 3) : 0, max: W.htf, note: bias.note };
+  b.htf_alignment = { points: bias.h4Agrees ? W.htf : bias.direction && !bias.conflict ? Math.round(W.htf * 2 / 3) : 0, max: W.htf, note: bias.note };
   const mean = E.meaningfulSweep(s.sweep);
   b.liquidity_sweep = { points: s.sweep && s.sweep.status === 'confirmed' ? (mean ? W.sweep : Math.round(W.sweep / 2)) : 0, max: W.sweep, note: s.sweep ? `${s.sweep.liquidity_level.name} (${s.sweep.liquidity_level.scope || 'reference'})` : null };
   b.mss = { points: s.mss ? W.mss : 0, max: W.mss, note: s.mss ? `M5 ${s.mss.kind} ${s.mss.scope}` : null };
@@ -76,7 +76,7 @@ function evaluateSignal({ core, m5 = [], now, news = null, spread = null, histor
   if (!dataOk) return finish();
 
   // 2. bias
-  const bias = E.marketBias(core, asOf);
+  const bias = E.marketBias(core, asOf, cfg.bias);
   o.market_bias = bias.bias;
   const A = E.atr(m5, 14), last = m5.length - 1;
 

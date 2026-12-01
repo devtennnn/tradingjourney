@@ -10,13 +10,15 @@ const STEP = 300;
 
 /** 1. market bias AS KNOWN AT time t: the direction of the last H1 external (5/5) structure break confirmed by t, checked against
     the last H4 external break. Computed per time so a setup is judged with the bias of its own moment (no look-ahead, no repaint). */
-function marketBias(core, t) {
+function marketBias(core, t, opt = {}) {
   const brk = [...(core.market_structure.bos || []), ...(core.market_structure.mss || [])];
   const lastDir = (tf) => { let best = null; for (const b of brk) if (b.timeframe === tf && b.scope === 'external' && U(b.confirmed_at) <= t && (!best || U(b.break_time) > U(best.break_time))) best = b; return best ? (best.direction === 'bullish' ? 'BULLISH' : 'BEARISH') : 'NEUTRAL'; };
   const h1 = lastDir('H1'), h4 = lastDir('H4');
   if (h1 === 'NEUTRAL') return { bias: 'NEUTRAL', h1, h4, direction: null, conflict: false, note: 'no confirmed H1 external structure break' };
   const opp = (h1 === 'BULLISH' && h4 === 'BEARISH') || (h1 === 'BEARISH' && h4 === 'BULLISH');
-  if (opp) return { bias: 'CONFLICTING', h1, h4, direction: null, conflict: true, note: `H1 ${h1} conflicts with H4 ${h4}` };
+  if (opp && opt.h4ConflictBlocks !== false) return { bias: 'CONFLICTING', h1, h4, direction: null, conflict: true, note: `H1 ${h1} conflicts with H4 ${h4}` };
+  // optional: trade the H1 direction against H4 (scored 0 for HTF alignment, so the rest of the confluence must carry it)
+  if (opp) return { bias: h1, h1, h4, direction: h1 === 'BULLISH' ? 'bullish' : 'bearish', conflict: true, h4Agrees: false, note: `H1 ${h1} against H4 ${h4}` };
   return { bias: h1, h1, h4, direction: h1 === 'BULLISH' ? 'bullish' : 'bearish', conflict: false, h4Agrees: h4 === h1,
     note: h4 === h1 ? `H1 and H4 both ${h1}` : `H1 ${h1}, H4 neutral` };
 }
