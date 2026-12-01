@@ -23,7 +23,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Kantumruy+Pro:wght@400;600;700&display=swap" rel="stylesheet">
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://aromx.trade/#org","name":"AROM TRADE","url":"https://aromx.trade/","logo":"https://aromx.trade/icons/icon-512.png","email":"info@aromx.trade","sameAs":["https://t.me/aromxtrade","https://t.me/aromxtradecommunity","https://www.tiktok.com/@aromx.trade"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"info@aromx.trade","url":"https://t.me/tentennnn0719","availableLanguage":["en","km"]}],"description":"Trading journal, rule-based signals and USD news alerts for traders in Cambodia, in English and Khmer."},{"@type":"WebPage","@id":"https://aromx.trade/km/track-record#page","url":"https://aromx.trade/km/track-record","name":"លទ្ធផលសញ្ញាកន្លងមក","description":"លទ្ធផលផ្ទាល់នៃសញ្ញា AROM TRADE ទាំងអស់ដែលបានផ្សាយ តាមទីផ្សារ និងរចនាប័ទ្ម៖ ចំនួនសញ្ញា អត្រាឈ្នះ R ជាមធ្យម និង R សរុប រួមទាំងការខាត។","inLanguage":"km","isPartOf":{"@type":"WebSite","@id":"https://aromx.trade/#site","name":"AROM TRADE","url":"https://aromx.trade/"},"publisher":{"@id":"https://aromx.trade/#org"},"dateModified":"2026-11-30"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AROM TRADE","item":"https://aromx.trade/km/"},{"@type":"ListItem","position":2,"name":"លទ្ធផលសញ្ញាកន្លងមក","item":"https://aromx.trade/km/track-record"}]}]}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://aromx.trade/#org","name":"AROM TRADE","url":"https://aromx.trade/","logo":"https://aromx.trade/icons/icon-512.png","email":"info@aromx.trade","sameAs":["https://t.me/aromxtrade","https://t.me/aromxtradecommunity","https://www.tiktok.com/@aromx.trade"],"contactPoint":[{"@type":"ContactPoint","contactType":"customer support","email":"info@aromx.trade","url":"https://t.me/tentennnn0719","availableLanguage":["en","km"]}],"description":"Trading journal, rule-based signals and USD news alerts for traders in Cambodia, in English and Khmer."},{"@type":"WebPage","@id":"https://aromx.trade/km/track-record#page","url":"https://aromx.trade/km/track-record","name":"លទ្ធផលសញ្ញាកន្លងមក","description":"លទ្ធផលផ្ទាល់នៃសញ្ញា AROM TRADE ទាំងអស់ដែលបានផ្សាយ តាមទីផ្សារ និងរចនាប័ទ្ម៖ ចំនួនសញ្ញា អត្រាឈ្នះ R ជាមធ្យម និង R សរុប រួមទាំងការខាត។","inLanguage":"km","isPartOf":{"@type":"WebSite","@id":"https://aromx.trade/#site","name":"AROM TRADE","url":"https://aromx.trade/"},"publisher":{"@id":"https://aromx.trade/#org"},"dateModified":"2026-12-01"},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"AROM TRADE","item":"https://aromx.trade/km/"},{"@type":"ListItem","position":2,"name":"លទ្ធផលសញ្ញាកន្លងមក","item":"https://aromx.trade/km/track-record"}]}]}</script>
 <style>
 :root{--bg:#06080f;--card:#090d18;--line:#141d35;--text:#e9edf3;--muted:#8fa3b8;--lime:#2bf08a}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
@@ -83,27 +83,67 @@ footer a{color:var(--muted);text-decoration:none}footer a:hover{color:var(--lime
 <a href="/km/about">អំពីយើង</a><a href="/km/methodology">របៀបដែលសញ្ញាដំណើរការ</a><a href="/km/track-record" aria-current="page">លទ្ធផលកន្លងមក</a><a href="/km/risk">ការបង្ហាញហានិភ័យ</a><a href="mailto:info@aromx.trade">info@aromx.trade</a><a href="https://t.me/tentennnn0719" rel="noopener">Telegram</a><a href="https://t.me/aromxtrade" rel="noopener">@aromxtrade</a>
 </div></footer>
 
+<style>
+.tr-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.tr-tabs button{font:700 13px/1 inherit;padding:9px 14px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:transparent;color:inherit;cursor:pointer;opacity:.75}
+.tr-tabs button.on{background:#2bf08a;color:#03150b;border-color:#2bf08a;opacity:1}
+.tr-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:14px}
+.tr-kpis div{border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:12px}
+.tr-kpis small{display:block;font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:.5px}
+.tr-kpis b{font-size:22px}
+.tr-curve{border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px;margin-bottom:14px}
+.tr-curve svg{width:100%;height:180px;display:block}
+.tr-curve h3,.tr-h{margin:0 0 8px;font-size:15px}
+.tr-recent{display:grid;gap:6px;margin:6px 0 14px}
+.tr-recent div{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;border:1px solid rgba(255,255,255,.1);border-radius:10px;font-size:13.5px}
+.pos{color:#34d399}.neg{color:#f05b78}
+</style>
 <script>
 (function(){
   var KM = document.documentElement.lang === 'km', box = document.getElementById('tr');
-  var TX = KM ? {sig:'សញ្ញា', win:'អត្រាឈ្នះ', avg:'R ជាមធ្យម', tot:'R សរុប', mkt:'ទីផ្សារ · របៀប', n:'ចំនួន', since:'កត់ត្រាចាប់ពី {d} · ធ្វើបច្ចុប្បន្នភាព {u}។', small:'សញ្ញាតិចជាង ៣០ ក្នុងមួយទីផ្សារ មិនអាចប្រាប់អ្វីច្រើនបានទេ។', err:'មិនអាចផ្ទុកលទ្ធផលបានទេ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។', none:'មិនទាន់មានសញ្ញាបានបិទនៅឡើយ។', scalp:'Scalping', intraday:'Intraday', swing:'Swing', swing_brt:'Swing breakout retest (beta)'}
-                : {sig:'Signals', win:'Win rate', avg:'Average R', tot:'Total R', mkt:'Market · style', n:'Signals', since:'Recorded since {d} · updated {u}.', small:'With fewer than 30 signals per market, a result says very little.', err:'The results could not load. Please try again later.', none:'No closed signals yet.', scalp:'Scalping', intraday:'Intraday', swing:'Swing', swing_brt:'Swing breakout retest (beta)'};
+  var TX = KM ? {sig:'សញ្ញា', win:'អត្រាឈ្នះ', avg:'R ជាមធ្យម', tot:'R សរុប', pf:'Profit factor', dd:'ធ្លាក់ខ្លាំងបំផុត', streak:'ឈ្នះ / ខាត ជាប់គ្នា', strat:'Strategy', n:'ចំនួន', month:'ខែ', curve:'ខ្សែកោង R សរុប', recent:'សញ្ញាចុងក្រោយ', months:'តាមខែ', d:' ថ្ងៃ',
+      since:'កត់ត្រាចាប់ពី {d} · ធ្វើបច្ចុប្បន្នភាព {u}។ មាសតែប៉ុណ្ណោះ (XAUUSD)។', small:'សញ្ញាតិចជាង ៣០ មិនអាចប្រាប់អ្វីច្រើនបានទេ។', err:'មិនអាចផ្ទុកលទ្ធផលបានទេ។ សូមព្យាយាមម្តងទៀតពេលក្រោយ។', none:'មិនទាន់មានសញ្ញាបានបិទក្នុងរយៈពេលនេះទេ។', open:'កំពុងបើក {n}', sl:'SL', tp:'TP', exp:'ផុតកំណត់'}
+             : {sig:'Signals', win:'Win rate', avg:'Average R', tot:'Total R', pf:'Profit factor', dd:'Max drawdown', streak:'Win / loss streak', strat:'Strategy', n:'Signals', month:'Month', curve:'Equity curve (cumulative R)', recent:'Latest signals', months:'By month', d:' days',
+      since:'Recorded since {d} · updated {u}. Gold only (XAUUSD).', small:'With fewer than 30 signals, a result says very little.', err:'The results could not load. Please try again later.', none:'No closed signals in this period.', open:'{n} open now', sl:'SL', tp:'TP', exp:'expired'};
+  var NAME = {scalp:'Scalping', intraday:'Intraday', swing:'Swing', swing_brt:'Swing · breakout retest', swing_v2:'Swing v2', swing_smc:'Swing · SMC', intraday_v2:'Intraday v2', btcx:'BTC scalp'};
   var R = function(v){ v = +v || 0; return (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2) + 'R'; };
   var cls = function(v){ return +v > 0 ? 'pos' : +v < 0 ? 'neg' : ''; };
   var e = function(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
-  var day = function(s){ try{ return new Intl.DateTimeFormat(KM ? 'km-KH' : 'en-GB', {day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Phnom_Penh'}).format(new Date(s)); }catch(_){ return s; } };
-  var kp = function(k, v, c){ return '<div class="kpi"><small>' + e(k) + '</small><b class="' + (c || '') + '">' + v + '</b></div>'; };
-  fetch('https://sksvwikfyrdhgjngekqp.supabase.co/rest/v1/rpc/signal_track_record', {method:'POST', headers:{'apikey':'sb_publishable_9HxgkobAgQtKb2Jx8dkX-A_DxWy_m6e', 'Content-Type':'application/json'}, body:JSON.stringify({p_days:90})})
-  .then(function(r){ if(!r.ok) throw 0; return r.json(); })
-  .then(function(d){
-    var t = d.total || {}, n = +t.n || 0;
-    if(!n){ box.innerHTML = '<p class="note">' + e(TX.none) + '</p>'; return; }
-    var rows = (d.rows || []).map(function(r){ return '<tr><td>' + e(r.symbol) + ' · ' + e(TX[r.mode] || r.mode) + '</td><td>' + (+r.n) + '</td><td>' + (r.n ? Math.round(100 * r.wins / r.n) + '%' : '—') + '</td><td class="' + cls(r.avg_r) + '">' + R(r.avg_r) + '</td><td class="' + cls(r.total_r) + '">' + R(r.total_r) + '</td></tr>'; }).join('');
-    box.innerHTML = '<div class="kpis">' + kp(TX.sig, n) + kp(TX.win, Math.round(100 * (t.wins || 0) / n) + '%') + kp(TX.avg, R(t.avg_r), cls(t.avg_r)) + kp(TX.tot, R(t.total_r), cls(t.total_r)) + '</div>'
-      + '<table><thead><tr><th>' + e(TX.mkt) + '</th><th>' + e(TX.n) + '</th><th>' + e(TX.win) + '</th><th>' + e(TX.avg) + '</th><th>' + e(TX.tot) + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
-      + '<p class="note">' + e(TX.since.replace('{d}', day(d.since)).replace('{u}', day(d.generated_at))) + ' ' + e(TX.small) + '</p>';
-  })
-  .catch(function(){ box.innerHTML = '<p class="note">' + e(TX.err) + '</p>'; });
+  var fmt = function(s, o){ try{ return new Intl.DateTimeFormat(KM ? 'km-KH' : 'en-GB', Object.assign({timeZone:'Asia/Phnom_Penh'}, o)).format(new Date(s)); }catch(_){ return s; } };
+  var day = function(s){ return fmt(s, {day:'numeric', month:'short', year:'numeric'}); };
+  var kp = function(k, v, c){ return '<div><small>' + e(k) + '</small><b class="' + (c || '') + '">' + v + '</b></div>'; };
+  function curve(pts){
+    if(!pts || pts.length < 2) return '';
+    var W = 600, H = 180, P = 8, ys = pts.map(function(p){ return +p[1]; }).concat([0]), lo = Math.min.apply(null, ys), hi = Math.max.apply(null, ys), sp = hi - lo || 1;
+    var x = function(i){ return P + i * (W - 2 * P) / (pts.length - 1); }, y = function(v){ return H - P - (v - lo) * (H - 2 * P) / sp; };
+    var d = pts.map(function(p, i){ return (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(+p[1]).toFixed(1); }).join(' '), last = +pts[pts.length - 1][1], col = last >= 0 ? '#34d399' : '#f05b78';
+    return '<div class="tr-curve"><h3>' + e(TX.curve) + '</h3><svg viewBox="0 0 ' + W + ' ' + H + '" preserveAspectRatio="none" role="img" aria-label="' + e(TX.curve) + '">'
+      + '<line x1="0" x2="' + W + '" y1="' + y(0).toFixed(1) + '" y2="' + y(0).toFixed(1) + '" stroke="rgba(255,255,255,.25)" stroke-dasharray="4 4"/>'
+      + '<path d="' + d + ' L' + x(pts.length - 1).toFixed(1) + ' ' + y(0).toFixed(1) + ' L' + x(0).toFixed(1) + ' ' + y(0).toFixed(1) + 'Z" fill="' + col + '" opacity=".12"/>'
+      + '<path d="' + d + '" fill="none" stroke="' + col + '" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg></div>';
+  }
+  function draw(d){
+    var t = d.total || {}, n = +t.n || 0, st = d.streak || {};
+    var tabs = '<div class="tr-tabs">' + [7, 30, 90, 365].map(function(k){ return '<button type="button" data-days="' + k + '" class="' + (k === d.days ? 'on' : '') + '">' + k + e(TX.d) + '</button>'; }).join('') + '</div>';
+    if(!n){ box.innerHTML = tabs + '<p class="note">' + e(TX.none) + (d.open ? ' · ' + e(TX.open.replace('{n}', d.open)) : '') + '</p>'; return; }
+    var rows = (d.rows || []).map(function(r){ return '<tr><td>' + e(NAME[r.mode] || r.mode) + '</td><td>' + (+r.n) + '</td><td>' + Math.round(100 * r.wins / r.n) + '%</td><td class="' + cls(r.avg_r) + '">' + R(r.avg_r) + '</td><td class="' + cls(r.total_r) + '">' + R(r.total_r) + '</td></tr>'; }).join('');
+    var months = (d.months || []).slice().reverse().map(function(m){ return '<tr><td>' + e(fmt(m.month + '-15', {month:'long', year:'numeric'})) + '</td><td>' + (+m.n) + '</td><td>' + Math.round(100 * m.wins / m.n) + '%</td><td class="' + cls(m.total_r) + '">' + R(m.total_r) + '</td></tr>'; }).join('');
+    var recent = (d.recent || []).map(function(r){ return '<div><span>' + e(fmt(r.t * 1000, {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', hour12:false})) + ' · <b>' + e(r.side) + '</b> · ' + e(NAME[r.mode] || r.mode) + '</span><b class="' + cls(r.r) + '">' + R(r.r) + '</b></div>'; }).join('');
+    box.innerHTML = tabs + '<div class="tr-kpis">' + kp(TX.sig, n + (d.open ? ' <small>· ' + e(TX.open.replace('{n}', d.open)) + '</small>' : '')) + kp(TX.win, Math.round(100 * (t.wins || 0) / n) + '%') + kp(TX.avg, R(t.avg_r), cls(t.avg_r)) + kp(TX.tot, R(t.total_r), cls(t.total_r))
+      + kp(TX.pf, t.pf == null ? '—' : (+t.pf).toFixed(2)) + kp(TX.dd, '−' + (+d.max_dd || 0).toFixed(1) + 'R') + kp(TX.streak, (st.win || 0) + ' / ' + (st.loss || 0)) + '</div>'
+      + curve(d.curve)
+      + '<table><thead><tr><th>' + e(TX.strat) + '</th><th>' + e(TX.n) + '</th><th>' + e(TX.win) + '</th><th>' + e(TX.avg) + '</th><th>' + e(TX.tot) + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
+      + '<h3 class="tr-h" style="margin-top:16px">' + e(TX.recent) + '</h3><div class="tr-recent">' + recent + '</div>'
+      + '<h3 class="tr-h">' + e(TX.months) + '</h3><table><thead><tr><th>' + e(TX.month) + '</th><th>' + e(TX.n) + '</th><th>' + e(TX.win) + '</th><th>' + e(TX.tot) + '</th></tr></thead><tbody>' + months + '</tbody></table>'
+      + '<p class="note">' + e(TX.since.replace('{d}', day(d.since)).replace('{u}', day(d.generated_at))) + ' ' + (n < 30 ? e(TX.small) : '') + '</p>';
+  }
+  function load(days){
+    fetch('https://sksvwikfyrdhgjngekqp.supabase.co/rest/v1/rpc/signal_track_record2', {method:'POST', headers:{'apikey':'sb_publishable_9HxgkobAgQtKb2Jx8dkX-A_DxWy_m6e', 'Content-Type':'application/json'}, body:JSON.stringify({p_days:days, p_symbol:'XAUUSD'})})
+    .then(function(r){ if(!r.ok) throw 0; return r.json(); }).then(draw)
+    .catch(function(){ box.innerHTML = '<p class="note">' + e(TX.err) + '</p>'; });
+  }
+  box.addEventListener('click', function(ev){ var b = ev.target.closest('[data-days]'); if(b) load(+b.dataset.days); });
+  load(90);
 })();
 </script>
 </body>
