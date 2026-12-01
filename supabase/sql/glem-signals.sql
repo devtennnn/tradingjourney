@@ -76,6 +76,15 @@ returns int language sql stable security definer set search_path = public as $$
   select count(*)::int from glem_signals where status = 'STOP_LOSS_HIT' and closed_at >= p_since;
 $$;
 
+-- the levels recorded when a signal first reached ENTRY_READY (shown by /api/glem-signal instead of a recalculation)
+create or replace function public.glem_snapshot(p_id text)
+returns json language sql stable security definer set search_path = public as $$
+  select json_build_object('signal_id', signal_id, 'entry', entry, 'stop_loss', stop_loss, 'take_profit_1', take_profit_1, 'take_profit_2', take_profit_2, 'created_at', created_at)
+  from glem_signals where signal_id = p_id;
+$$;
+revoke all on function public.glem_snapshot(text) from public;
+grant execute on function public.glem_snapshot(text) to anon, authenticated;
+
 revoke all on function public.glem_signal_put(text, jsonb, jsonb), public.glem_losses_since(timestamptz) from public;
 grant execute on function public.glem_signal_put(text, jsonb, jsonb), public.glem_losses_since(timestamptz) to anon, authenticated;
 

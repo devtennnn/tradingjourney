@@ -121,7 +121,8 @@ function evaluateSignal({ core, m5 = [], now, news = null, spread = null, histor
   o.setups = setups.filter((x) => x.id).map((x) => summary(x, cfg));
 
   // mandatory checklist
-  const cur = s || lastDone;
+  // only a live setup or one that finished within the last expiryBars candles is described (older ones would look current)
+  const cur = s || recentDone;
   const dir = cur ? cur.direction : bias.direction, buy = dir === 'bullish';
   const add = (id, label, pass) => o.mandatory_conditions.push({ id, label, pass: !!pass });
   add('bias', `${buy ? 'bullish' : dir ? 'bearish' : 'directional'} H1 context`, cur ? bias.direction === cur.direction : !!dir);
@@ -162,7 +163,7 @@ function evaluateSignal({ core, m5 = [], now, news = null, spread = null, histor
   } else {
     reject(recentDone && recentDone.reasons.length
       ? `last setup ${recentDone.status.toLowerCase()}: ${recentDone.reasons.join('; ')}` : 'no qualifying setup');
-    if (!lastDone || rank(lastDone) < 0) { o.missing_conditions.push(`confirmed ${buy ? 'sell' : 'buy'}-side liquidity sweep in the last ${cfg.setupLookbackBars} M5 candles`); }
+    if (!s) { o.missing_conditions.push(`confirmed ${buy ? 'sell' : 'buy'}-side liquidity sweep in the last ${cfg.setupLookbackBars} M5 candles`); }
   }
   o.lifecycle_status = s ? s.status : recentDone ? recentDone.status : 'SCANNING';
   return finish();
@@ -203,6 +204,24 @@ function fill(o, s, cfg) {
   o.lifecycle_events = s.events.map((e) => ({ ...e, at: stamp(e.at, 'Asia/Phnom_Penh') }));
 }
 
+/** Show the entry / SL / TP recorded when the setup reached ENTRY_READY (the database snapshot) instead of today's recalculation.
+    The candle feed is shifted to spot by the offset of the moment it is fetched, so absolute prices of old candles can move by a
+    dollar or two between runs; the snapshot is what the signal said at the time. Every displayed level moves by the same amount. */
+function applyFrozen(o, snap) {
+  if (!snap || !o || !o.signal_id || snap.signal_id !== o.signal_id || o.entry.price == null || !Number.isFinite(Number(snap.entry))) return o;
+  const d = Number(snap.entry) - o.entry.price, mv = (x) => (x == null ? x : Math.round((x + d) * 1000) / 1000);
+  o.entry.price = Number(snap.entry); o.entry.zone_low = mv(o.entry.zone_low); o.entry.zone_high = mv(o.entry.zone_high);
+  o.stop_loss = snap.stop_loss != null ? Number(snap.stop_loss) : mv(o.stop_loss);
+  o.take_profit_1 = snap.take_profit_1 != null ? Number(snap.take_profit_1) : mv(o.take_profit_1);
+  o.take_profit_2 = snap.take_profit_2 != null ? Number(snap.take_profit_2) : mv(o.take_profit_2);
+  o.invalidation_price = mv(o.invalidation_price);
+  if (o.liquidity_sweep && o.liquidity_sweep.extreme != null) { o.liquidity_sweep = { ...o.liquidity_sweep, extreme: mv(o.liquidity_sweep.extreme), level: o.liquidity_sweep.level && { ...o.liquidity_sweep.level, price: mv(o.liquidity_sweep.level.price) } }; }
+  if (o.fvg && o.fvg.lower != null) o.fvg = { ...o.fvg, lower: mv(o.fvg.lower), upper: mv(o.fvg.upper), midpoint: mv(o.fvg.midpoint) };
+  o.price_basis = { source: 'snapshot recorded at ENTRY_READY', recorded_at: snap.created_at || null, feed_shift_since: Math.round(-d * 100) / 100 };
+  o.explanation = explainEn(o); o.explanation_km = explainKm(o);
+  return o;
+}
+
 /** compact record of a setup for history / persistence */
 function summary(s, cfg) {
   return { signal_id: s.id, direction: s.side, status: s.status, score: s.score ? s.score.total : null,
@@ -214,4 +233,4 @@ function summary(s, cfg) {
     events: s.events, strategy_version: cfg.version };
 }
 
-module.exports = { evaluateSignal, scoreOf };
+module.exports = { evaluateSignal, scoreOf, applyFrozen };

@@ -251,3 +251,32 @@ test('historical: real XAUUSD candles replayed with only past data, full lifecyc
   // safety property over a stretch of real decisions: BUY / SELL never without every mandatory condition
   for (let T = 1794270000; T <= 1794300000; T += 1800) { const o = realAt(T); if (o.signal === 'BUY' || o.signal === 'SELL') assert.ok(o.mandatory_conditions.every((c) => c.pass) && o.confidence_score >= 75); }
 });
+
+// ---------------------------------------------------------------- display fixes
+test('a setup that finished long ago is not described as the current one', () => {
+  // retrace never comes; expire, then let 8 more quiet candles pass (beyond the expiryBars display window)
+  const high = [2004.2, 2004.6, 2003.9, 2004.3];
+  const recent = run({ over: { 65: high }, extra: [high, high, high, high] });
+  assert.equal(recent.lifecycle_status, 'EXPIRED'); assert.ok(recent.signal_id);
+  const old = run({ over: { 65: high }, extra: Array(13).fill(high) });
+  assert.equal(old.signal, 'NO TRADE');
+  assert.equal(old.lifecycle_status, 'SCANNING');
+  assert.equal(old.signal_id, null); assert.equal(old.confidence_score, 0);
+  assert.deepEqual(old.confidence_breakdown, {}); assert.deepEqual(old.liquidity_sweep, {});
+  assert.ok(has(old.rejection_reasons, /no qualifying setup/));
+});
+test('levels recorded at ENTRY_READY are shown instead of a re-priced recalculation (feed shift)', () => {
+  const { applyFrozen } = G('signal/signalEngine');
+  const o = run();
+  const snap = { signal_id: o.signal_id, entry: o.entry.price + 1.5, stop_loss: o.stop_loss + 1.5, take_profit_1: o.take_profit_1 + 1.5, take_profit_2: o.take_profit_2 + 1.5, created_at: '2026-11-30T05:20:00Z' };
+  const zl = o.entry.zone_low, inv = o.invalidation_price;
+  applyFrozen(o, snap);
+  assert.equal(o.entry.price, snap.entry); assert.equal(o.stop_loss, snap.stop_loss); assert.equal(o.take_profit_2, snap.take_profit_2);
+  assert.equal(o.entry.zone_low, Math.round((zl + 1.5) * 1000) / 1000); assert.equal(o.invalidation_price, Math.round((inv + 1.5) * 1000) / 1000);
+  assert.equal(o.price_basis.feed_shift_since, -1.5);
+  assert.ok(o.explanation.includes(snap.entry.toFixed(2)));
+  // other signal id or no snapshot: unchanged
+  const p = run(), before = JSON.stringify(p);
+  applyFrozen(p, { ...snap, signal_id: 'other' }); applyFrozen(p, null);
+  assert.equal(JSON.stringify(p), before);
+});
