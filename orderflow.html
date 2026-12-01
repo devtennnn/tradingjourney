@@ -11485,7 +11485,7 @@ function admShow(tab, force){
   else if(tab === 'users' && (force || !Adm.users.length)) admLoadUsers(true);
   else if(tab === 'audit' && (force || !Adm.audit.length)) admLoadAudit(true);
   else if(tab === 'pay') admLoadPayments();
-  else if(tab === 'aiq') admLoadAiq();
+  else if(tab === 'aiq'){ admLoadAiq(); btLabel(); }
   else if(tab === 'glem') glemAdmLoad();
   else if(tab === 'strat') stLoad();
   else if(tab === 'promo') admLoadPromo();
@@ -12592,23 +12592,32 @@ const AQ_MODE = {scalp:'Scalping', intraday:'Intraday', swing:'Swing', btcx:'BTC
 const BT_SPREAD = {XAUUSD:0.4, BTCUSD:15, NQ:1, EURUSD:0.00012, GBPUSD:0.00015, USDJPY:0.015, XAGUSD:0.03, OIL:0.04};
 function btFill(){
   const sel = $('btMode'); if(!sel || sel.options.length) return;
-  sel.innerHTML = Object.keys(AQ_MODE).filter(k => AiEng.MODES[k]).map(k => `<option value="${k}">${esc(AQ_MODE[k])}${AiEng.MODES[k].shadow ? ' (shadow)' : ''}</option>`).join('');
+  sel.innerHTML = Object.keys(AiEng.MODES).map(k => `<option value="${k}">${esc(stName(k))}</option>`).join('');
   $('btSpread').value = BT_SPREAD[$('btSym').value] ?? 0;
+}
+/* label each strategy with its real state in the bot (Live / Shadow / Off on gold, from admin_strategy_get), not the engine's research flag */
+async function btLabel(){
+  const sel = $('btMode'); if(!sel) return; btFill();
+  try{
+    const d = await admRpc('admin_strategy_get', {p_days:30});
+    [...sel.options].forEach(o => { const k = o.value, M = AiEng.MODES[k]; if(!M) return;
+      o.textContent = stName(k) + (M.only && !M.only.test('XAUUSD') ? ' · BTC only' : ' · ' + ({live:'Live', shadow:'Shadow', off:'Off'})[stState(k, d)] + ' on gold'); });
+  }catch(_){ /* labels stay plain names */ }
 }
 async function btRun(){
   const sym = $('btSym').value, mk = $('btMode').value, M = AiEng.MODES[mk], spread = Math.max(0, +$('btSpread').value || 0), box = $('btBody'), btn = $('btRun');
   if(!M) return;
-  if(M.only && !M.only.test(sym)){ box.innerHTML = `<div class="adm-msg">${esc(AQ_MODE[mk])} runs on Bitcoin only.</div>`; return; }
+  if(M.only && !M.only.test(sym)){ box.innerHTML = `<div class="adm-msg">${esc(stName(mk))} does not run on ${esc(sym)}.</div>`; return; }
   btn.disabled = true; box.innerHTML = '<div class="adm-msg">Loading candles and running the engine…</div>';
   try{
-    const r = await fetch(`/api/candles?symbol=${encodeURIComponent(sym)}&tf=${M.base / 60}`), j = await r.json();
+    const r = await fetch(`/api/candles?symbol=${encodeURIComponent(sym)}&tf=${M.base / 60}&full=1`), j = await r.json();   // full history the provider keeps (M15 ≈ 52 days, H1 ≈ 8 months), CDN cached like Replay
     if(!r.ok || !Array.isArray(j.candles) || j.candles.length < 200) throw new Error(j.error || 'not enough candles');
     const c = j.candles, P = AiEng.prep(c, null, mk, sym);
     const S = AiEng.scan(P, null).filter(s => s.out.res !== 'open' && !/\+$/.test(s.out.res));
     const rr = M.rr, rOf = res => res === 'sl' ? -1 : res === 'expired' ? 0 : (+res[2] >= 2 ? (rr[0] + rr[1]) / 2 : +res[2] === 1 ? rr[0] / 2 : 0);
     const T = S.map(s => ({...s, R:rOf(s.out.res) - (s.risk > 0 ? spread / s.risk : 0)}));
     const days = ((c[c.length - 1].t - c[0].t) / 86400).toFixed(1), n = T.length, sum = a => a.reduce((x, y) => x + y, 0);
-    if(!n){ box.innerHTML = `<div class="adm-msg">No closed ${esc(AQ_MODE[mk])} signals on ${esc(sym)} in the last ${days} days of candles.</div>`; btn.disabled = false; return; }
+    if(!n){ box.innerHTML = `<div class="adm-msg">No closed ${esc(stName(mk))} signals on ${esc(sym)} in the last ${days} days of candles.</div>`; btn.disabled = false; return; }
     const R = T.map(x => x.R), w = R.filter(x => x > 0), l = R.filter(x => x < 0), avg = sum(R) / n, pf = l.length ? sum(w) / -sum(l) : null;
     let eq = 0, pk = 0, dd = 0; for(const x of R){ eq += x; pk = Math.max(pk, eq); dd = Math.max(dd, pk - eq); }
     const kpi = (lb, v, sub, cls) => `<div class="adm-kpi"><small>${lb}</small><b class="${cls || ''}">${v}</b><span>${sub || '&nbsp;'}</span></div>`;
