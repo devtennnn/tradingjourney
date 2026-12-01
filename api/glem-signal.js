@@ -4,6 +4,7 @@
 // Rule-based: numbers come from the engine only. No orders are placed anywhere.
 'use strict';
 const { runSignal } = require('./_lib/glem/signal/signalService');
+const { applyFrozen } = require('./_lib/glem/signal/signalEngine');
 const { tradingDayStart } = require('./_lib/glem/time');
 const { SB_URL, SB_ANON } = require('./_lib/spot');
 
@@ -24,6 +25,11 @@ module.exports = async (req, res) => {
     const lossesToday = await rpc('glem_losses_since', { p_since: since }, 4000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
     const out = await runSignal(SITE_ORIGIN, { now, history: { lossesToday: Number.isFinite(lossesToday) ? lossesToday : 0 } });
     if (!Number.isFinite(lossesToday)) out.daily_risk.history = 'unavailable (counted from the engine only)';
+    // levels as recorded when the setup reached ENTRY_READY (if the cron has stored it): never re-priced afterwards
+    if (out.signal_id && out.entry.price != null) {
+      const snap = await rpc('glem_snapshot', { p_id: out.signal_id }, 4000).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+      applyFrozen(out, snap);
+    }
     if (key) {
       const put = await rpc('glem_signal_put', { p_key: key, p_rows: out.setups, p_data_ref: { as_of: out.timestamp, data_status: out.data_status, engine: out.engine, version: out.version } }, 10000);
       const saved = await put.json().catch(() => ({}));
