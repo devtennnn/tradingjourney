@@ -11525,7 +11525,7 @@ function stRender(){
   <div style="overflow-x:auto"><table class="adm-table"><thead><tr><th>Strategy</th><th>Type</th><th>State</th><th>Signals</th><th>Net R (all)</th><th>Posted</th><th>Posted R</th><th>Win %</th><th>Open</th><th>Last</th></tr></thead><tbody>${keys.map(k => {
     const M = AiEng.MODES[k], s = stats[k] || {}, st = stState(k, d), wr = +s.closed ? Math.round(100 * s.wins / s.closed) + '%' : '—', nr = +s.net_r || 0, pr = +s.posted_net_r || 0;
     const seg = ['off', 'shadow', 'live'].map(x => `<button type="button" class="${x}${st === x ? ' on' : ''}" data-st="${esc(k)}" data-to="${x}">${x === 'off' ? 'Off' : x === 'shadow' ? 'Shadow' : 'Live'}</button>`).join('');
-    return `<tr><td data-l="Strategy"><b>${esc(stName(k))}</b><span class="adm-sub">${esc(k)} · ${esc(M.eName || '')}${k === 'scalp' ? ' · also logged by /api/ai-scan' : ''}</span></td>
+    return `<tr><td data-l="Strategy"><b>${esc(stName(k))}</b><span class="adm-sub">${esc(k)} · ${esc(M.eName || '')}</span></td>
       <td data-l="Type"><span class="st-tag">${M.shadow ? 'Research' : 'Core'}</span>${s.beta_paused ? ' <span class="st-tag warn" title="BETA paused itself (−8R or negative average)">BETA paused</span>' : ''}</td>
       <td data-l="State"><div class="st-seg">${seg}</div></td>
       <td data-l="Signals">${s.signals || 0}</td><td data-l="Net R (all)" class="${nr > 0 ? 'gl-up' : nr < 0 ? 'gl-dn' : ''}">${s.signals ? r2(nr) : '—'}</td>
