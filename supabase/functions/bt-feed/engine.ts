@@ -24,7 +24,7 @@ const AiEng = (() => {
     // one:true = a new intraday signal only when none is running on that symbol (16 Nov: three gold SELLs in 45 minutes on one move, all stopped)
     intraday: {key:'intraday', base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', one:true},
     swing:    {key:'swing',    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true},
-    swing_v2:    {key:'swing_v2',    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, xNeed:3, trigs:['engulf', 'momentum'], shadow:true, pub:true},
+    swing_v2:    {key:'swing_v2', qGate:true,    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, xNeed:3, trigs:['engulf', 'momentum'], shadow:true, pub:true},
     // swing_v2h = swing_v2 + the pullback must sit in an H4 order block / FVG / IFVG of the trade side (smcHtf). SHADOW research.
     //   Backtest gold H1 (Twelve Data, spread included): swing_v2 signals WITH an H4 zone +0.93R n=137 vs WITHOUT +0.01R n=111 over 2 years;
     //   last year alone +0.86R n=55 vs -0.24R n=54. BTC did not improve (+0.09R vs +0.28R), nor did intraday with H1 zones. Gold first; forward-test before trusting.
@@ -34,7 +34,7 @@ const AiEng = (() => {
     intraday_brt: {key:'intraday_brt', base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'brt', lvlAge:5 * 86400,  win:24, shadow:true, pub:true, one:true},
     intraday_lsr: {key:'intraday_lsr', base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'lsr', lvlAge:5 * 86400,  shadow:true, pub:true, one:true},
     intraday_srb: {key:'intraday_srb', base:900,  htf:3600,  valid:3600,  rr:[1, 2, 3],     session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'srb', shadow:true, pub:true, one:true},
-    swing_brt:    {key:'swing_brt',    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'brt', lvlAge:20 * 86400, win:24, shadow:true, pub:true, one:true},
+    swing_brt:    {key:'swing_brt', qGate:true,    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'brt', lvlAge:20 * 86400, win:24, shadow:true, pub:true, one:true},
     swing_lsr:    {key:'swing_lsr',    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'lsr', lvlAge:20 * 86400, shadow:true, pub:true, one:true},
     // MSNR (Malaysian SNR), SHADOW research: levels from the higher-timeframe LINE chart (closes only). msnr = first touch of a fresh A/V level in the storyline direction · qm = Quasimodo left-shoulder level
     intraday_msnr: {key:'intraday_msnr', base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'msnr', lvlAge:5 * 86400,  shadow:true, pub:true, one:true},
@@ -49,7 +49,7 @@ const AiEng = (() => {
     // SMC (Smart Money Concepts), SHADOW research: in the HTF trend direction, the first return into a fresh zone of that side
     // (bullish order block, bullish FVG, or a bearish FVG that price closed through = bullish IFVG; mirror for sells) and a close back out of it.
     intraday_smc:  {key:'intraday_smc',  base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'smc', zAge:96, shadow:true, pub:true, one:true},
-    swing_smc:     {key:'swing_smc',     base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'smc', zAge:120, shadow:true, pub:true, one:true},
+    swing_smc:     {key:'swing_smc', qGate:true,     base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'smc', zAge:120, shadow:true, pub:true, one:true},
     // ICT Silver Bullet, SHADOW research (M5 entry): inside the New York 10:00-11:00 or 14:00-15:00 hour (DST handled), price first takes the
     // liquidity of the previous sbLook candles (sell-side for buys, buy-side for sells), then displaces the other way and leaves a fair value gap;
     // the entry is the first return into that gap, stop beyond the sweep extreme. The H1 trend is recorded (feat.withBias), not required (sbBias:true requires it).
@@ -627,7 +627,22 @@ const AiEng = (() => {
     }
     return out;
   }
+  // Quality gate (modes with qGate: the H1 swing strategies on gold). A signal is skipped when RSI is already stretched in the trade
+  // direction (above 70 for a buy, below 30 for a sell) or volatility is spiking (ATR 14 at least 1.2x its own 100-candle average).
+  // Gold H1, 26 Mar - 30 Nov 2026, swing_brt / swing_v2 / swing_smc: both conditions lost in the older 60 % AND in the newer 40 % of the
+  // data; removing them raised the average per trade and cut the deepest drawdown (see the commit for the numbers).
   function evalAt(P, i, news){
+    const r = evalAt0(P, i, news), M = P.M;
+    if(!M || !M.qGate || !r.signal || !P.rsi || !P.atr) return r;
+    const rs = P.rsi[i], A = P.atr[i]; let s = 0, n = 0;
+    for(let k = Math.max(0, i - 99); k <= i; k++) if(P.atr[k] != null){ s += P.atr[k]; n++; }
+    const buy = r.signal.side === 'BUY', rsiS = rs == null ? 50 : (buy ? rs : 100 - rs), vol = n && A ? A / (s / n) : 1;
+    const bad = rsiS > 70 ? 'rsi' : vol >= 1.2 ? 'vol' : null;
+    r.checks = (r.checks || []).concat([{key:'quality', pass:!bad, val:bad === 'vol' ? +vol.toFixed(2) : (rs == null ? null : +rs.toFixed(1)), core:true}]);
+    if(bad){ r.signal = null; r.qBlock = bad; if(r.grade === 'A+') r.grade = 'A'; }
+    return r;
+  }
+  function evalAt0(P, i, news){
     if(P.M && P.M.setup) return evalSetup(P, i, news);
     if(P.M && P.M.sweep) return evalSweep(P, i, news);
     if(P.M && P.M.v3) return evalV3(P, i, news);
