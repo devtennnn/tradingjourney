@@ -1189,6 +1189,13 @@ body[data-page="replay"] :is(.pg-main,.pg-an,.pg-pr,.pg-jr,.pg-nw,.pg-rf,.pg-pf,
 .gl-st{font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;border:1px solid var(--line);white-space:nowrap}
 .gl-st.TARGET_HIT{color:#26a69a;border-color:#1f5f58}.gl-st.STOP_LOSS_HIT{color:#ef5350;border-color:#6e2737}.gl-st.SIGNAL_ACTIVE{color:var(--gold);border-color:#6b5a26}
 .gl-ev{margin:6px 0 2px;padding-left:12px;border-left:2px solid var(--line);font-size:11.5px;color:var(--muted)}.gl-ev b{color:#eef3f8}
+.st-seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.st-seg button{background:none;border:0;color:var(--muted);font-weight:800;font-size:11.5px;padding:6px 10px;cursor:pointer}
+.st-seg button+button{border-left:1px solid var(--line)}
+.st-seg button.on.off{background:#1a1f2e;color:#eef3f8}.st-seg button.on.shadow{background:#2a2410;color:var(--gold)}.st-seg button.on.live{background:#0f2a26;color:#26a69a}
+.st-seg button:disabled{opacity:.5;cursor:wait}
+.st-tag{font-size:10px;font-weight:800;letter-spacing:.6px;padding:2px 7px;border-radius:999px;border:1px solid var(--line);color:var(--muted);text-transform:uppercase}
+.st-tag.warn{color:#ef5350;border-color:#6e2737}
 .gl-up{color:#26a69a!important}.gl-dn{color:#ef5350!important}
 @media(max-width:700px){.gl-chk{grid-template-columns:1fr}}
 .adm-acts{display:flex;gap:4px;flex-wrap:wrap}
@@ -4923,6 +4930,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
       <button type="button" data-t="course">Academy</button>
       <button type="button" data-t="aiq">AI report</button>
       <button type="button" data-t="glem">GLEM Forward Test</button>
+      <button type="button" data-t="strat">Strategies</button>
       <button type="button" data-t="nt">Notifications</button>
       <button type="button" data-t="int">Integrations</button>
       <button type="button" data-t="mt">Maintenance</button>
@@ -4996,6 +5004,10 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
           </div>
           <div id="btBody"></div>
         </div>
+      </div>
+      <div class="adm-pane" id="admStrat">
+        <div class="adm-tools"><span class="hint">XAUUSD strategies of the AI signal bot. <b>Live</b> = posted to members (research strategies post as BETA and pause themselves at −8R) · <b>Shadow</b> = logged only · <b>Off</b> = not running. The bot picks up a change within a minute.</span><span class="grow"></span><select class="field" id="stDays"><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+        <div id="stMsg"></div><div id="stList"></div>
       </div>
       <div class="adm-pane" id="admGlem">
         <div class="adm-tools"><span class="hint">AROM AI Signal Engine (GLEM Stage 2) · forward test · stored by the cron every 5 minutes · not sent to members</span><span class="grow"></span><select class="field" id="glDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
@@ -11467,7 +11479,7 @@ function openAdmin(){
 function admShow(tab, force){
   Adm.tab = tab;
   document.querySelectorAll('#admTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  const map = {ov:'admOv', users:'admUsers', keys:'admKeys', sig:'admSig', audit:'admAudit', pay:'admPay', promo:'admPromo', ptn:'admPtn', ib:'admIb', course:'admCourse', aiq:'admAiq', glem:'admGlem', nt:'admNt', int:'admInt', mt:'admMt'};
+  const map = {ov:'admOv', users:'admUsers', keys:'admKeys', sig:'admSig', audit:'admAudit', pay:'admPay', promo:'admPromo', ptn:'admPtn', ib:'admIb', course:'admCourse', aiq:'admAiq', glem:'admGlem', strat:'admStrat', nt:'admNt', int:'admInt', mt:'admMt'};
   Object.entries(map).forEach(([k, id]) => $(id).classList.toggle('on', k === tab));
   if(tab === 'ov') admLoadOverview();
   else if(tab === 'users' && (force || !Adm.users.length)) admLoadUsers(true);
@@ -11475,6 +11487,7 @@ function admShow(tab, force){
   else if(tab === 'pay') admLoadPayments();
   else if(tab === 'aiq') admLoadAiq();
   else if(tab === 'glem') glemAdmLoad();
+  else if(tab === 'strat') stLoad();
   else if(tab === 'promo') admLoadPromo();
   else if(tab === 'ptn') ptnLoad();
   else if(tab === 'ib') ibaLoad();
@@ -11485,6 +11498,57 @@ function admShow(tab, force){
   else if(tab === 'mt') mtAdmLoad();
   admClaimBadge();
 }
+
+/* ---------- Admin → Strategies: switch each XAUUSD bot strategy OFF / SHADOW / LIVE (RPCs admin_strategy_get / admin_strategy_set) ---------- */
+const ST = {d:null, busy:false};
+const ST_NAME = {m5:'M5 intraday (core)', swing_v2h:'Swing v2 · H4 filter', swing_smc:'Swing · SMC (OB / FVG)', intraday_smc:'Intraday · SMC (OB / FVG)',
+  intraday_sb:'Intraday · ICT Silver Bullet', intraday_mss:'Intraday · ICT MSS + OTE', intraday_judas:'Intraday · ICT Judas swing'};
+const stName = k => AQ_MODE[k] || ST_NAME[k] || k;
+const stKeys = () => Object.keys(AiEng.MODES).filter(k => !(AiEng.MODES[k].only && !AiEng.MODES[k].only.test('XAUUSD')));
+const stList = v => String(v || '').split(',').map(x => x.trim()).filter(Boolean);
+function stState(k, d){
+  const M = AiEng.MODES[k], on = stList(d.modes).includes(k), pk = ('XAUUSD:' + k).toUpperCase();
+  if(!on) return 'off';
+  if(M.shadow) return stList(d.publish_pairs).some(x => x.toUpperCase() === pk) ? 'live' : 'shadow';
+  return stList(d.shadow_pairs).some(x => x.toUpperCase() === pk) ? 'shadow' : 'live';
+}
+async function stLoad(keepMsg){
+  if(!keepMsg) $('stMsg').innerHTML = ''; $('stList').innerHTML = '<div class="adm-msg">Loading…</div>';
+  try{ ST.d = await admRpc('admin_strategy_get', {p_days:+$('stDays').value || 30}); stRender(); admStamp(); }
+  catch(e){ const m = String((e && e.message) || e || ''); $('stList').innerHTML = `<div class="adm-msg">${/forbidden/.test(m) ? 'Admins only.' : /function|does not exist|schema cache/i.test(m) ? 'Run <b>supabase/sql/strategy-admin.sql</b> once in Supabase → SQL Editor, then reload this tab.' : esc(m)}</div>`; }
+}
+function stRender(){
+  const d = ST.d || {}, stats = d.stats || {}, open = d.open || {}, r2 = v => (v > 0 ? '+' : '') + (+v).toFixed(2);
+  const order = {live:0, shadow:1, off:2}, keys = stKeys().sort((a, b) => order[stState(a, d)] - order[stState(b, d)] || a.localeCompare(b));
+  const live = keys.filter(k => stState(k, d) === 'live').length, sh = keys.filter(k => stState(k, d) === 'shadow').length;
+  $('stList').innerHTML = `<p class="hint" style="margin:0 0 10px">${live} live · ${sh} shadow · ${keys.length - live - sh} off · results since ${esc(aiICT.format(new Date(d.since)).split(',')[0])}</p>
+  <div style="overflow-x:auto"><table class="adm-table"><thead><tr><th>Strategy</th><th>Type</th><th>State</th><th>Signals</th><th>Net R (all)</th><th>Posted</th><th>Posted R</th><th>Win %</th><th>Open</th><th>Last</th></tr></thead><tbody>${keys.map(k => {
+    const M = AiEng.MODES[k], s = stats[k] || {}, st = stState(k, d), wr = +s.closed ? Math.round(100 * s.wins / s.closed) + '%' : '—', nr = +s.net_r || 0, pr = +s.posted_net_r || 0;
+    const seg = ['off', 'shadow', 'live'].map(x => `<button type="button" class="${x}${st === x ? ' on' : ''}" data-st="${esc(k)}" data-to="${x}">${x === 'off' ? 'Off' : x === 'shadow' ? 'Shadow' : 'Live'}</button>`).join('');
+    return `<tr><td data-l="Strategy"><b>${esc(stName(k))}</b><span class="adm-sub">${esc(k)} · ${esc(M.eName || '')}</span></td>
+      <td data-l="Type"><span class="st-tag">${M.shadow ? 'Research' : 'Core'}</span>${s.beta_paused ? ' <span class="st-tag warn" title="BETA paused itself (−8R or negative average)">BETA paused</span>' : ''}</td>
+      <td data-l="State"><div class="st-seg">${seg}</div></td>
+      <td data-l="Signals">${s.signals || 0}</td><td data-l="Net R (all)" class="${nr > 0 ? 'gl-up' : nr < 0 ? 'gl-dn' : ''}">${s.signals ? r2(nr) : '—'}</td>
+      <td data-l="Posted">${s.posted || 0}</td><td data-l="Posted R" class="${pr > 0 ? 'gl-up' : pr < 0 ? 'gl-dn' : ''}">${s.posted ? r2(pr) : '—'}</td>
+      <td data-l="Win %">${wr}</td><td data-l="Open">${open[k] || 0}</td><td data-l="Last">${s.last_at ? esc(aiICT.format(new Date(s.last_at))) : '—'}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+$('stDays').addEventListener('change', () => stLoad());
+$('stList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-st]'); if(!b || ST.busy || b.classList.contains('on')) return;
+  const k = b.dataset.st, to = b.dataset.to, M = AiEng.MODES[k], name = stName(k);
+  const what = to === 'live' ? (M.shadow ? 'LIVE: its signals will be posted to members as BETA (it pauses itself at −8R).' : 'LIVE: its signals will be posted to members.') : to === 'shadow' ? 'SHADOW: it keeps running but only logs signals, nothing is posted.' : 'OFF: it stops running.';
+  if(!confirm(`Switch "${name}" to ${what}\n\nThe bot picks this up within a minute.`)) return;
+  ST.busy = true; document.querySelectorAll('#stList [data-st]').forEach(x => x.disabled = true);
+  try{
+    await admRpc('admin_strategy_set', {p_mode:k, p_state:to, p_public:!M.shadow});
+    $('stMsg').innerHTML = `<div class="adm-msg">${esc(name)} is now <b>${to.toUpperCase()}</b>. Previous settings are kept in ai_bot_config.strategy_backup_last and the change is in the Audit log.</div>`;
+    ST.busy = false; await stLoad(true);
+  }catch(err){
+    ST.busy = false; const m = String((err && err.message) || err || ''), n = (m.match(/open_signals:(\d+)/) || [])[1];
+    $('stMsg').innerHTML = `<div class="adm-msg">${n ? `${esc(name)} has ${n} open signal${n > 1 ? 's' : ''}: switch it to Shadow until ${n > 1 ? 'they close' : 'it closes'}, then Off.` : /at_least_one_mode/.test(m) ? 'At least one strategy must keep running.' : 'Not changed: ' + esc(m)}</div>`;
+    stRender();
+  }
+});
 
 /* ---------- Admin → GLEM Forward Test: current engine decision (/api/glem-signal) + stored signals (RPC admin_glem_list) ---------- */
 const GL = {open:null};
