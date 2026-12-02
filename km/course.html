@@ -5011,7 +5011,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
         <div id="stMsg"></div><div id="stList"></div>
       </div>
       <div class="adm-pane" id="admGlem">
-        <div class="adm-tools"><span class="hint">AROM AI Signal Engine (GLEM Stage 2) · forward test · stored by the cron every 5 minutes · not sent to members</span><span class="grow"></span><select class="field" id="glDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
+        <div class="adm-tools"><span class="hint">AROM AI Signal Engine (GLEM Stage 2) · forward test · stored by the cron every 5 minutes · not sent to members</span><span class="grow"></span><select class="field" id="glStrat"><option value="AROM_GLEM" selected>GLEM Stage 2</option><option value="AROM_APLUS_M15CRT">A+ ICT + CRT (M15 CRT, shadow)</option></select><select class="field" id="glDays"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></div>
         <div id="glNow"></div><div class="adm-kpis" id="glKpi"></div><div id="glHealth" class="hint" style="margin:-4px 0 12px"></div><div id="glList"></div>
       </div>
       <div class="adm-pane" id="admSig" hidden><form id="sgForm"></form><div id="admSigList"></div></div>
@@ -11556,9 +11556,9 @@ const GL = {open:null};
 async function glemAdmLoad(){
   ['glNow','glKpi','glHealth','glList'].forEach(id => $(id).innerHTML = '');
   $('glList').innerHTML = '<div class="adm-msg">Loading…</div>';
-  const days = +$('glDays').value || 30;
-  const [cur, hist] = await Promise.allSettled([fetch('/api/glem-signal', {cache:'no-store'}).then(r => r.json()), admRpc('admin_glem_list', {p_days:days})]);
-  glemNow(cur.status === 'fulfilled' ? cur.value : null);
+  const days = +$('glDays').value || 30, strat = $('glStrat').value, ap = strat === 'AROM_APLUS_M15CRT';
+  const [cur, hist] = await Promise.allSettled([fetch('/api/glem-signal' + (ap ? '?engine=aplus' : ''), {cache:'no-store'}).then(r => r.json()), admRpc('admin_glem_list', {p_days:days, p_strategy:strat})]);
+  (ap ? aplusNow : glemNow)(cur.status === 'fulfilled' ? cur.value : null);
   if(hist.status !== 'fulfilled'){ const m = String((hist.reason && hist.reason.message) || hist.reason || '');
     $('glList').innerHTML = `<div class="adm-msg">${/forbidden/.test(m) ? 'Admins only.' : /function|does not exist|schema cache/i.test(m) ? 'Run <b>supabase/sql/glem-admin.sql</b> once in Supabase → SQL Editor, then reload this tab.' : esc(m)}</div>`; return; }
   glemHist(hist.value || {}); admStamp();
@@ -11577,16 +11577,28 @@ function glemNow(o){
     ${why}${lv}<div class="gl-chk">${chk}</div>${bd ? `<div class="gl-bar">${bd}</div>` : ''}
     <p class="hint" style="margin:8px 0 0">News ${esc(f.status || '—')}${f.source ? ' (' + esc(String(f.source).replace(/T.*$/, '')) + ')' : ''} · spread ${esc(sp.status || '—')} ${sp.value != null ? glPx(sp.value) : ''}${sp.live === false ? ' (assumed)' : ''} · volatility ${esc(vol.status || '—')}</p></div>`;
 }
+// A+ ICT + CRT current decision (/api/glem-signal?engine=aplus), shadow forward test only
+function aplusNow(o){
+  if(!o || !o.module){ $('glNow').innerHTML = '<div class="gl-now"><p class="hint">A+ engine decision unavailable (/api/glem-signal?engine=aplus did not answer).</p></div>'; return; }
+  const sig = o.status === 'A_PLUS_BUY' ? 'BUY' : o.status === 'A_PLUS_SELL' ? 'SELL' : o.status === 'WAIT' ? 'WAIT' : 'NO TRADE', e = o.entry || {}, c = o.confluence || {}, x = o.crt || {};
+  const chk = (c.passed || []).map(l => `<span class="ok">✓ ${esc(l)}</span>`).join('') + (c.failed || []).map(l => `<span class="no">✗ ${esc(l)}</span>`).join('') + (c.pending || []).map(l => `<span>… ${esc(l)}</span>`).join('');
+  const lv = e.price != null ? `<p class="hint" style="margin:6px 0 0">Entry <b>${glPx(e.price)}</b> (POI ${glPx(e.zone_low)}–${glPx(e.zone_high)}) · SL <b>${glPx(e.stop_loss)}</b> · TP1 <b>${glPx(e.take_profit_1)}</b> · TP2 <b>${glPx(e.take_profit_2)}</b> · net RR ${e.risk_reward ?? '—'}</p>` : '';
+  $('glNow').innerHTML = `<div class="gl-now"><h4>Now <span class="gl-sig ${esc(sig)}">${esc(o.status)}</span><span class="gl-st">${esc(o.lifecycle_status || '')}</span>
+      <span class="hint">${esc(o.direction || '')} · grade ${esc(o.grade || '—')} · score ${c.score || 0}/100 · H1 ${esc((o.h1_context || {}).bias || '—')} · as of ${esc(o.as_of || '—')}</span></h4>
+    <p class="hint" style="margin:6px 0 0">${esc(o.explanation || '')}</p>${lv}
+    <p class="hint" style="margin:6px 0 0">CRT M15 ${glPx(x.reference_low)}–${glPx(x.reference_high)}${x.location ? ' · price ' + esc(x.location) : ''} · Shadow: not sent to Telegram or members.</p>${chk ? `<div class="gl-chk">${chk}</div>` : ''}</div>`;
+}
 function glemHist(d){
   const t = d.summary || {}, kpi = (l, v, sub, cls) => `<div class="adm-kpi"><small>${l}</small><b class="${cls || ''}">${v}</b><span>${sub || '&nbsp;'}</span></div>`;
   const closed = (+t.wins || 0) + (+t.losses || 0), wr = closed ? Math.round(100 * t.wins / closed) + '%' : '—', net = +t.net_r || 0;
   $('glKpi').innerHTML = kpi('Setups stored', t.total || 0, `${t.waiting || 0} waiting · ${t.active || 0} active`)
     + kpi('TP2 / SL', `${t.wins || 0} / ${t.losses || 0}`, `win rate ${wr} · TP1 reached ${t.tp1_hit || 0}`)
     + kpi('Net R', (net > 0 ? '+' : '') + net.toFixed(2), 'closed trades only', net > 0 ? 'gl-up' : net < 0 ? 'gl-dn' : '')
-    + kpi('Not taken', (+t.expired || 0) + (+t.invalidated || 0), `${t.expired || 0} expired · ${t.invalidated || 0} invalidated`);
+    + kpi('Not taken', (+t.expired || 0) + (+t.invalidated || 0), `${t.expired || 0} expired · ${t.invalidated || 0} invalidated${+t.other_exits ? ' · ' + t.other_exits + ' BE/time exits' : ''}`);
   const c = d.cron || {}, cal = d.calendar || {};
   $('glHealth').innerHTML = `Cron: last run ${esc(glT(c.last_run))} · ${c.ok_24h || 0} ok / ${c.failed_24h || 0} failed in 24 h · Calendar stored ${esc(glT(cal.fetched_at))} (${cal.events || 0} events)`;
   const rows = d.signals || [];
+  if(!rows.length && $('glStrat').value === 'AROM_APLUS_M15CRT'){ $('glList').innerHTML = '<div class="adm-msg">No A+ M15-CRT setups stored yet in this period. A setup is stored when it reaches ENTRY_READY (CRT sweep + closed reclaim + MSS/CISD + displacement FVG with net RR ≥ 2).</div>'; return; }
   if(!rows.length){ $('glList').innerHTML = '<div class="adm-msg">No GLEM setups stored yet in this period. A setup is stored when it reaches ENTRY_READY (sweep + M5 MSS + displacement FVG with valid stop and RR).</div>'; return; }
   $('glList').innerHTML = `<div style="overflow-x:auto"><table class="adm-table"><thead><tr><th>Ready</th><th>Side</th><th>Status</th><th>Score</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>R</th><th></th></tr></thead><tbody>${rows.map((r, i) => {
     const R = r.result && r.result.r != null ? +r.result.r : null, ev = (r.events || []);
@@ -11603,6 +11615,7 @@ function glemHist(d){
   GL.data = d;
 }
 $('glDays').addEventListener('change', () => glemAdmLoad());
+$('glStrat').addEventListener('change', () => { GL.open = null; glemAdmLoad(); });
 $('glList').addEventListener('click', e => { const b = e.target.closest('[data-gl]'); if(!b) return; GL.open = GL.open === b.dataset.gl ? null : b.dataset.gl; if(GL.data) glemHist(GL.data); });
 
 /* ---------- Admin → IB program: review profiles, decide 10 % / 15 % code requests (RPCs admin_ib_*) ---------- */

@@ -1,6 +1,8 @@
 -- Admin → GLEM Forward Test tab: signals stored by /api/glem-signal (cron arom-glem-signal), their lifecycle events,
 -- a summary and the health of the cron / calendar. Admin only (admin_guard). Safe to re-run.
-create or replace function public.admin_glem_list(p_days int default 30)
+-- p_strategy: 'AROM_GLEM' (default) or 'AROM_APLUS_M15CRT' (A+ ICT + CRT shadow forward test)
+drop function if exists public.admin_glem_list(int);
+create or replace function public.admin_glem_list(p_days int default 30, p_strategy text default 'AROM_GLEM')
 returns json language plpgsql stable security definer set search_path = public as $f$
 declare out json; since timestamptz := now() - make_interval(days => greatest(1, least(coalesce(p_days, 30), 365)));
 begin
@@ -14,7 +16,7 @@ begin
                s.snapshot->'score_breakdown' as score_breakdown, s.snapshot->'opposing_liquidity' as opposing_liquidity,
                coalesce((select json_agg(json_build_object('status', e.status, 'at', e.at, 'price', e.price, 'note', e.note) order by e.at, e.id)
                          from glem_signal_events e where e.signal_id = s.signal_id), '[]'::json) as events
-        from glem_signals s where s.created_at >= since order by s.created_at desc limit 300) x), '[]'::json),
+        from glem_signals s where s.created_at >= since and s.strategy = coalesce(p_strategy, 'AROM_GLEM') order by s.created_at desc limit 300) x), '[]'::json),
     'summary', (select json_build_object(
         'total', count(*),
         'wins', count(*) filter (where status = 'TARGET_HIT'),
@@ -23,9 +25,10 @@ begin
         'waiting', count(*) filter (where status in ('ENTRY_READY', 'WAITING_CONFIRMATION', 'SETUP_DETECTED')),
         'expired', count(*) filter (where status = 'EXPIRED'),
         'invalidated', count(*) filter (where status = 'INVALIDATED'),
+        'other_exits', count(*) filter (where status in ('BREAKEVEN_EXIT', 'TIME_EXIT')),
         'tp1_hit', count(*) filter (where (result->>'tp1_hit')::boolean is true),
         'net_r', round(coalesce(sum((result->>'r')::numeric), 0), 2))
-      from glem_signals where created_at >= since),
+      from glem_signals where created_at >= since and strategy = coalesce(p_strategy, 'AROM_GLEM')),
     'cron', (select json_build_object('last_run', max(d.start_time), 'ok_24h', count(*) filter (where d.status = 'succeeded' and d.start_time > now() - interval '24 hours'),
                                       'failed_24h', count(*) filter (where d.status <> 'succeeded' and d.start_time > now() - interval '24 hours'))
              from cron.job j join cron.job_run_details d on d.jobid = j.jobid where j.jobname = 'arom-glem-signal'),
@@ -33,5 +36,5 @@ begin
   ) into out;
   return out;
 end $f$;
-revoke all on function public.admin_glem_list(int) from public;
-grant execute on function public.admin_glem_list(int) to authenticated;
+revoke all on function public.admin_glem_list(int, text) from public;
+grant execute on function public.admin_glem_list(int, text) to authenticated;
