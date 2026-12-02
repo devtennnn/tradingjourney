@@ -37,7 +37,7 @@ function run(m15, h1, config, minScore = 0) {
 if (require.main === module) {
   const dir = process.argv[2]; if (!dir) { console.log('usage: node tools/glem/aplus-backtest.js <folder>'); process.exit(1); }
   const m15 = load(dir, 15), h1 = load(dir, 60), days = (m15[m15.length - 1].t - m15[0].t) / 86400;
-  console.log(`XAUUSD real candles: M15 ${m15.length} (${days.toFixed(0)} days), H1 ${h1.length}. Costs per trade: spread 0.40 + slippage 2 x 0.05 + commission 0.07 = $0.57 / oz.`);
+  console.log(`XAUUSD real candles: M15 ${m15.length} (${days.toFixed(0)} days), H1 ${h1.length}. Costs per trade: spread 0.30 + slippage 2 x 0.05, no commission = $0.40 / oz.`);
   const variants = [
     ['H1 CRT · FVG · trend_or_reversal', {}],
     ['H1 CRT · FVG · trend only', { context: { mode: 'trend' } }],
