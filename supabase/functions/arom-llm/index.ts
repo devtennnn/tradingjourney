@@ -148,7 +148,7 @@ const CHAT_OFF = { en: "The AI model is not available right now, so chat is paus
    The server reads 5m, 15m and 1h together (plus 4h / 1d, news, a tick-volume profile and an order-flow proxy), asks every model in
    ai_bot_config llm_panel (name:model id, comma separated; default Claude, ChatGPT, Gemini, Grok) in parallel, checks each plan, and
    releases a signal only when at least llm_panel_need (default 2) models give a valid plan on the same side and more than the other side. */
-const PANEL_DEFAULT = "Claude:anthropic/claude-sonnet-5.5,ChatGPT:openai/gpt-6.1-sol,Gemini:google/gemini-3.8-flash,Grok:x-ai/grok-4.7";
+const PANEL_DEFAULT = "Claude:anthropic/claude-opus-5.5,ChatGPT:openai/gpt-6.2-sol,Gemini:google/gemini-3.8-flash,Grok:spacexai/grok-4.7,DeepSeek:deepseek/deepseek-v4.1-flash-1017";   // Vercel AI Gateway ids
 const panelList = (v) => String(v || PANEL_DEFAULT).split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(":"); return i > 0 && !x.slice(0, i).includes("/") ? { name: x.slice(0, i), model: x.slice(i + 1) } : { name: x.split("/")[0], model: x }; });
 const PANEL_TFS = [5, 15, 60], TFL = { 5: "5m", 15: "15m", 60: "1h" };
 async function panelCtx(admin, sym) {
@@ -171,7 +171,7 @@ async function panelCtx(admin, sym) {
   // what every model reads: shared facts once, then each timeframe without the repeated parts and with fewer candles
   const slim = (c, n) => { const { htf: _h, news: _n, session: _s, spread: _p, market: _m, ...r } = c; return { ...r, candles: c.candles.slice(-n) }; };
   const data = { market: sym, time_utc: base.time_utc, price: base.price, spread: SPREAD_OF[sym] ?? null, session: base.session, news: base.news, higher_timeframes: htf,
-    volume_profile: vp, order_flow_proxy: flow, timeframes: Object.fromEntries(PANEL_TFS.filter((x) => per[x]).map((x) => [TFL[x], slim(per[x], x === 60 ? 48 : 36)])) };
+    volume_profile: vp, order_flow_proxy: flow, timeframes: Object.fromEntries(PANEL_TFS.filter((x) => per[x]).map((x) => [TFL[x], slim(per[x], 24)])) };
   return { data, per, src };
 }
 const SPREAD_OF = { XAUUSD: 0.4, BTCUSD: 15, NQ: 1 };
