@@ -9,9 +9,7 @@
 //   GET ?snapshot=1      (Ultra / admin JWT, or the cron key) → the latest stored snapshot and its age in seconds.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { snapshot, aggregate, checkTick, TF } from "../_shared/intel/data.mjs";
-import { topDown } from "../_shared/intel/structure.mjs";
-import { smcRead } from "../_shared/intel/smc.mjs";
-import { crt } from "../_shared/intel/crt.mjs";
+import { enrich } from "../_shared/intel/pipeline.mjs";
 import { normalizeEvent, newsRead } from "../_shared/intel/news.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
@@ -48,23 +46,10 @@ async function collect() {
   [m1, m5, m15, h1].forEach((r, i) => { feed[names[i]] = r && Array.isArray(r.candles) ? { source: r.source || "candles", candles: r.candles } : { source: null, candles: [], error: r?.error || "no_data" }; });
   const quote = q && q.bid != null && q.ask != null ? { bid: q.bid, ask: q.ask, time: q.time, source: "MT5 broker" + (q.broker ? " · " + q.broker : "") } : null;
   const snap = snapshot({ symbol: SYMBOL, now, quote, feed, opt });
-  // Layer B + C: deterministic top-down structure read (H4 → H1 → M15 → M5) on the same validated candles; skipped when the data is unusable
-  if (snap.status !== "DATA_UNAVAILABLE") {
-    try {
-      const h1 = feed.H1.candles, td = topDown({ H4: aggregate(h1, TF.H1, TF.H4), H1: h1.slice(-1000), M15: feed.M15.candles.slice(-1000), M5: feed.M5.candles.slice(-1000) }, SYMBOL, now);
-      const slim = (a) => a.ok ? { trend: a.trend, internal_trend: a.internal_trend, last_external_break: a.last_external_break, last_internal_break: a.last_internal_break, dealing_range: a.dealing_range, indicators: a.indicators } : { ok: false, reason: a.reason };
-      snap.structure = { macro_h4: td.macro_h4, bias_h1: td.bias_h1, structure_m15: td.structure_m15, entry_m5: td.entry_m5, alignment: td.alignment, levels: td.levels,
-        timeframes: Object.fromEntries(Object.entries(td.timeframes).map(([k, v]) => [k, slim(v)])) };
-    } catch (e) { snap.structure = null; await maybeEvent("error", "STRUCTURE_FAILED", String(e?.message || e).slice(0, 200), null); }
-    // Layer C: ICT / SMC zones, liquidity and setup candidates (M15, H1) + CRT (H1 range → M5 entry, H4 range → M15 entry)
-    try {
-      const h1 = feed.H1.candles.slice(-1000), h4 = aggregate(feed.H1.candles, TF.H1, TF.H4), m15 = feed.M15.candles.slice(-1000), m5 = feed.M5.candles.slice(-1000);
-      const pd = (k) => snap.structure?.timeframes?.[k]?.dealing_range?.zone;
-      const live = (a) => a.filter((x) => !["INVALIDATED", "FAILED"].includes(x.stage));
-      snap.smc = { M15: smcRead(m15, { pdZone: pd("M15") }), H1: smcRead(h1, { pdZone: pd("H1") }) };
-      snap.crt = { H1_M5: live(crt(h1, m5, { lookback: 6 })), H4_M15: live(crt(h4, m15, { lookback: 4 })) };
-    } catch (e) { snap.smc = null; snap.crt = null; await maybeEvent("error", "SMC_FAILED", String(e?.message || e).slice(0, 200), null); }
-  }
+  // Layers B + C (structure, ICT / SMC, CRT): the shared deterministic read, identical to the history replay
+  const errs = enrich(snap, feed, now, SYMBOL);
+  if (errs.structure) await maybeEvent("error", "STRUCTURE_FAILED", errs.structure, null);
+  if (errs.smc) await maybeEvent("error", "SMC_FAILED", errs.smc, null);
   // Layer C news: computed even when prices are unavailable (the calendar does not depend on them)
   try {
     snap.news = newsRead({ events: cal.events, calendarAt: cal.at, source: cal.source, now, m1: feed.M1.candles.slice(-600), headlines: wire && Array.isArray(wire.items) ? wire.items : null });

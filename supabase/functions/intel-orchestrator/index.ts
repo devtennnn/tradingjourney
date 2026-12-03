@@ -5,10 +5,13 @@
 //                       enabled in ai_agents, a setup candidate exists, news allows trading, and the cooldown / daily caps leave room.
 //   GET ?test=review    (x-cron-key) one forced reviewer call on the latest snapshot (still bound by the daily caps), to verify the path.
 //   GET ?latest=1       (Ultra / admin JWT, or the cron key) the latest analysis with its runs and findings; model names removed.
-// No agent decides BUY / SELL (Phase 7) and nothing here places or sizes orders.
+// Phase 7: after the agents, the deterministic score / gates / decision (score.mjs) is stored in intel_decisions, and A+ / watchlist
+// setups become deduplicated intel_signals with a lifecycle (INVALIDATED / TARGET_PASSED / EXPIRED). The AI reviewer cannot change
+// the decision. Nothing here sizes or places orders: PENDING_RISK waits for the risk engine (Phase 8).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { orchestrate, reviewInput, validateReview, engineBias, REVIEW_SYS } from "../_shared/intel/agents.mjs";
 import { chat } from "../_shared/intel/llm.mjs";
+import { decide, signalUpdate } from "../_shared/intel/score.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SYMBOL = env("AROM_MARKET_SYMBOL", "XAUUSD");
@@ -101,6 +104,42 @@ async function store(a, snap, review, reviewRuns, t0) {
   return an.id;
 }
 
+// Phase 7: decision + signal lifecycle. A failure here is logged and reported; it never turns into a trade.
+async function decision(analysisId, a, snap, now) {
+  try {
+    const d = decide(snap, a, now);
+    const { data: row, error } = await db.from("intel_decisions").insert({ analysis_id: analysisId, symbol: SYMBOL, decision: d.decision, setup_decision: d.setup_decision, side: d.side,
+      score: d.score, grade: d.grade, reason: d.reason, gates: d.gates, sides: d.sides, plan: d.plan }).select("id").single();
+    if (error) throw new Error("decision insert: " + error.message);
+    // lifecycle of open signals at the latest snapshot price
+    const changed = [];
+    const { data: open } = await db.from("intel_signals").select("id,side,stop,tp,valid_until,status").eq("symbol", SYMBOL).in("status", ["PENDING_RISK", "WATCHLIST", "BLOCKED"]);
+    for (const x of open || []) {
+      const u = signalUpdate({ ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) }, snap?.price, now);
+      if (u) { await db.from("intel_signals").update({ status: u.status, closed_note: u.note + (snap?.price_source ? ` (price: ${snap.price_source})` : ""), updated_at: new Date().toISOString() }).eq("id", x.id); changed.push(u.status); }
+    }
+    let signal = null;
+    if (d.signal) {
+      const g = d.signal;
+      const { data: ex } = await db.from("intel_signals").select("id,status").eq("dedupe_key", g.dedupe_key).maybeSingle();
+      if (!ex) {
+        const { data: ins, error: se } = await db.from("intel_signals").insert({ symbol: SYMBOL, dedupe_key: g.dedupe_key, decision_id: row.id, side: g.side, grade: g.grade, score: g.score, status: g.status,
+          entry_type: g.entry_type, entry: g.entry, stop: g.stop, tp1: g.tp1, tp: g.tp, rr: g.rr, source: g.source, reason: g.reason, failed_gates: g.gates, valid_until: iso(g.valid_until) }).select("id").single();
+        if (se) throw new Error("signal insert: " + se.message);
+        signal = { id: ins.id, new: true, status: g.status };
+      } else if (["PENDING_RISK", "WATCHLIST", "BLOCKED"].includes(ex.status)) {
+        // the same setup seen again: its grade / status may change; entry, stop and target stay as first recorded
+        await db.from("intel_signals").update({ grade: g.grade, score: g.score, status: g.status, reason: g.reason, failed_gates: g.gates, decision_id: row.id, updated_at: new Date().toISOString() }).eq("id", ex.id);
+        signal = { id: ex.id, new: false, status: g.status };
+      } else signal = { id: ex.id, new: false, status: ex.status, note: "already closed: not reopened" };
+    }
+    return { id: row.id, decision: d.decision, side: d.side, score: d.score, grade: d.grade, reason: d.reason, failed_gates: (d.gates || []).filter((x) => !x.pass).map((x) => x.code), signal, lifecycle: changed };
+  } catch (e) {
+    await event("error", "DECISION_FAILED", String(e?.message || e).slice(0, 300), { analysis_id: analysisId });
+    return { error: "decision_failed" };
+  }
+}
+
 async function session({ force = false } = {}) {
   const t0 = Date.now(), now = Math.floor(t0 / 1000);
   const { data: row } = await db.from("market_sessions").select("snapshot").eq("symbol", SYMBOL).order("checked_at", { ascending: false }).limit(1).maybeSingle();
@@ -114,10 +153,11 @@ async function session({ force = false } = {}) {
   if (!skip) { const r = await runReview(a, snap, agentsCfg, c); review = r.review; reviewRuns = r.results; }
   else review = { skipped: skip };
   const id = await store(a, snap, review, reviewRuns, t0);
+  const dec = await decision(id, a, snap, now);
   for (const u of reviewRuns) if (u.status === "SCHEMA_REJECTED") await event("warn", "REVIEW_SCHEMA_REJECTED", u.error, { analysis_id: id });
   if (a.runs.some((u) => u.status === "ERROR")) await event("error", "AGENT_ERROR", a.runs.filter((u) => u.status === "ERROR").map((u) => `${u.agent}: ${u.error}`).join("; ").slice(0, 300), { analysis_id: id });
   return { ok: true, analysis_id: id, status: a.status, agreement: a.agreement && Object.fromEntries(Object.entries(a.agreement).map(([k, v]) => [k, v])),
-    blocking: a.blocking.map((b) => b.agent), candidates: a.candidates, review: review?.skipped ? { skipped: review.skipped } : review,
+    blocking: a.blocking.map((b) => b.agent), candidates: a.candidates, decision: dec, review: review?.skipped ? { skipped: review.skipped } : review,
     reviewer_runs: reviewRuns.map((u) => ({ status: u.status, ms: u.ms, tokens: [u.tin, u.tout], cost: u.cost ?? null, error: u.error, usage_keys: u.usage_keys })), ms: Date.now() - t0 };
 }
 
@@ -128,8 +168,12 @@ async function latest() {
     db.from("agent_runs").select("agent,kind,status,started_at,ms,error,output").eq("analysis_id", an.id),   // no model column: never shown
     db.from("agent_findings").select("agent,kind,side,tf,level,t,evidence,invalidation,candidate").eq("analysis_id", an.id),
   ]);
+  const [{ data: dec }, { data: sig }] = await Promise.all([
+    db.from("intel_decisions").select("decision,side,score,grade,reason,gates,sides,plan,at").eq("analysis_id", an.id).maybeSingle(),
+    db.from("intel_signals").select("id,side,grade,score,status,entry_type,entry,stop,tp1,tp,rr,source,reason,failed_gates,valid_until,created_at,updated_at,closed_note").eq("symbol", SYMBOL).order("created_at", { ascending: false }).limit(10),
+  ]);
   const age = Math.round((Date.now() - Date.parse(an.at)) / 1000);
-  return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [] };
+  return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [] };
 }
 
 async function allowed(req) {
