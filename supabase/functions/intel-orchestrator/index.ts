@@ -271,10 +271,19 @@ async function latest() {
     db.from("intel_signals").select("id,side,grade,score,status,entry_type,entry,stop,tp1,tp,rr,source,reason,failed_gates,valid_until,created_at,updated_at,closed_note").eq("symbol", SYMBOL).order("created_at", { ascending: false }).limit(10),
     db.from("intel_risk_assessments").select("signal_id,at,mode,status,failed,checks,size,exec").order("at", { ascending: false }).limit(10),
     db.from("intel_trades").select("id,signal_id,mode,side,lots,entry,stop,initial_stop,tp,status,opened_at,closed_at,close_price,close_reason,pnl,r_multiple,risk_amount,be_moved").eq("mode", "PAPER_TRADING").order("opened_at", { ascending: false }).limit(500),
-    cfg(["intel_paper_balance"]),
+    cfg(["intel_paper_balance", "intel_trading_mode", "intel_kill_switch", "intel_risk_pct", "intel_max_risk_pct", "intel_daily_loss_pct", "intel_max_positions", "intel_min_rr",
+      "intel_max_consec_losses", "intel_commission_per_lot", "intel_contract_size", "intel_tick_size", "intel_volume_min", "intel_volume_max", "intel_volume_step", "intel_leverage"]),
   ]);
+  // engine status for the dashboard: settings in force and whether paper sizing can run (no secrets, no model names)
+  const o = riskConfig(c), ps = paperSpec(c, Math.floor(Date.now() / 1000));
+  const missing = [["contract_size", ps.spec.contractSize], ["tick_size", ps.spec.tickSize], ["volume_min", ps.spec.minVolume], ["volume_max", ps.spec.maxVolume],
+    ["volume_step", ps.spec.volumeStep], ["leverage", ps.leverage]].filter(([, v]) => !v).map(([k]) => k);
+  // recent warnings / errors: code and time only (messages can carry provider text, so they stay server-side)
+  const { data: ev } = await db.from("system_events").select("at,component,level,code").in("level", ["warn", "error", "critical"]).order("at", { ascending: false }).limit(12);
+  const engine = { mode: o.mode, kill_switch: o.killSwitch, live_enabled: false, risk_pct: o.riskPct, max_risk_pct: o.maxRiskPct, daily_loss_pct: o.dailyLossPct,
+    max_positions: o.maxPositions, min_rr: o.minRR, max_consec_losses: o.maxConsecLosses, spec_ready: missing.length === 0, spec_missing: missing, events: ev || [] };
   const age = Math.round((Date.now() - Date.parse(an.at)) / 1000);
-  return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
+  return { ...an, age_s: age, stale: age > 900, engine, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
     paper: { ...paperStats(trs || [], Number(c.intel_paper_balance) || 0), trades: (trs || []).slice(0, 20),
       performance: metrics((trs || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), r_multiple: t.r_multiple === null ? null : Number(t.r_multiple),
         closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null })), { startBalance: Number(c.intel_paper_balance) || 0 }) } };

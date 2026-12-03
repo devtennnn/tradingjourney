@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AROM Engine · AROM TRADE</title>
+<meta name="description" content="AROM Engine: live status of the XAUUSD analysis engine, its decisions, risk checks and simulated paper account. Ultra plan. For education, not financial advice.">
+<meta name="robots" content="noindex,nofollow">
+<link rel="canonical" href="https://aromx.trade/engine">
+<meta name="theme-color" content="#05080e">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Kantumruy+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#05080e;--panel:#08111f;--panel2:#0c1828;--line:#1a2a3d;--lime:#2bf08a;--text:#eef3f8;--muted:#8fa3b8;--dim:#6f7b8a;--green:#34d399;--red:#f05b78;--amber:#f5b942;--blue:#8ba8ff;--r:16px}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}[hidden]{display:none!important}
+body{margin:0;background:radial-gradient(900px 600px at 85% -10%,rgba(60,210,135,.14),transparent 60%),var(--bg);color:var(--text);font:15px/1.55 Inter,'Kantumruy Pro',system-ui,sans-serif;min-height:100vh}
+body.km{font-family:'Kantumruy Pro',Inter,system-ui,sans-serif;line-height:1.75}
+a{color:var(--lime);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px 56px;overflow-x:clip}
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:12px;padding:10px 16px;margin:0 -16px 18px;background:rgba(5,8,14,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:2.5px;font-size:14px;color:var(--text);white-space:nowrap}.brand img{width:30px;height:30px;border-radius:8px}.brand b{color:var(--lime)}.brand:hover{text-decoration:none}
+.top nav{display:flex;gap:4px;margin-left:8px}.top nav a{padding:6px 11px;border-radius:9px;font-size:13px;font-weight:600;color:var(--muted)}.top nav a.on{background:rgba(43,240,138,.12);color:var(--lime)}
+.sp{flex:1}
+.seg{display:inline-flex;background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:3px;gap:2px}
+.seg button{background:none;border:0;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:8px 12px;min-height:38px;border-radius:8px;cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--lime);color:#000412}
+h1{font-size:clamp(24px,4.2vw,34px);line-height:1.15;margin:6px 0 6px;font-weight:900;letter-spacing:-.5px}h1 span{color:var(--lime)}
+.sub{color:var(--muted);margin:0 0 16px;max-width:760px}
+.card{background:linear-gradient(160deg,var(--panel),#0b101d);border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-bottom:14px;min-width:0}
+.card h2{margin:0 0 10px;font-size:12px;letter-spacing:1.6px;text-transform:uppercase;color:var(--lime);font-weight:800}
+body.km .card h2{letter-spacing:.4px}
+.btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);font:inherit;font-weight:700;font-size:14px;padding:10px 16px;min-height:44px;border-radius:11px;cursor:pointer}
+.btn.pri{background:var(--lime);color:#000412;border-color:var(--lime)}a.btn{display:inline-flex;align-items:center;text-decoration:none}
+.meta{color:var(--dim);font-size:12.5px}
+.chip{display:inline-block;padding:3px 10px;border-radius:999px;font-weight:800;font-size:12px;letter-spacing:.3px;white-space:nowrap}
+.chip.ok{background:rgba(52,211,153,.15);color:var(--green)}.chip.bad{background:rgba(240,91,120,.15);color:var(--red)}.chip.mid{background:rgba(245,185,66,.15);color:var(--amber)}.chip.na{background:rgba(143,163,184,.14);color:var(--muted)}.chip.blue{background:rgba(139,168,255,.15);color:var(--blue)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(26,42,61,.55);font-size:13.5px}.kv:last-child{border:0}.kv span:first-child{color:var(--muted)}.kv b{font-variant-numeric:tabular-nums;text-align:right}
+.g2{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.tiles{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin-bottom:14px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;min-width:0}.tile small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}.tile b{font-size:18px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.warn{background:rgba(245,185,66,.1);border:1px solid rgba(245,185,66,.35);color:#f3d79a;border-radius:11px;padding:9px 12px;font-size:13px;margin:0 0 14px}
+.err{background:rgba(240,91,120,.1);border:1px solid rgba(240,91,120,.4);color:#ffc2cd;border-radius:12px;padding:14px;margin:14px 0}
+.load{display:flex;gap:10px;align-items:center;color:var(--muted);padding:16px 0}.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--lime);animation:rot .8s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
+.tw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:7px 8px;border-bottom:1px solid rgba(26,42,61,.6);vertical-align:top}th{color:var(--muted);font-weight:600;font-size:12px;white-space:nowrap}td.n{text-align:right;white-space:nowrap}
+.gate-row{display:flex;gap:10px;align-items:flex-start;padding:7px 0;border-bottom:1px solid rgba(26,42,61,.55);font-size:13px}.gate-row:last-child{border:0}.gate-row code{font-weight:700;color:var(--text);font-family:inherit}.gate-row div{min-width:0;overflow-wrap:anywhere}.gate-row p{margin:2px 0 0;color:var(--muted)}
+.bar{height:6px;background:var(--panel2);border-radius:9px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%;background:var(--lime)}
+.legal{color:var(--dim);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
+.gate{max-width:520px;margin:30px auto;text-align:center;padding:28px 22px}.gate h2{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text);margin:0 0 8px}.gate p{color:var(--muted);margin:0 0 14px}
+.empty{color:var(--muted);font-size:13.5px;margin:0}
+@media(max-width:760px){.g2{grid-template-columns:1fr}.top nav{display:none}.wrap{padding:0 12px 48px}.top{margin:0 -12px 14px;padding:8px 12px}.brand span.t{display:none}.card{padding:14px}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/icons/icon-192.png" alt="AROM TRADE" width="30" height="30"><span class="t">AROM <b>TRADE</b></span></a>
+    <nav aria-label="Pages"><a href="/" data-i="navJournal"></a><a href="/analysis" data-i="navDesk"></a><a href="/intelligence" data-i="navIntel"></a><a href="/engine" class="on" data-i="navEngine"></a><a href="/pricing" data-i="navPricing"></a></nav>
+    <span class="sp"></span>
+    <div class="seg" id="langSeg" role="group" aria-label="Language"><button type="button" data-l="en" class="on">EN</button><button type="button" data-l="km">ខ្មែរ</button></div>
+  </header>
+  <h1>AROM <span>Engine</span> · XAUUSD</h1>
+  <p class="sub" data-i="sub"></p>
+  <div class="card gate" id="gate" hidden></div>
+  <main id="app" hidden>
+    <div class="meta" id="upd" style="margin-bottom:10px"></div>
+    <div id="out"></div>
+  </main>
+  <p class="legal" data-i="legal"></p>
+</div>
+<script src="/vendor/supabase-2.119.0.js"></script>
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sb = window.supabase.createClient('https://sksvwikfyrdhgjngekqp.supabase.co', 'sb_publishable_9HxgkobAgQtKb2Jx8dkX-A_DxWy_m6e');
+const API = 'https://sksvwikfyrdhgjngekqp.supabase.co/functions/v1/intel-orchestrator?latest=1';
+const S = {lang:'en', data:null, err:null, at:null, timer:null};
+try{ const l = localStorage.getItem('arom_lang'); if(l === 'km' || l === 'en') S.lang = l; }catch(e){}
+
+const L = {
+ en:{navJournal:'Journal',navDesk:'AI Desk',navIntel:'AROM Intelligence',navEngine:'Engine',navPricing:'Pricing',
+  sub:'What the gold engine sees right now: the latest analysis, the decision and why, risk checks, and the simulated paper account. Updated every 5 minutes. WAIT is the normal answer.',
+  legal:'AROM Engine is an educational tool. It is not financial advice and not a signal service. Paper results are simulated approximations (fills at the quote, stops checked on 1-minute candles) and are not real trading results. No order is sent to any broker. Markets carry risk of loss.',
+  gSignT:'Sign in to open AROM Engine',gSignP:'AROM Engine is available to Ultra members. Sign in with your AROM TRADE account.',gSignB:'Sign in',gUpT:'AROM Engine is part of the Ultra plan',gUpP:'The engine dashboard is included with Ultra.',gUpB:'See Ultra',gLoad:'Checking your plan…',
+  loading:'Loading the engine status…',updated:'Updated',auto:'refreshes every 60 s',refresh:'Refresh',failed:'Could not load the engine status.',noAn:'No analysis yet.',
+  mode:'Mode',kill:'Kill switch',on:'ON',off:'off',live:'Live trading',disabled:'disabled',lastRun:'Last analysis',ago:'ago',stale:'STALE',price:'Price',data:'Data',news:'News',
+  decision:'Decision',side:'Side',score:'Score',grade:'Grade',reason:'Reason',gates:'Gates',components:'Score parts',plan:'Plan',entry:'Entry',stop:'Stop',tp:'Target',rr:'R:R',
+  agents:'Agents',agent:'Agent',status:'Status',ms:'ms',agree:'Agreement',blocking:'Blocking',findings:'Findings',none:'none',
+  signals:'Signals',created:'Created',noSig:'No signals yet. A signal appears only when an A+ setup passes every gate.',
+  risk:'Risk checks',failedChecks:'Failed checks',lots:'Lots',noRisk:'No risk assessments yet.',
+  paper:'Paper account (simulated)',balance:'Balance',start:'Start',pnl:'Realised P&L',closed:'Closed trades',win:'Win rate',avgR:'Average R',open:'Open',
+  specMiss:'Paper trades cannot open yet: the contract settings are missing ({k}). The engine still analyses and logs every decision.',
+  perf:'Performance (paper)',trades:'Trades',exp:'Expectancy',pf:'Profit factor',dd:'Max drawdown',streak:'Longest losing streak',ci:'95 % range',bySide:'By side',bySrc:'By setup',
+  noTrades:'No closed paper trades yet: there is nothing to measure.',tradesT:'Paper trades',opened:'Opened',exit:'Exit',
+  events:'Engine warnings',when:'When',comp:'Part',code:'Code',noEv:'No recent warnings.',
+  riskCfg:'Risk limits',perTrade:'Risk per trade',daily:'Daily loss limit',maxPos:'Max positions',minRR:'Minimum R:R',consec:'Pause after losses',
+  sampleNote:'Sample size'},
+ km:{navJournal:'កំណត់ហេតុ',navDesk:'AI Desk',navIntel:'AROM Intelligence',navEngine:'Engine',navPricing:'តម្លៃ',
+  sub:'អ្វីដែលម៉ាស៊ីនមាសឃើញឥឡូវនេះ៖ ការវិភាគចុងក្រោយ ការសម្រេចចិត្ត និងហេតុផល ការត្រួតពិនិត្យហានិភ័យ និងគណនី paper (ក្លែងធ្វើ)។ ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ 5 នាទី។ WAIT គឺជាចម្លើយធម្មតា។',
+  legal:'AROM Engine ជាឧបករណ៍សម្រាប់ការសិក្សា។ មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុ ហើយមិនមែនជាសេវា signal ទេ។ លទ្ធផល paper ជាការប៉ាន់ស្មានក្លែងធ្វើ (fill តាម quote, stop ពិនិត្យលើ candle 1 នាទី) មិនមែនជាលទ្ធផលជួញដូរពិតទេ។ គ្មាន order ណាត្រូវបានផ្ញើទៅ broker ទេ។ ទីផ្សារមានហានិភ័យខាតបង់។',
+  gSignT:'ចូលគណនីដើម្បីបើក AROM Engine',gSignP:'AROM Engine មានសម្រាប់សមាជិក Ultra។ សូមចូលដោយគណនី AROM TRADE របស់អ្នក។',gSignB:'ចូលគណនី',gUpT:'AROM Engine ជាផ្នែកនៃគម្រោង Ultra',gUpP:'ផ្ទាំង Engine រួមបញ្ចូលក្នុង Ultra។',gUpB:'មើល Ultra',gLoad:'កំពុងពិនិត្យគម្រោងរបស់អ្នក…',
+  loading:'កំពុងផ្ទុកស្ថានភាព Engine…',updated:'បានធ្វើបច្ចុប្បន្នភាព',auto:'ផ្ទុកឡើងវិញរៀងរាល់ 60 វិនាទី',refresh:'ផ្ទុកឡើងវិញ',failed:'មិនអាចផ្ទុកស្ថានភាព Engine បានទេ។',noAn:'មិនទាន់មានការវិភាគនៅឡើយ។',
+  mode:'Mode',kill:'Kill switch',on:'បើក',off:'បិទ',live:'Live trading',disabled:'បិទ',lastRun:'ការវិភាគចុងក្រោយ',ago:'មុន',stale:'ចាស់',price:'តម្លៃ',data:'ទិន្នន័យ',news:'ព័ត៌មាន',
+  decision:'ការសម្រេចចិត្ត',side:'ទិស',score:'ពិន្ទុ',grade:'ថ្នាក់',reason:'ហេតុផល',gates:'Gates',components:'ផ្នែកនៃពិន្ទុ',plan:'ផែនការ',entry:'Entry',stop:'Stop',tp:'Target',rr:'R:R',
+  agents:'Agents',agent:'Agent',status:'ស្ថានភាព',ms:'ms',agree:'ការយល់ស្រប',blocking:'កំពុងរារាំង',findings:'ការរកឃើញ',none:'គ្មាន',
+  signals:'Signals',created:'បង្កើត',noSig:'មិនទាន់មាន signal ទេ។ Signal លេចឡើងតែពេល setup A+ ឆ្លងកាត់គ្រប់ gate ប៉ុណ្ណោះ។',
+  risk:'ការត្រួតពិនិត្យហានិភ័យ',failedChecks:'ការត្រួតពិនិត្យមិនជាប់',lots:'Lots',noRisk:'មិនទាន់មានការវាយតម្លៃហានិភ័យទេ។',
+  paper:'គណនី Paper (ក្លែងធ្វើ)',balance:'សមតុល្យ',start:'ចាប់ផ្តើម',pnl:'ចំណេញ/ខាត',closed:'Trade បានបិទ',win:'អត្រាឈ្នះ',avgR:'R មធ្យម',open:'កំពុងបើក',
+  specMiss:'Paper trade មិនទាន់អាចបើកបានទេ៖ ខ្វះការកំណត់ contract ({k})។ Engine នៅតែវិភាគ និងកត់ត្រាគ្រប់ការសម្រេចចិត្ត។',
+  perf:'លទ្ធផល (paper)',trades:'Trades',exp:'Expectancy',pf:'Profit factor',dd:'Max drawdown',streak:'ខាតជាប់គ្នាវែងបំផុត',ci:'ចន្លោះ 95 %',bySide:'តាមទិស',bySrc:'តាម setup',
+  noTrades:'មិនទាន់មាន paper trade បានបិទទេ៖ គ្មានអ្វីត្រូវវាស់ទេ។',tradesT:'Paper trades',opened:'បើក',exit:'ចេញ',
+  events:'ការព្រមានរបស់ Engine',when:'ពេល',comp:'ផ្នែក',code:'Code',noEv:'គ្មានការព្រមានថ្មីៗទេ។',
+  riskCfg:'ដែនកំណត់ហានិភ័យ',perTrade:'ហានិភ័យក្នុងមួយ trade',daily:'ដែនកំណត់ខាតប្រចាំថ្ងៃ',maxPos:'Position អតិបរមា',minRR:'R:R អប្បបរមា',consec:'ផ្អាកក្រោយខាត',
+  sampleNote:'ទំហំគំរូ'}
+};
+const t = k => (L[S.lang][k] ?? L.en[k] ?? k);
+const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
+const n2 = (x, d = 2) => (x == null || !isFinite(Number(x))) ? '—' : Number(x).toLocaleString('en-US', {minimumFractionDigits:d, maximumFractionDigits:d});
+const money = x => x == null ? '—' : (Number(x) < 0 ? '−$' : '$') + n2(Math.abs(Number(x)));
+const pct = x => x == null ? '—' : n2(x, 1) + ' %';
+const rr = x => x == null ? '—' : (Number(x) > 0 ? '+' : '') + n2(x) + ' R';
+const ts = s => { if(!s) return '—'; const d = new Date(typeof s === 'number' ? s * 1000 : s); return isNaN(d) ? '—' : d.toLocaleString(S.lang === 'km' ? 'km-KH' : 'en-GB', {day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit'}); };
+const dur = s => s == null ? '—' : s < 90 ? Math.round(s) + ' s' : s < 5400 ? Math.round(s / 60) + ' min' : (s / 3600).toFixed(1) + ' h';
+const chip = (txt, cls) => `<span class="chip ${cls}">${esc(txt)}</span>`;
+const stCls = s => /^(OK|COMPLETE|APPROVED|LIVE|EXECUTED|PASS|TARGET|CLEAR|NORMAL)/.test(s || '') ? 'ok' : /(ERROR|FAIL|REJECT|STOP|BLOCK|CRASH|INVALID|LOSS|CRITICAL)/.test(s || '') ? 'bad' : /(WAIT|PENDING|DEGRADED|PRE_NEWS|POST_NEWS|STALE|WATCH|OPEN|WARN|BREAKEVEN|TIME|EXPIRED)/.test(s || '') ? 'mid' : 'na';
+const kv = rows => rows.map(([a, b]) => `<div class="kv"><span>${esc(a)}</span><b>${b}</b></div>`).join('');
+const table = (head, rows) => `<div class="tw"><table><tr>${head.map(h => `<th>${esc(h)}</th>`).join('')}</tr>${rows.join('')}</table></div>`;
+
+function render(){
+  const out = $('out');
+  if(S.err && !S.data){ out.innerHTML = `<div class="err">${esc(t('failed'))} <span class="meta">(${esc(S.err)})</span><br><br><button class="btn" id="retry" type="button">${esc(t('refresh'))}</button></div>`; $('retry').onclick = load; return; }
+  if(!S.data){ out.innerHTML = `<div class="load"><div class="spin"></div>${esc(t('loading'))}</div>`; return; }
+  const D = S.data, E = D.engine || {}, P = D.paper || {}, M = P.performance || {}, dec = D.decision;
+  $('upd').innerHTML = `${esc(t('updated'))} ${esc(ts(S.at))} · ${esc(t('auto'))}${S.err ? ' · <span style="color:var(--red)">' + esc(t('failed')) + '</span>' : ''}`;
+  if(D.status === 'NO_ANALYSIS'){ out.innerHTML = `<div class="card"><p class="empty">${esc(t('noAn'))}</p></div>`; return; }
+  let h = '';
+  // status tiles
+  h += `<div class="tiles">
+    <div class="tile"><small>${esc(t('mode'))}</small><b>${chip(E.mode || '—', E.mode === 'PAPER_TRADING' ? 'blue' : 'na')}</b></div>
+    <div class="tile"><small>${esc(t('kill'))}</small><b>${E.kill_switch ? chip(t('on'), 'bad') : chip(t('off'), 'ok')}</b></div>
+    <div class="tile"><small>${esc(t('live'))}</small><b>${chip(t('disabled'), 'na')}</b></div>
+    <div class="tile"><small>${esc(t('lastRun'))}</small><b>${esc(dur(D.age_s))} ${esc(t('ago'))}</b> ${D.stale ? chip(t('stale'), 'bad') : ''}</div>
+    <div class="tile"><small>${esc(t('price'))}</small><b>${n2(D.price)}</b></div>
+    <div class="tile"><small>${esc(t('data'))}</small><b>${chip(D.data_status || '—', stCls(D.data_status))}</b></div>
+    <div class="tile"><small>${esc(t('news'))}</small><b>${chip(D.news_state || '—', stCls(D.news_state))}</b></div>
+  </div>`;
+  if(E.spec_ready === false) h += `<div class="warn">${esc(fill(t('specMiss'), {k:(E.spec_missing || []).join(', ')}))}</div>`;
+  // decision
+  if(dec){
+    const gates = (dec.gates || []).map(g => `<div class="gate-row">${chip(g.pass ? 'PASS' : 'FAIL', g.pass ? 'ok' : 'bad')}<div><code>${esc(g.code)}</code> <span class="meta">${esc(g.kind || '')}</span><p>${esc(g.detail || '')}</p></div></div>`).join('');
+    const sides = dec.sides ? Object.entries(dec.sides).map(([side, v]) => {
+      const comps = Object.entries(v.components || {}).map(([k, c]) => `<div class="kv"><span>${esc(k)}<br><small class="meta">${esc(c.evidence || '')}</small></span><b>${esc(c.pts)}/${esc(c.max)}</b></div>`).join('');
+      return `<div><p style="margin:0 0 4px"><b>${esc(side)}</b> · ${esc(v.score)} · ${chip(v.grade || '—', v.grade === 'A+' ? 'ok' : v.grade === 'REJECT' ? 'bad' : 'mid')}</p><div class="bar"><i style="width:${Math.max(0, Math.min(100, Number(v.score) || 0))}%"></i></div>${comps}</div>`;
+    }).join('') : '';
+    const pl = dec.plan && dec.plan.valid ? kv([[t('entry'), n2(dec.plan.entry)], [t('stop'), n2(dec.plan.stop)], [t('tp'), n2(dec.plan.tp)], [t('rr'), n2(dec.plan.rr)]]) : `<p class="empty">${esc(dec.plan?.reason || t('none'))}</p>`;
+    h += `<div class="card"><h2>${esc(t('decision'))}</h2>
+      <p style="margin:0 0 10px">${chip(dec.decision, stCls(dec.decision))} ${dec.side ? chip(dec.side, dec.side === 'BULLISH' || dec.side === 'BUY' ? 'ok' : dec.side === 'BEARISH' || dec.side === 'SELL' ? 'bad' : 'na') : ''} <b>${esc(t('score'))} ${esc(dec.score ?? '—')}</b> · ${esc(t('grade'))} ${esc(dec.grade || '—')}</p>
+      <p class="meta" style="margin:0 0 12px">${esc(dec.reason || '')}</p>
+      <div class="g2"><div><h2>${esc(t('gates'))}</h2>${gates || `<p class="empty">${esc(t('none'))}</p>`}<h2 style="margin-top:14px">${esc(t('plan'))}</h2>${pl}</div><div><h2>${esc(t('components'))}</h2><div style="display:grid;gap:14px">${sides}</div></div></div></div>`;
+  }
+  // agents
+  const ag = D.agreement || {}, agTxt = Object.entries(ag).filter(([, v]) => v && v.length).map(([k, v]) => `${chip(k, stCls(k === 'BULLISH' ? 'OK' : k === 'BEARISH' ? 'FAIL' : 'WAIT'))} ${esc(v.join(', '))}`).join('<br>');
+  const fCount = {}; (D.findings || []).forEach(f => { fCount[f.agent] = (fCount[f.agent] || 0) + 1; });
+  const runs = (D.runs || []).map(r => `<tr><td>${esc(r.agent)}</td><td>${chip(r.status, stCls(r.status))}</td><td class="n">${esc(fCount[r.agent] || 0)}</td><td class="n">${esc(r.ms ?? '—')}</td></tr>`);
+  const blk = (D.blocking || []).map(b => `<div class="kv"><span>${esc(b.agent)}</span><b style="font-weight:500">${esc(b.reason || '')}</b></div>`).join('');
+  h += `<div class="g2"><div class="card"><h2>${esc(t('agents'))}</h2>${table([t('agent'), t('status'), t('findings'), t('ms')], runs)}</div>
+    <div class="card"><h2>${esc(t('agree'))}</h2><p style="margin:0 0 12px;line-height:2">${agTxt || esc(t('none'))}</p><h2>${esc(t('blocking'))}</h2>${blk || `<p class="empty">${esc(t('none'))}</p>`}</div></div>`;
+  // signals + risk
+  const sig = (D.signals || []).map(s => `<tr><td>${esc(ts(s.created_at))}</td><td>${chip(s.side, s.side === 'BUY' ? 'ok' : 'bad')}</td><td>${esc(s.grade || '')} ${esc(s.score ?? '')}</td><td>${chip(s.status, stCls(s.status))}</td><td class="n">${n2(s.entry)}</td><td class="n">${n2(s.stop)}</td><td class="n">${n2(s.tp)}</td><td class="n">${n2(s.rr)}</td><td class="meta">${esc(s.closed_note || s.reason || '')}</td></tr>`);
+  h += `<div class="card"><h2>${esc(t('signals'))}</h2>${sig.length ? table([t('created'), t('side'), t('score'), t('status'), t('entry'), t('stop'), t('tp'), t('rr'), t('reason')], sig) : `<p class="empty">${esc(t('noSig'))}</p>`}</div>`;
+  const rk = (D.risk || []).map(r => `<tr><td>${esc(ts(r.at))}</td><td>${chip(r.status, stCls(r.status))}</td><td class="n">${esc(r.size?.lots ?? '—')}</td><td>${esc((r.failed || []).join(', ') || '—')}</td></tr>`);
+  h += `<div class="g2"><div class="card"><h2>${esc(t('risk'))}</h2>${rk.length ? table([t('when'), t('status'), t('lots'), t('failedChecks')], rk) : `<p class="empty">${esc(t('noRisk'))}</p>`}</div>
+    <div class="card"><h2>${esc(t('riskCfg'))}</h2>${kv([[t('perTrade'), pct(E.risk_pct) + ' (max ' + pct(E.max_risk_pct) + ')'], [t('daily'), pct(E.daily_loss_pct)], [t('maxPos'), esc(E.max_positions ?? '—')], [t('minRR'), esc(E.min_rr ?? '—')], [t('consec'), esc(E.max_consec_losses ?? '—')]])}</div></div>`;
+  // paper account + performance
+  h += `<div class="card"><h2>${esc(t('paper'))}</h2><div class="tiles" style="margin:0">
+    <div class="tile"><small>${esc(t('balance'))}</small><b>${money(P.balance)}</b></div><div class="tile"><small>${esc(t('start'))}</small><b>${money(P.start_balance)}</b></div>
+    <div class="tile"><small>${esc(t('pnl'))}</small><b style="color:${Number(P.realized_pnl) < 0 ? 'var(--red)' : Number(P.realized_pnl) > 0 ? 'var(--green)' : 'inherit'}">${money(P.realized_pnl)}</b></div>
+    <div class="tile"><small>${esc(t('closed'))}</small><b>${esc(P.closed ?? 0)}</b></div><div class="tile"><small>${esc(t('win'))}</small><b>${pct(P.win_rate)}</b></div>
+    <div class="tile"><small>${esc(t('avgR'))}</small><b>${rr(P.avg_r)}</b></div><div class="tile"><small>${esc(t('open'))}</small><b>${esc(P.open ?? 0)}</b></div></div></div>`;
+  if(M.trades){
+    const grp = o => Object.entries(o || {}).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${esc(v.trades)} · ${pct(v.win_rate)} · ${rr(v.total_r)}</b></div>`).join('');
+    h += `<div class="card"><h2>${esc(t('perf'))}</h2>${M.sample_note ? `<div class="warn">${esc(t('sampleNote'))}: ${esc(M.sample_note)}</div>` : ''}<div class="g2"><div>${kv([[t('trades'), esc(M.trades)], [t('win'), pct(M.win_rate) + (M.win_rate_95 ? ` <span class="meta">(${esc(t('ci'))} ${n2(M.win_rate_95[0], 0)}–${n2(M.win_rate_95[1], 0)} %)</span>` : '')], [t('exp'), rr(M.expectancy_r)], [t('pf'), n2(M.profit_factor)], [t('dd'), n2(M.max_drawdown_r) + ' R · ' + money(M.max_drawdown_money)], [t('streak'), esc(M.longest_losing_streak)]])}</div>
+      <div><h2>${esc(t('bySide'))}</h2>${grp(M.by_side)}<h2 style="margin-top:12px">${esc(t('bySrc'))}</h2>${grp(M.by_source)}</div></div></div>`;
+  } else h += `<div class="card"><h2>${esc(t('perf'))}</h2><p class="empty">${esc(t('noTrades'))}</p></div>`;
+  const tr = (P.trades || []).map(x => `<tr><td>${esc(ts(x.opened_at))}</td><td>${chip(x.side, x.side === 'BUY' ? 'ok' : 'bad')}</td><td class="n">${esc(x.lots)}</td><td class="n">${n2(x.entry)}</td><td class="n">${n2(x.stop)}${x.be_moved ? ' <span class="meta">BE</span>' : ''}</td><td class="n">${n2(x.tp)}</td><td>${chip(x.status === 'OPEN' ? 'OPEN' : (x.close_reason || x.status), stCls(x.status === 'OPEN' ? 'OPEN' : x.close_reason))}</td><td class="n">${x.close_price == null ? '—' : n2(x.close_price)}</td><td class="n">${money(x.pnl)}</td><td class="n">${rr(x.r_multiple)}</td></tr>`);
+  if(tr.length) h += `<div class="card"><h2>${esc(t('tradesT'))}</h2>${table([t('opened'), t('side'), t('lots'), t('entry'), t('stop'), t('tp'), t('status'), t('exit'), 'P&L', 'R'], tr)}</div>`;
+  const ev = (E.events || []).map(e => `<tr><td>${esc(ts(e.at))}</td><td>${esc(e.component)}</td><td>${chip(e.level, e.level === 'warn' ? 'mid' : 'bad')}</td><td>${esc(e.code)}</td></tr>`);
+  h += `<div class="card"><h2>${esc(t('events'))}</h2>${ev.length ? table([t('when'), t('comp'), t('status'), t('code')], ev) : `<p class="empty">${esc(t('noEv'))}</p>`}</div>`;
+  out.innerHTML = h;
+}
+
+async function load(){
+  try{
+    const {data:{session}} = await sb.auth.getSession();
+    if(!session){ gate('signin'); return; }
+    const r = await fetch(API, {headers:{Authorization:'Bearer ' + session.access_token, apikey:'sb_publishable_9HxgkobAgQtKb2Jx8dkX-A_DxWy_m6e'}, cache:'no-store'});
+    if(r.status === 401){ gate('ultra'); return; }
+    if(!r.ok) throw new Error('HTTP ' + r.status);
+    S.data = await r.json(); S.err = null; S.at = new Date().toISOString();
+  }catch(e){ S.err = String(e && e.message || e).slice(0, 80); }
+  render();
+}
+function paint(){
+  document.body.classList.toggle('km', S.lang === 'km'); document.documentElement.lang = S.lang;
+  document.querySelectorAll('[data-i]').forEach(el => { el.textContent = t(el.dataset.i); });
+  document.querySelectorAll('#langSeg button').forEach(b => b.classList.toggle('on', b.dataset.l === S.lang));
+}
+function gate(kind){
+  const g = $('gate'); g.hidden = false; $('app').hidden = true; if(S.timer){ clearInterval(S.timer); S.timer = null; }
+  if(kind === 'load'){ g.innerHTML = `<div class="load" style="justify-content:center"><div class="spin"></div>${esc(t('gLoad'))}</div>`; return; }
+  const signed = kind === 'ultra';
+  g.innerHTML = `<h2>${esc(signed ? t('gUpT') : t('gSignT'))}</h2><p>${esc(signed ? t('gUpP') : t('gSignP'))}</p><a class="btn pri" href="${signed ? '/pricing' : '/'}">${esc(signed ? t('gUpB') : t('gSignB'))}</a>`;
+}
+async function boot(){
+  paint(); gate('load');
+  let session = null; try{ session = (await sb.auth.getSession()).data.session; }catch(_){}
+  if(!session){ gate('signin'); return; }
+  let ok = false;
+  try{ const {data:p} = await sb.from('profiles').select('is_admin,ultra_until').eq('id', session.user.id).maybeSingle(); ok = !!(p && (p.is_admin === true || (p.ultra_until && new Date(p.ultra_until) > new Date()))); }catch(_){}
+  if(!ok){ gate('ultra'); return; }
+  $('gate').hidden = true; $('app').hidden = false; render(); await load();
+  S.timer = setInterval(() => { if(!document.hidden) load(); }, 60000);
+}
+$('langSeg').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if(!b) return; S.lang = b.dataset.l; try{ localStorage.setItem('arom_lang', S.lang); }catch(_){} paint(); if(!$('app').hidden) render(); });
+boot();
+})();
+</script>
+</body>
+</html>
