@@ -1,14 +1,6 @@
 -- AROM INTELLIGENCE · Phase 8 · risk engine records.
 -- Server-only (RLS on, no policies, revoked from anon / authenticated). Nothing here places an order.
 
--- broker contract specification cache (from mt-price ?spec=1; refreshed when older than 24 h)
-create table if not exists public.intel_symbol_specs (
-  symbol        text primary key,
-  broker        text,
-  spec          jsonb not null,
-  fetched_at    timestamptz not null default now()
-);
-
 -- trades (written by Phase 9 paper execution; read here for open positions, today's loss and the losing streak)
 create table if not exists public.intel_trades (
   id            uuid primary key default gen_random_uuid(),
@@ -45,10 +37,9 @@ create table if not exists public.intel_risk_assessments (
 );
 create index if not exists intel_risk_signal on public.intel_risk_assessments (signal_id, at desc);
 
-alter table public.intel_symbol_specs      enable row level security;
 alter table public.intel_trades            enable row level security;
 alter table public.intel_risk_assessments  enable row level security;
-revoke all on public.intel_symbol_specs, public.intel_trades, public.intel_risk_assessments from anon, authenticated;
+revoke all on public.intel_trades, public.intel_risk_assessments from anon, authenticated;
 
 -- signals gain two risk outcomes
 alter table public.intel_signals drop constraint if exists intel_signals_status_check;
@@ -67,7 +58,15 @@ insert into public.ai_bot_config (key, value) values
   ('intel_max_consec_losses', '3'),
   ('intel_commission_per_lot', '0'),
   ('intel_paper_balance', '10000'),
-  ('intel_broker_symbol', 'XAUUSD')
+  -- contract specification for paper sizing: the owner copies these from the broker's XAUUSD contract sheet.
+  -- Left empty on purpose: until they are filled, every signal is RISK_REJECTED (SPECS / MARGIN).
+  ('intel_contract_size', ''),
+  ('intel_tick_size', ''),
+  ('intel_volume_min', ''),
+  ('intel_volume_max', ''),
+  ('intel_volume_step', ''),
+  ('intel_stops_level', '0'),
+  ('intel_leverage', '')
 on conflict (key) do nothing;
 
 select cron.schedule('intel_risk_retention', '57 3 * * *', $$ delete from public.intel_risk_assessments where at < now() - interval '180 days'; $$);

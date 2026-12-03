@@ -98,3 +98,21 @@ test('config is clamped to the master limits; trade state from rows', () => {
   assert.equal(s.realizedToday, -20); assert.equal(s.realizedTotal, -10);
   assert.equal(s.consecutiveLosses, 2); assert.equal(s.lastLossAt, day + 60);
 });
+
+test('paper spec comes only from owner settings; SiftingIO quote needs bid, ask, time and no stale serve', () => {
+  const empty = R.paperSpec({}, NOW);
+  assert.equal(empty.spec.contractSize, null); assert.equal(empty.tickValue, null); assert.equal(empty.leverage, null);
+  const x = R.assess({ signal: signal(), account: account(), spec: empty.spec, quote: quote(), state: state(), config: {}, now: NOW });
+  assert.ok(x.failed.includes('SPECS'));
+  const c = { intel_contract_size: '100', intel_tick_size: '0.01', intel_volume_min: '0.01', intel_volume_max: '50', intel_volume_step: '0.01', intel_leverage: '100' };
+  const p = R.paperSpec(c, NOW);
+  assert.equal(p.tickValue, 1); assert.equal(p.leverage, 100); assert.equal(p.spec.source, 'owner settings');
+  const iso = new Date((NOW - 3) * 1000).toISOString();
+  const ok = R.quoteFromMarket({ ok: true, quote: { bid: 4200, ask: 4200.3, timestamp: iso, source: 'siftingio' }, meta: { served_stale: false } }, p.tickValue);
+  assert.equal(ok.quote.lossTickValue, 1); assert.equal(ok.quote.time, NOW - 3);
+  const y = R.assess({ signal: signal(), account: account(), spec: p.spec, quote: ok.quote, state: state(), config: {}, now: NOW });
+  assert.equal(y.status, 'APPROVED'); assert.equal(y.size.lots, 0.05);
+  assert.match(R.quoteFromMarket({ ok: true, quote: { price: 4200, bid: null, ask: null, timestamp: iso } }, 1).error, /no bid/);
+  assert.match(R.quoteFromMarket({ ok: true, quote: { bid: 1, ask: 2, timestamp: iso }, meta: { served_stale: true, reason: 'rate_limited' } }, 1).error, /stale/);
+  assert.match(R.quoteFromMarket({ error: '502 rate_limited' }, 1).error, /market-data/);
+});

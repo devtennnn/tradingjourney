@@ -7,14 +7,15 @@
 //   GET ?latest=1       (Ultra / admin JWT, or the cron key) the latest analysis with its runs and findings; model names removed.
 // Phase 7: after the agents, the deterministic score / gates / decision (score.mjs) is stored in intel_decisions, and A+ / watchlist
 // setups become deduplicated intel_signals with a lifecycle (INVALIDATED / TARGET_PASSED / EXPIRED). The AI reviewer cannot change
-// the decision. Phase 8: each PENDING_RISK signal is assessed by the risk engine (risk.mjs) with the broker's contract specification,
-// live quote and tick value (mt-price ?spec=1) and the paper account; it becomes RISK_APPROVED (with a lot size) or RISK_REJECTED.
-// Without real broker data the answer is RISK_REJECTED. Nothing here places an order (Phase 9).
+// the decision. Phase 8: each PENDING_RISK signal is assessed by the risk engine (risk.mjs) with a fresh bid / ask quote (SiftingIO via
+// market-data, called only when a signal waits), the contract specification from the owner's settings and the paper account; it becomes
+// RISK_APPROVED (with a lot size) or RISK_REJECTED. Missing data means RISK_REJECTED. Nothing here places an order (Phase 9).
+// In PAPER_TRADING the Phase 7 EXECUTABLE_QUOTE gate is replaced by the risk engine's QUOTE / SPREAD checks (no broker terminal is used).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { orchestrate, reviewInput, validateReview, engineBias, REVIEW_SYS } from "../_shared/intel/agents.mjs";
 import { chat } from "../_shared/intel/llm.mjs";
 import { decide, signalUpdate } from "../_shared/intel/score.mjs";
-import { assess, riskConfig, tradeState } from "../_shared/intel/risk.mjs";
+import { assess, riskConfig, tradeState, paperSpec, quoteFromMarket } from "../_shared/intel/risk.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SYMBOL = env("AROM_MARKET_SYMBOL", "XAUUSD");
@@ -110,7 +111,8 @@ async function store(a, snap, review, reviewRuns, t0) {
 // Phase 7: decision + signal lifecycle. A failure here is logged and reported; it never turns into a trade.
 async function decision(analysisId, a, snap, now) {
   try {
-    const d = decide(snap, a, now);
+    const { intel_trading_mode: mode } = await cfg(["intel_trading_mode"]);
+    const d = decide(snap, a, now, (mode || "PAPER_TRADING") === "PAPER_TRADING" ? { gates: { executable: false } } : {});
     const { data: row, error } = await db.from("intel_decisions").insert({ analysis_id: analysisId, symbol: SYMBOL, decision: d.decision, setup_decision: d.setup_decision, side: d.side,
       score: d.score, grade: d.grade, reason: d.reason, gates: d.gates, sides: d.sides, plan: d.plan }).select("id").single();
     if (error) throw new Error("decision insert: " + error.message);
@@ -144,42 +146,38 @@ async function decision(analysisId, a, snap, now) {
 }
 
 // Phase 8: risk assessment of open PENDING_RISK signals. A failure is logged; the signal then stays PENDING_RISK (never approved by default).
-async function broker(symbol) {
-  const r = await fetch(`${env("SUPABASE_URL")}/functions/v1/mt-price?spec=1&symbol=${encodeURIComponent(symbol)}`, {
-    headers: { "x-cron-key": (await cfg(["cron_secret"])).cron_secret || "", Authorization: `Bearer ${env("SUPABASE_ANON_KEY")}` }, signal: AbortSignal.timeout(20000) });
+async function marketQuote(symbol) {
+  const r = await fetch(`${env("SUPABASE_URL")}/functions/v1/market-data`, { method: "POST", signal: AbortSignal.timeout(20000),
+    headers: { "Content-Type": "application/json", "x-cron-key": (await cfg(["cron_secret"])).cron_secret || "", Authorization: `Bearer ${env("SUPABASE_ANON_KEY")}` },
+    body: JSON.stringify({ action: "quote", symbol }) });
   const j = await r.json().catch(() => null);
-  return r.ok && j ? j : { error: `mt-price ${r.status}: ${String(j?.error || "").slice(0, 120)}` };
+  return r.ok && j ? j : { error: `${r.status} ${String(j?.error || "").slice(0, 80)}` };
 }
 async function riskStep(now) {
   const { data: pend } = await db.from("intel_signals").select("id,side,status,stop,tp,valid_until,dedupe_key").eq("symbol", SYMBOL).eq("status", "PENDING_RISK").order("created_at", { ascending: false }).limit(3);
   if (!pend || !pend.length) return null;
   try {
     const c = await cfg(["intel_trading_mode", "intel_kill_switch", "intel_risk_pct", "intel_max_risk_pct", "intel_daily_loss_pct", "intel_max_positions", "intel_min_rr",
-      "intel_max_consec_losses", "intel_commission_per_lot", "intel_paper_balance", "intel_broker_symbol"]);
+      "intel_max_consec_losses", "intel_commission_per_lot", "intel_paper_balance", "intel_contract_size", "intel_tick_size", "intel_volume_min", "intel_volume_max",
+      "intel_volume_step", "intel_stops_level", "intel_leverage"]);
     const o = riskConfig(c);
     if (o.mode === "ANALYSIS_ONLY" || o.mode === "SIGNAL_ONLY") return { skipped: `${o.mode}: signals are not sized` };
-    const bsym = c.intel_broker_symbol || SYMBOL;
-    const [b, { data: cached }, { data: trades, error: te }] = await Promise.all([
-      broker(bsym).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
-      db.from("intel_symbol_specs").select("spec,fetched_at,broker").eq("symbol", bsym).maybeSingle(),
+    const { spec, leverage, tickValue } = paperSpec(c, now);
+    const [ans, { data: trades, error: te }] = await Promise.all([
+      marketQuote(SYMBOL).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
       db.from("intel_trades").select("status,pnl,closed_at,dedupe_key").eq("mode", o.mode).in("status", ["OPEN", "CLOSED"]),
     ]);
-    let spec = null;
-    if (b.spec && b.spec.tickSize > 0) {
-      spec = { ...b.spec, fetchedAt: now };
-      await db.from("intel_symbol_specs").upsert({ symbol: bsym, broker: b.broker || null, spec: b.spec, fetched_at: new Date(now * 1000).toISOString() });
-    } else if (cached) spec = { ...cached.spec, fetchedAt: Math.floor(Date.parse(cached.fetched_at) / 1000) };
+    const { quote, error: qe } = quoteFromMarket(ans, tickValue);
     const st = te ? null : tradeState((trades || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null })), now);
     const paper = Number(c.intel_paper_balance);
     const account = o.mode === "PAPER_TRADING" && paper > 0 && st
-      ? { source: "paper", balance: paper + st.realizedTotal, equity: paper + st.realizedTotal, freeMargin: paper + st.realizedTotal, currency: "USD", leverage: b.account?.leverage ?? null }
+      ? { source: "paper", balance: paper + st.realizedTotal, equity: paper + st.realizedTotal, freeMargin: paper + st.realizedTotal, currency: "USD", leverage }
       : null;
     const out = [];
     for (const x of pend) {
       const signal = { ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) };
-      const res = assess({ signal, account, spec, quote: b.quote || null, state: st, config: o, now });
-      const inputs = { broker: b.broker || cached?.broker || null, broker_symbol: bsym, spec, quote: b.quote || null, account, state: st && { ...st, openKeys: undefined },
-        broker_errors: b.error ? { call: b.error } : b.errors || null };
+      const res = assess({ signal, account, spec, quote, state: st, config: o, now });
+      const inputs = { spec, quote, quote_error: qe || null, account, state: st && { ...st, openKeys: undefined } };
       const { error: ie } = await db.from("intel_risk_assessments").insert({ signal_id: x.id, mode: o.mode, status: res.status, failed: res.failed, checks: res.checks, size: res.size, exec: res.exec, inputs });
       if (ie) throw new Error("assessment insert: " + ie.message);
       await db.from("intel_signals").update({ status: res.status === "APPROVED" ? "RISK_APPROVED" : "RISK_REJECTED",

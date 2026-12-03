@@ -184,12 +184,22 @@ export async function handler(req) {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     const url = Deno.env.get("SUPABASE_URL"), anon = Deno.env.get("SUPABASE_ANON_KEY");
-    const uc = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
-    const { data: { user } } = await uc.auth.getUser();
-    if (!user) return json({ error: "unauthorized" }, 401);
-    const { data: p } = await db.from("profiles").select("is_admin,ultra_until").eq("id", user.id).maybeSingle();
-    const admin = !!p && p.is_admin === true, ultra = admin || (!!p && !!p.ultra_until && new Date(p.ultra_until) > new Date());
-    if (!ultra) return json({ error: "ultra_required" }, 403);
+    // server-to-server: the AROM INTELLIGENCE risk engine sends the cron key (quote / candles only; same cache and quota guard)
+    const ck = req.headers.get("x-cron-key") || "";
+    let user = null, admin = false;
+    if (ck) {
+      const { data: c } = await db.from("ai_bot_config").select("value").eq("key", "cron_secret").maybeSingle();
+      if (!c || !c.value || ck.length !== c.value.length || ck !== c.value) return json({ error: "unauthorized" }, 401);
+      user = { id: "cron" };
+    } else {
+      const uc = createClient(url, anon, { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+      ({ data: { user } } = await uc.auth.getUser());
+      if (!user) return json({ error: "unauthorized" }, 401);
+      const { data: p } = await db.from("profiles").select("is_admin,ultra_until").eq("id", user.id).maybeSingle();
+      admin = !!p && p.is_admin === true;
+      const ultra = admin || (!!p && !!p.ultra_until && new Date(p.ultra_until) > new Date());
+      if (!ultra) return json({ error: "ultra_required" }, 403);
+    }
     const b = await req.json().catch(() => ({})), action = String(b.action || "");
     if (action === "health") {
       if (!admin) return json({ error: "admin_only" }, 403);

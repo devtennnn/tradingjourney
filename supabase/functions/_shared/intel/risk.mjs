@@ -1,7 +1,7 @@
 // AROM INTELLIGENCE · Phase 8 · risk engine (pure: no network, no database).
 // It turns a PENDING_RISK signal into APPROVED (with a lot size) or REJECTED (with every failed check).
-// Rules: no guessed broker values. Without a real contract specification, a live broker quote with its tick value,
-// and account figures, the answer is REJECTED. No AI model is involved anywhere here. Nothing here places an order.
+// Rules: no guessed values. Without a complete contract specification (owner settings copied from the broker's sheet), a fresh
+// bid / ask quote (SiftingIO via market-data) and account figures, the answer is REJECTED. No AI model is involved anywhere here. Nothing here places an order.
 
 export const RISK_DEFAULT = {
   mode: "PAPER_TRADING",       // ANALYSIS_ONLY | SIGNAL_ONLY | PAPER_TRADING | LIVE_TRADING
@@ -182,4 +182,32 @@ export function tradeState(trades, now) {
     realizedTotal: closed.reduce((s, t) => s + num(t.pnl), 0),
     consecutiveLosses: streak, lastLossAt,
   };
+}
+
+/**
+ * Paper contract specification from the owner's settings (copied from the broker's contract sheet). Nothing is filled in by the code:
+ * a missing value leaves the specification incomplete and the SPECS check fails.
+ * Tick value per lot = tick size × contract size. This holds for a contract quoted in USD on a USD account (XAUUSD on a USD paper account).
+ */
+export function paperSpec(c = {}, now) {
+  const n = (k) => (fin(c[k]) && num(c[k]) > 0 ? num(c[k]) : null);
+  const spec = { tickSize: n("intel_tick_size"), contractSize: n("intel_contract_size"), minVolume: n("intel_volume_min"), maxVolume: n("intel_volume_max"),
+    volumeStep: n("intel_volume_step"), stopsLevel: fin(c.intel_stops_level) ? num(c.intel_stops_level) : 0, point: n("intel_tick_size"), fetchedAt: now, source: "owner settings" };
+  const leverage = n("intel_leverage");
+  const tickValue = spec.tickSize && spec.contractSize ? spec.tickSize * spec.contractSize : null;
+  return { spec, leverage, tickValue };
+}
+
+/**
+ * Quote for the risk engine from the market-data answer (SiftingIO). Needs a real bid and ask with a provider timestamp, not served stale.
+ * Returns { quote } or { quote: null, error }.
+ */
+export function quoteFromMarket(ans, tickValue) {
+  const q = ans && ans.quote;
+  if (!ans || ans.error || !q) return { quote: null, error: `market-data: ${(ans && ans.error) || "no answer"}` };
+  if (ans.meta && ans.meta.served_stale) return { quote: null, error: `market-data served a stale quote (${ans.meta.reason || "unknown"})` };
+  if (!(num(q.bid) > 0) || !(num(q.ask) > 0)) return { quote: null, error: "the provider gave no bid / ask (a single price cannot show the spread)" };
+  const t = Date.parse(q.timestamp);
+  if (!Number.isFinite(t)) return { quote: null, error: "the provider quote has no timestamp" };
+  return { quote: { bid: num(q.bid), ask: num(q.ask), lossTickValue: tickValue, time: Math.floor(t / 1000), source: q.source || "siftingio" } };
 }
