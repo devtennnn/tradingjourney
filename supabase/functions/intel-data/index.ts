@@ -4,12 +4,15 @@
 //        reads the broker quote (mt-price: real MT5 bid / ask through MetaApi) and the closed M1 / M5 / M15 / H1 candles (/api/candles),
 //        validates them (shared/intel/data.mjs), stores closed candles (+ H4 built from H1), one sampled tick and the snapshot,
 //        and writes system_events when the data status changes or a problem appears. Nothing is repaired or invented.
+//        Layer C news: keeps public.economic_events fresh (the site's /api/market-news Forex Factory feed every 15 minutes,
+//        or the stored weekly copy when that feed is rate-limited) and attaches the news state (shared/intel/news.mjs).
 //   GET ?snapshot=1      (Ultra / admin JWT, or the cron key) → the latest stored snapshot and its age in seconds.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { snapshot, aggregate, checkTick, TF } from "../_shared/intel/data.mjs";
 import { topDown } from "../_shared/intel/structure.mjs";
 import { smcRead } from "../_shared/intel/smc.mjs";
 import { crt } from "../_shared/intel/crt.mjs";
+import { normalizeEvent, newsRead } from "../_shared/intel/news.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SITE = env("SITE_URL", "https://aromx.trade").replace(/\/$/, "");
@@ -35,9 +38,11 @@ async function collect() {
   const now = Math.floor(Date.now() / 1000);
   const c = await cfg(["intel_max_spread", "intel_max_quote_lag"]);
   const opt = { maxSpread: Number(c.intel_max_spread) || 1.0, maxLag: Number(c.intel_max_quote_lag) || 30 };
-  const [q, m1, m5, m15, h1] = await Promise.all([
+  const [q, m1, m5, m15, h1, wire, cal] = await Promise.all([
     getJson(`${env("SUPABASE_URL")}/functions/v1/mt-price?symbol=${SYMBOL}`, 12000),
     ...[1, 5, 15, 60].map((tf) => getJson(`${SITE}/api/candles?symbol=${SYMBOL}&tf=${tf}`)),
+    getJson(`${env("SUPABASE_URL")}/functions/v1/newswire`, 8000),
+    calendar(now),
   ]);
   const feed = {}, names = ["M1", "M5", "M15", "H1"];
   [m1, m5, m15, h1].forEach((r, i) => { feed[names[i]] = r && Array.isArray(r.candles) ? { source: r.source || "candles", candles: r.candles } : { source: null, candles: [], error: r?.error || "no_data" }; });
@@ -60,6 +65,11 @@ async function collect() {
       snap.crt = { H1_M5: live(crt(h1, m5, { lookback: 6 })), H4_M15: live(crt(h4, m15, { lookback: 4 })) };
     } catch (e) { snap.smc = null; snap.crt = null; await maybeEvent("error", "SMC_FAILED", String(e?.message || e).slice(0, 200), null); }
   }
+  // Layer C news: computed even when prices are unavailable (the calendar does not depend on them)
+  try {
+    snap.news = newsRead({ events: cal.events, calendarAt: cal.at, source: cal.source, now, m1: feed.M1.candles.slice(-600), headlines: wire && Array.isArray(wire.items) ? wire.items : null });
+  } catch (e) { snap.news = null; await maybeEvent("error", "NEWS_FAILED", String(e?.message || e).slice(0, 200), null); }
+  if (cal.error) await maybeEvent("warn", "CALENDAR_FEED_FAILED", "economic calendar feed failed", { error: cal.error, fallback: cal.source });
 
   // store closed candles (the last 120 of each timeframe; older ones were stored by earlier runs) and H4 built from H1
   const rows = [];
@@ -94,10 +104,44 @@ async function collect() {
 
   const { timeframes, ...head } = snap;
   await db.from("market_sessions").insert({ symbol: SYMBOL, status: snap.status, session: snap.session, price: snap.price, bid: snap.bid, ask: snap.ask, spread: snap.spread, price_source: snap.price_source, snapshot: snap });
-  return { ok: true, ...head, structure: snap.structure ? { macro_h4: snap.structure.macro_h4, bias_h1: snap.structure.bias_h1, structure_m15: snap.structure.structure_m15, entry_m5: snap.structure.entry_m5, alignment: snap.structure.alignment } : null,
+  return { ok: true, ...head, news: snap.news ? { status: snap.news.status, state: snap.news.state, trade_allowed: snap.news.trade_allowed, reason: snap.news.reason, next_high: snap.news.next_high ? snap.news.next_high.title + " in " + snap.news.next_high.minutes_to + " min" : null, upcoming: snap.news.upcoming?.length ?? 0, headlines: snap.news.headlines?.length ?? 0, source: snap.news.source, calendar_age_s: snap.news.calendar_age_s } : null, structure: snap.structure ? { macro_h4: snap.structure.macro_h4, bias_h1: snap.structure.bias_h1, structure_m15: snap.structure.structure_m15, entry_m5: snap.structure.entry_m5, alignment: snap.structure.alignment } : null,
     smc: snap.smc ? Object.fromEntries(Object.entries(snap.smc).map(([k, v]) => [k, v.ok ? { zones: v.zones.length, sweeps: v.liquidity.recent_sweeps.length, setups: v.setups.map((x) => x.kind + ":" + x.side) } : v])) : null,
     crt: snap.crt ? Object.fromEntries(Object.entries(snap.crt).map(([k, v]) => [k, v.map((x) => x.side + ":" + x.stage)])) : null, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
 }
+// economic calendar: stored in economic_events; refreshed when the newest row is older than 15 minutes.
+// First the site's /api/market-news (Forex Factory, CDN-cached, has forecast / previous), then — when that feed is rate-limited —
+// the weekly copy the signal cron stores (glem_calendar: titles / times / impact only, kept with its own fetch time).
+// The feed has no actual values; nothing is filled in for them.
+const CAL_SRC = "forex_factory";
+async function calendar(now) {
+  const latest = async () => { const { data } = await db.from("economic_events").select("updated_at").eq("source", CAL_SRC).order("updated_at", { ascending: false }).limit(1).maybeSingle(); return data ? Math.floor(Date.parse(data.updated_at) / 1000) : null; };
+  let at = await latest(), error = null, source = "forex_factory via /api/market-news";
+  if (at == null || now - at > 15 * 60) {
+    const weeks = await Promise.all(["this", "next"].map((w) => getJson(`${SITE}/api/market-news?week=${w}`, 8000)));
+    const raw = weeks.flatMap((w) => (w && Array.isArray(w.events) ? w.events : []));
+    if (weeks[0] && Array.isArray(weeks[0].events)) {
+      const rows = raw.map(normalizeEvent).filter(Boolean).map((e) => ({ source: CAL_SRC, event_key: e.key, title: e.title, country: e.currency, currency: e.currency, impact: e.impact, scheduled_at: iso(e.t), forecast: e.forecast, previous: e.previous, updated_at: iso(now) }));
+      const { error: ue } = rows.length ? await db.from("economic_events").upsert(rows, { onConflict: "source,event_key" }) : { error: null };
+      if (ue) error = "store: " + ue.message; else at = now;
+    } else {
+      error = weeks[0]?.error || "no_data";
+      const { data: g } = await db.from("glem_calendar").select("events,fetched_at").eq("id", 1).maybeSingle();
+      const gAt = g?.fetched_at ? Math.floor(Date.parse(g.fetched_at) / 1000) : null;
+      if (g && Array.isArray(g.events) && gAt && (at == null || gAt > at)) {
+        // forecast / previous are left out of the payload, so values stored earlier are not overwritten
+        const rows = g.events.map(normalizeEvent).filter(Boolean).map((e) => ({ source: CAL_SRC, event_key: e.key, title: e.title, country: e.currency, currency: e.currency, impact: e.impact, scheduled_at: iso(e.t), updated_at: iso(gAt) }));
+        if (rows.length) { const { error: ue } = await db.from("economic_events").upsert(rows, { onConflict: "source,event_key" }); if (!ue) { at = gAt; source = "forex_factory (stored weekly copy)"; } }
+      }
+    }
+  }
+  if (at == null) return { events: null, at: null, source: null, error };
+  const { data, error: re } = await db.from("economic_events").select("title,currency,impact,scheduled_at,forecast,previous,actual").eq("source", CAL_SRC)
+    .gte("scheduled_at", iso(now - 86400)).lte("scheduled_at", iso(now + 8 * 86400)).order("scheduled_at").limit(400);
+  if (re) return { events: null, at: null, source: null, error: "read: " + re.message };
+  const events = (data || []).map((x) => normalizeEvent({ title: x.title, currency: x.currency, impact: x.impact, t: Math.floor(Date.parse(x.scheduled_at) / 1000), forecast: x.forecast, previous: x.previous, actual: x.actual })).filter(Boolean);
+  return { events, at, source, error };
+}
+
 // the same problem is logged at most once every 15 minutes
 async function maybeEvent(level, code, message, detail) {
   const { data } = await db.from("system_events").select("id").eq("component", "market_data").eq("code", code).gte("at", new Date(Date.now() - 15 * 60_000).toISOString()).limit(1);
