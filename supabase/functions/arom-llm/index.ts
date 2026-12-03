@@ -152,25 +152,29 @@ const PANEL_DEFAULT = "Claude:anthropic/claude-opus-5.5,ChatGPT:openai/gpt-6.2-s
 const panelList = (v) => String(v || PANEL_DEFAULT).split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(":"); return i > 0 && !x.slice(0, i).includes("/") ? { name: x.slice(0, i), model: x.slice(i + 1) } : { name: x.split("/")[0], model: x }; });
 const PANEL_TFS = [5, 15, 60], TFL = { 5: "5m", 15: "15m", 60: "1h" };
 async function panelCtx(admin, sym) {
-  const [news, ...feeds] = await Promise.all([getJson("/api/news"), ...PANEL_TFS.map((x) => getJson(`/api/candles?symbol=${sym}&tf=${x}`))]);
+  const [news, live, ...feeds] = await Promise.all([getJson("/api/news"), getJson(`/api/live?symbol=${sym}`), ...PANEL_TFS.map((x) => getJson(`/api/candles?symbol=${sym}&tf=${x}`))]);
   const src = {}; PANEL_TFS.forEach((x, i) => { if (Array.isArray(feeds[i]?.candles) && feeds[i].candles.length >= 120) src[x] = feeds[i].candles; });
   if (!src[15] || !src[60]) return null;
   let rows = []; try { const since = new Date(Date.now() - 30 * 86400e3).toISOString(); ({ data: rows } = await admin.from("ai_signals").select("mode,r_result").eq("symbol", sym).gte("created_at", since).not("r_result", "is", null).limit(2000)); } catch (_) { /* no record */ }
   const stats = statsFrom(rows), dp = src[15][src[15].length - 1].c >= 100 ? 2 : 5;
+  // price NOW: the live quote (the same one the chart shows), not the close of the last closed candle, which can be up to one candle old.
+  // Used only when it is fresh (< 3 min) and sane (within 1.5 % of the last close); every plan check and the order type use it.
+  const lastC = src[5] ? src[5][src[5].length - 1].c : src[15][src[15].length - 1].c, lp = Number(live?.price);
+  const livePx = Number.isFinite(lp) && Number(live?.lag ?? 999) <= 180 && Math.abs(lp - lastC) / lastC <= 0.015 ? +lp.toFixed(dp) : null;
   const htf = [tfRead(aggr(src[60], 240 * 60), "4h", dp), tfRead(aggr(src[60], 1440 * 60), "1d", dp)].filter(Boolean);
   const per = {};
   for (const tf of PANEL_TFS) {
     if (!src[tf]) continue;
     const c = context(sym, tf, src[tf], { htf, news, strategies: [] });
     let st = []; try { st = strategies(AiEng, sym, src[tf], tf, stats); } catch (_) { /* optional */ }
-    per[tf] = { ...c, strategies: st };
+    per[tf] = { ...c, strategies: st, ...(livePx != null ? { price: livePx, last_close: c.price } : {}) };
   }
   const m15 = src[15], a15 = per[15].atr14, base = per[15];
   const vp = { last_5_days_15m: volumeProfile(m15.slice(-480), Math.max(0.5, +(a15 / 4).toFixed(2)), dp), today_5m: src[5] ? volumeProfile(src[5].slice(-Math.min(288, src[5].length)), Math.max(0.25, +(a15 / 8).toFixed(2)), dp) : null };
   const flow = src[5] ? flowProxy(src[5], 24) : flowProxy(m15, 16);
   // what every model reads: shared facts once, then each timeframe without the repeated parts and with fewer candles
   const slim = (c, n) => { const { htf: _h, news: _n, session: _s, spread: _p, market: _m, ...r } = c; return { ...r, candles: c.candles.slice(-n) }; };
-  const data = { market: sym, time_utc: base.time_utc, price: base.price, spread: SPREAD_OF[sym] ?? null, session: base.session, news: base.news, higher_timeframes: htf,
+  const data = { market: sym, time_utc: new Date().toISOString().slice(0, 16), price: base.price, price_note: livePx != null ? "live quote now" : "close of the last closed 15m candle", spread: SPREAD_OF[sym] ?? null, session: base.session, news: base.news, higher_timeframes: htf,
     volume_profile: vp, order_flow_proxy: flow, timeframes: Object.fromEntries(PANEL_TFS.filter((x) => per[x]).map((x) => [TFL[x], slim(per[x], 24)])) };
   return { data, per, src };
 }
