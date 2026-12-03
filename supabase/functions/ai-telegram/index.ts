@@ -91,7 +91,7 @@ async function newsFn() {
 }
 // Entry Timer checklist lines (same rules as Trade Finder → Time the trade on the website)
 const MLABEL = { scalp: "SCALPING", intraday: "INTRADAY", swing: "SWING", sweep: "SWEEP (experimental)", btcx: "BTC SCALPING · BETA",
-  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
+  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", intraday_lbo: "INTRADAY LONDON BREAKOUT", swing_pdb: "SWING PREV-DAY BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
   intraday_msnr: "INTRADAY MSNR", intraday_qm: "INTRADAY QM", swing_msnr: "SWING MSNR", swing_qm: "SWING QM",
   intraday_pat: "INTRADAY CHART PATTERN", swing_pat: "SWING CHART PATTERN", intraday_smc: "INTRADAY SMC", swing_smc: "SWING SMC",
   intraday_v2: "INTRADAY V2 · BETA", swing_v2: "SWING V2 · BETA", swing_v2h: "SWING V2 · H4 SMC" };
@@ -237,6 +237,11 @@ Deno.serve(async (req) => {
   const news = await newsFn();
   const report = [];
   const { data: openAll } = await db.from("ai_signals").select("*").eq("status", "open");
+  // side_guard = on: one posted trade per symbol + direction at a time across ALL modes. A new signal in the same direction as a posted
+  // signal that is still open is logged only (feat.side_guard = true, no post, no follow-ups). Stops several modes stacking the same move
+  // (12-month gold backtest of the published set: max drawdown 20R -> 8R, PF 1.50 -> 1.42, about half the signals).
+  const sideGuard = cfg.side_guard === "on";
+  const postedOpen = new Map((openAll || []).filter((r) => r.tg_message_id).map((r) => [r.id, r.symbol + ":" + r.side]));
   // one candle download per symbol + timeframe per run: several modes share the same entry timeframe (protects the data provider quota)
   const cc = new Map(); const getCandles = (sym, M) => { const k = sym + "|" + M.base; if (!cc.has(k)) cc.set(k, candles(sym, M)); return cc.get(k); };
   for (const sym of new Set([...symbols, ...shadowSyms])) for (const mk of modes) {
@@ -263,22 +268,24 @@ Deno.serve(async (req) => {
         const r = sim.res, hits = r === "open" || r === "sl" || r === "expired" ? 0 : +r.slice(2, 3);
         const closed = !(r === "open" || r.endsWith("+"));
         const msgs = [], tag = `${sym} ${row.side} @ ${fx(row.entry, sym)} · ${MLABEL[mk]}`;
-        const quiet = sh || (beta && !row.tg_message_id);   // a BETA signal logged while paused was never posted: no follow-ups either
+        const quiet = sh || (beta && !row.tg_message_id) || !!(row.feat && row.feat.side_guard);   // never posted (BETA paused / side guard): no follow-ups either
         if (!quiet && !row.window_sent && nowS > Number(row.t) + M.valid && r === "open" && hits === 0) {
           try { await tg(`⌛ <b>Entry window closed</b> (${hm.format(new Date((Number(row.t) + M.valid) * 1000))} ICT)\nIn the trade? Keep the plan. Not in? Don't chase, wait for the next setup.\n${tag}`, row.tg_message_id, windowCardOf(sym, row, mk, M, hm.format(new Date((Number(row.t) + M.valid) * 1000)))); } catch (_) { /* keep going */ }
           await db.from("ai_signals").update({ window_sent: true }).eq("id", row.id);
         }
         for (let k = (row.hits || 0) + 1; k <= hits; k++) msgs.push(UPD(k, M.rr));
         if (closed && r === "sl") msgs.push("❌ <b>SL hit</b> (−1R)");
+        else if (closed && r === "expired" && M.mktExit && sim.exitPx != null) msgs.push(`⏱ <b>Time exit</b> — close at ${fx(sim.exitPx, sym)} after ${dur(M.maxBars * M.base)}`);
         else if (closed && r === "expired") msgs.push(`⏱ <b>Expired</b> — no TP or SL within ${dur(M.maxBars * M.base)}`);
         else if (closed && hits > 0 && hits < (Number(row.tp3) > 0 ? 3 : 2)) msgs.push(`⏹ <b>Closed</b> — price returned to the stop after TP${hits}`);
         for (const x of (quiet ? [] : msgs)) { try { await tg(`${x}\n${tag}`, row.tg_message_id, updCardOf(x, sym, row, mk, M, hits)); } catch (_) { /* keep going */ }
           await push(cfg, { update: true, key: `upd|${sym}|${mk}|${row.t}|${plain(x).slice(0, 24)}`, symbol: sym, mode: mk, title: `${sym} ${row.side} · ${plain(x).split(" — ")[0]}`, body: tag }); }
         if (msgs.length || closed) {
           // realized R (spread excluded), half off at TP1 then stop at entry: SL -1 · TP1 only +rr1/2 · TP2 (rr1+rr2)/2 · expired 0  (scalping 1R/2R: +0.5 / +1.5)
-          const rr = M.rr || [1, 2], rR = !closed ? null : r === "sl" ? -1 : r === "expired" || r === "unknown" ? 0 : hits >= 2 ? (rr[0] + rr[1]) / 2 : hits === 1 ? rr[0] / 2 : 0;
+          const rr = M.rr || [1, 2], mkt = M.mktExit && r === "expired" && sim.exitPx != null && +row.risk > 0 ? +(((sim.exitPx - row.entry) * (row.side === "BUY" ? 1 : -1)) / row.risk).toFixed(2) : null;
+          const rR = !closed ? null : r === "sl" ? -1 : mkt != null ? mkt : r === "expired" || r === "unknown" ? 0 : hits >= 2 ? (rr[0] + rr[1]) / 2 : hits === 1 ? rr[0] / 2 : 0;   // mktExit modes: time stop closes at the candle close
           await db.from("ai_signals").update({ hits, status: closed ? "closed" : "open", result: closed ? r : null, r_result: rR, updated_at: new Date().toISOString() }).eq("id", row.id);
-          out.updates.push({ t: row.t, result: r }); if (closed) openLeft--;
+          out.updates.push({ t: row.t, result: r }); if (closed) { openLeft--; postedOpen.delete(row.id); }
         }
       }
       if (!due(M)) { report.push(out); continue; }
@@ -308,8 +315,13 @@ Deno.serve(async (req) => {
         if (!ins || !ins.length) continue;
         openLeft++;
         if (sh) { out.shadow = { side: s.side, entry: s.entry, t: s.t }; continue; }   // shadow: logged to ai_signals only, never posted
+        if (sideGuard && [...postedOpen.values()].includes(sym + ":" + s.side)) {
+          await db.from("ai_signals").update({ feat: { ...(ins[0].feat || {}), side_guard: true } }).eq("id", ins[0].id);
+          out.guarded = { side: s.side, entry: s.entry, t: s.t, reason: `a posted ${sym} ${s.side} signal is still open` }; continue;
+        }
         const mid = await tg(signalText(sym, s, ev, data.source, M), null, signalCardOf(sym, s, ev, data.source, M));
         await db.from("ai_signals").update({ tg_message_id: mid }).eq("id", ins[0].id);
+        postedOpen.set(ins[0].id, sym + ":" + s.side);
         out.posted = { side: s.side, entry: s.entry, t: s.t, via: tg.last };
         await push(cfg, { key: `sig|${sym}|${mk}|${s.t}`, symbol: sym, mode: mk, title: `🟢 A+ ${s.side} · ${sym} · ${MLABEL[mk]}`.replace("🟢", s.side === "BUY" ? "🟢" : "🔴"),
           body: `Entry ${fx(s.entry, sym)} · SL ${fx(s.sl, sym)} · TP1 ${fx(s.tp1, sym)} · window until ${hm.format(new Date(s.validUntil * 1000))} ICT` });
