@@ -7,6 +7,7 @@
 //   GET ?snapshot=1      (Ultra / admin JWT, or the cron key) → the latest stored snapshot and its age in seconds.
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { snapshot, aggregate, checkTick, TF } from "../_shared/intel/data.mjs";
+import { topDown } from "../_shared/intel/structure.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SITE = env("SITE_URL", "https://aromx.trade").replace(/\/$/, "");
@@ -40,6 +41,15 @@ async function collect() {
   [m1, m5, m15, h1].forEach((r, i) => { feed[names[i]] = r && Array.isArray(r.candles) ? { source: r.source || "candles", candles: r.candles } : { source: null, candles: [], error: r?.error || "no_data" }; });
   const quote = q && q.bid != null && q.ask != null ? { bid: q.bid, ask: q.ask, time: q.time, source: "MT5 broker" + (q.broker ? " · " + q.broker : "") } : null;
   const snap = snapshot({ symbol: SYMBOL, now, quote, feed, opt });
+  // Layer B + C: deterministic top-down structure read (H4 → H1 → M15 → M5) on the same validated candles; skipped when the data is unusable
+  if (snap.status !== "DATA_UNAVAILABLE") {
+    try {
+      const h1 = feed.H1.candles, td = topDown({ H4: aggregate(h1, TF.H1, TF.H4), H1: h1.slice(-1000), M15: feed.M15.candles.slice(-1000), M5: feed.M5.candles.slice(-1000) }, SYMBOL, now);
+      const slim = (a) => a.ok ? { trend: a.trend, internal_trend: a.internal_trend, last_external_break: a.last_external_break, last_internal_break: a.last_internal_break, dealing_range: a.dealing_range, indicators: a.indicators } : { ok: false, reason: a.reason };
+      snap.structure = { macro_h4: td.macro_h4, bias_h1: td.bias_h1, structure_m15: td.structure_m15, entry_m5: td.entry_m5, alignment: td.alignment, levels: td.levels,
+        timeframes: Object.fromEntries(Object.entries(td.timeframes).map(([k, v]) => [k, slim(v)])) };
+    } catch (e) { snap.structure = null; await maybeEvent("error", "STRUCTURE_FAILED", String(e?.message || e).slice(0, 200), null); }
+  }
 
   // store closed candles (the last 120 of each timeframe; older ones were stored by earlier runs) and H4 built from H1
   const rows = [];
@@ -74,7 +84,7 @@ async function collect() {
 
   const { timeframes, ...head } = snap;
   await db.from("market_sessions").insert({ symbol: SYMBOL, status: snap.status, session: snap.session, price: snap.price, bid: snap.bid, ask: snap.ask, spread: snap.spread, price_source: snap.price_source, snapshot: snap });
-  return { ok: true, ...head, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
+  return { ok: true, ...head, structure: snap.structure ? { macro_h4: snap.structure.macro_h4, bias_h1: snap.structure.bias_h1, structure_m15: snap.structure.structure_m15, entry_m5: snap.structure.entry_m5, alignment: snap.structure.alignment } : null, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
 }
 // the same problem is logged at most once every 15 minutes
 async function maybeEvent(level, code, message, detail) {
