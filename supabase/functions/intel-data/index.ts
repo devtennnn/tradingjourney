@@ -1,0 +1,116 @@
+// @ts-nocheck
+// Supabase Edge Function: intel-data  (AROM INTELLIGENCE · Layer A · Market Data Engine; deploy with verify_jwt = false, it checks callers itself)
+//   GET ?run=collect     (header x-cron-key, pg_cron every minute)
+//        reads the broker quote (mt-price: real MT5 bid / ask through MetaApi) and the closed M1 / M5 / M15 / H1 candles (/api/candles),
+//        validates them (shared/intel/data.mjs), stores closed candles (+ H4 built from H1), one sampled tick and the snapshot,
+//        and writes system_events when the data status changes or a problem appears. Nothing is repaired or invented.
+//   GET ?snapshot=1      (Ultra / admin JWT, or the cron key) → the latest stored snapshot and its age in seconds.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { snapshot, aggregate, checkTick, TF } from "../_shared/intel/data.mjs";
+
+const env = (k, d = "") => Deno.env.get(k) ?? d;
+const SITE = env("SITE_URL", "https://aromx.trade").replace(/\/$/, "");
+const SYMBOL = env("AROM_MARKET_SYMBOL", "XAUUSD");
+const db = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), { auth: { persistSession: false } });
+const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-cron-key" };
+const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
+const iso = (t) => new Date(t * 1000).toISOString();
+
+async function getJson(url, ms = 15000) {
+  try { const r = await fetch(url, { signal: AbortSignal.timeout(ms) }); const j = await r.json().catch(() => null); return r.ok ? j : { error: (j && j.error) || "http_" + r.status }; }
+  catch (e) { return { error: "timeout_or_network" }; }
+}
+async function cfg(keys) {
+  const { data } = await db.from("ai_bot_config").select("key,value").in("key", keys);
+  return Object.fromEntries((data || []).map((r) => [r.key, r.value]));
+}
+async function event(level, code, message, detail = null) {
+  await db.from("system_events").insert({ component: "market_data", level, code, message, detail });
+}
+
+async function collect() {
+  const now = Math.floor(Date.now() / 1000);
+  const c = await cfg(["intel_max_spread", "intel_max_quote_lag"]);
+  const opt = { maxSpread: Number(c.intel_max_spread) || 1.0, maxLag: Number(c.intel_max_quote_lag) || 30 };
+  const [q, m1, m5, m15, h1] = await Promise.all([
+    getJson(`${env("SUPABASE_URL")}/functions/v1/mt-price?symbol=${SYMBOL}`, 12000),
+    ...[1, 5, 15, 60].map((tf) => getJson(`${SITE}/api/candles?symbol=${SYMBOL}&tf=${tf}`)),
+  ]);
+  const feed = {}, names = ["M1", "M5", "M15", "H1"];
+  [m1, m5, m15, h1].forEach((r, i) => { feed[names[i]] = r && Array.isArray(r.candles) ? { source: r.source || "candles", candles: r.candles } : { source: null, candles: [], error: r?.error || "no_data" }; });
+  const quote = q && q.bid != null && q.ask != null ? { bid: q.bid, ask: q.ask, time: q.time, source: "MT5 broker" + (q.broker ? " · " + q.broker : "") } : null;
+  const snap = snapshot({ symbol: SYMBOL, now, quote, feed, opt });
+
+  // store closed candles (the last 120 of each timeframe; older ones were stored by earlier runs) and H4 built from H1
+  const rows = [];
+  for (const n of names) for (const b of (feed[n].candles || []).slice(-120)) {
+    if (!(b.l <= b.h && b.h >= Math.max(b.o, b.c) && b.l <= Math.min(b.o, b.c) && b.l > 0)) continue;   // invalid bars are reported, never stored
+    rows.push({ symbol: SYMBOL, tf: TF[n], t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: feed[n].source });
+  }
+  if (feed.H1.source) for (const b of aggregate(feed.H1.candles.slice(-200), TF.H1, TF.H4).slice(-30))
+    rows.push({ symbol: SYMBOL, tf: TF.H4, t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: feed.H1.source + " (H4 from H1)" });
+  const up = rows.length ? await db.from("market_candles").upsert(rows, { onConflict: "symbol,tf,source,t", ignoreDuplicates: true }) : { error: null };
+
+  // one sampled broker tick per run, compared with the previous one
+  if (quote && Number.isFinite(Number(q.time))) {
+    const { data: prev } = await db.from("market_ticks").select("t,bid,ask").eq("symbol", SYMBOL).eq("source", quote.source).order("t", { ascending: false }).limit(1).maybeSingle();
+    const cur = { t: Number(q.time), bid: Number(q.bid), ask: Number(q.ask) };
+    const p = prev ? { t: Math.floor(Date.parse(prev.t) / 1000), bid: Number(prev.bid), ask: Number(prev.ask) } : null;
+    const tickIssues = checkTick(p, cur);
+    for (const x of tickIssues) if (x.code === "TICK_JUMP") await event("warn", x.code, "broker quote jumped", x);
+    if (!tickIssues.some((x) => x.code === "DUPLICATE_TICK"))
+      await db.from("market_ticks").upsert({ symbol: SYMBOL, source: quote.source, t: iso(cur.t), bid: cur.bid, ask: cur.ask, lag_s: snap.quote_lag }, { onConflict: "symbol,source,t", ignoreDuplicates: true });
+  }
+
+  // status change → one event (not one per minute)
+  const { data: last } = await db.from("market_sessions").select("status").eq("symbol", SYMBOL).order("checked_at", { ascending: false }).limit(1).maybeSingle();
+  if (!last || last.status !== snap.status) {
+    const level = snap.status === "DATA_UNAVAILABLE" ? "error" : snap.status === "DEGRADED" ? "warn" : "info";
+    await event(level, "STATUS_" + snap.status, `market data ${last ? last.status + " → " : ""}${snap.status}`, { issues: snap.issues.slice(0, 20) });
+  }
+  if (!quote) await maybeEvent("warn", "QUOTE_UNAVAILABLE", "broker quote unavailable", { error: q?.error || null });
+  for (const n of names) if (feed[n].error) await maybeEvent("error", "FEED_DOWN_" + n, `${n} candles unavailable`, { error: feed[n].error });
+  if (up.error) await maybeEvent("error", "STORE_FAILED", "candle store failed", { error: up.error.message });
+
+  const { timeframes, ...head } = snap;
+  await db.from("market_sessions").insert({ symbol: SYMBOL, status: snap.status, session: snap.session, price: snap.price, bid: snap.bid, ask: snap.ask, spread: snap.spread, price_source: snap.price_source, snapshot: snap });
+  return { ok: true, ...head, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
+}
+// the same problem is logged at most once every 15 minutes
+async function maybeEvent(level, code, message, detail) {
+  const { data } = await db.from("system_events").select("id").eq("component", "market_data").eq("code", code).gte("at", new Date(Date.now() - 15 * 60_000).toISOString()).limit(1);
+  if (!data || !data.length) await event(level, code, message, detail);
+}
+
+async function allowed(req, url) {
+  const key = req.headers.get("x-cron-key") || "";
+  if (key) { const c = await cfg(["cron_secret"]); return !!c.cron_secret && key.length === c.cron_secret.length && key === c.cron_secret ? "cron" : null; }
+  const uc = createClient(env("SUPABASE_URL"), env("SUPABASE_ANON_KEY"), { global: { headers: { Authorization: req.headers.get("Authorization") ?? "" } } });
+  const { data: { user } } = await uc.auth.getUser();
+  if (!user) return null;
+  const { data: p } = await db.from("profiles").select("is_admin,ultra_until").eq("id", user.id).maybeSingle();
+  return p && (p.is_admin === true || (p.ultra_until && new Date(p.ultra_until) > new Date())) ? "member" : null;
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  const url = new URL(req.url), who = await allowed(req, url);
+  if (!who) return json({ error: "unauthorized" }, 401);
+  try {
+    if (url.searchParams.get("run") === "collect") {
+      if (who !== "cron") return json({ error: "cron_only" }, 403);
+      return json(await collect());
+    }
+    if (url.searchParams.get("snapshot")) {
+      const { data } = await db.from("market_sessions").select("checked_at,snapshot").eq("symbol", SYMBOL).order("checked_at", { ascending: false }).limit(1).maybeSingle();
+      if (!data) return json({ status: "DATA_UNAVAILABLE", reason: "no snapshot stored yet" });
+      const age = Math.round((Date.now() - Date.parse(data.checked_at)) / 1000);
+      // a snapshot older than 3 minutes means the collector itself is down: never present it as current
+      return json(age > 180 ? { ...data.snapshot, status: "DATA_UNAVAILABLE", executable: false, reason: "collector_stale", age_s: age } : { ...data.snapshot, age_s: age });
+    }
+    return json({ error: "unknown_action" }, 400);
+  } catch (e) {
+    await event("error", "COLLECT_CRASH", String(e?.message || e).slice(0, 300)).catch(() => {});
+    return json({ error: "internal" }, 500);
+  }
+});
