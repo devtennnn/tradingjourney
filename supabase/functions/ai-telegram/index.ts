@@ -91,7 +91,7 @@ async function newsFn() {
 }
 // Entry Timer checklist lines (same rules as Trade Finder → Time the trade on the website)
 const MLABEL = { scalp: "SCALPING", intraday: "INTRADAY", swing: "SWING", sweep: "SWEEP (experimental)", btcx: "BTC SCALPING · BETA",
-  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
+  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", intraday_lbo: "INTRADAY LONDON BREAKOUT", swing_pdb: "SWING PREV-DAY BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
   intraday_msnr: "INTRADAY MSNR", intraday_qm: "INTRADAY QM", swing_msnr: "SWING MSNR", swing_qm: "SWING QM",
   intraday_pat: "INTRADAY CHART PATTERN", swing_pat: "SWING CHART PATTERN", intraday_smc: "INTRADAY SMC", swing_smc: "SWING SMC",
   intraday_v2: "INTRADAY V2 · BETA", swing_v2: "SWING V2 · BETA", swing_v2h: "SWING V2 · H4 SMC" };
@@ -275,13 +275,15 @@ Deno.serve(async (req) => {
         }
         for (let k = (row.hits || 0) + 1; k <= hits; k++) msgs.push(UPD(k, M.rr));
         if (closed && r === "sl") msgs.push("❌ <b>SL hit</b> (−1R)");
+        else if (closed && r === "expired" && M.mktExit && sim.exitPx != null) msgs.push(`⏱ <b>Time exit</b> — close at ${fx(sim.exitPx, sym)} after ${dur(M.maxBars * M.base)}`);
         else if (closed && r === "expired") msgs.push(`⏱ <b>Expired</b> — no TP or SL within ${dur(M.maxBars * M.base)}`);
         else if (closed && hits > 0 && hits < (Number(row.tp3) > 0 ? 3 : 2)) msgs.push(`⏹ <b>Closed</b> — price returned to the stop after TP${hits}`);
         for (const x of (quiet ? [] : msgs)) { try { await tg(`${x}\n${tag}`, row.tg_message_id, updCardOf(x, sym, row, mk, M, hits)); } catch (_) { /* keep going */ }
           await push(cfg, { update: true, key: `upd|${sym}|${mk}|${row.t}|${plain(x).slice(0, 24)}`, symbol: sym, mode: mk, title: `${sym} ${row.side} · ${plain(x).split(" — ")[0]}`, body: tag }); }
         if (msgs.length || closed) {
           // realized R (spread excluded), half off at TP1 then stop at entry: SL -1 · TP1 only +rr1/2 · TP2 (rr1+rr2)/2 · expired 0  (scalping 1R/2R: +0.5 / +1.5)
-          const rr = M.rr || [1, 2], rR = !closed ? null : r === "sl" ? -1 : r === "expired" || r === "unknown" ? 0 : hits >= 2 ? (rr[0] + rr[1]) / 2 : hits === 1 ? rr[0] / 2 : 0;
+          const rr = M.rr || [1, 2], mkt = M.mktExit && r === "expired" && sim.exitPx != null && +row.risk > 0 ? +(((sim.exitPx - row.entry) * (row.side === "BUY" ? 1 : -1)) / row.risk).toFixed(2) : null;
+          const rR = !closed ? null : r === "sl" ? -1 : mkt != null ? mkt : r === "expired" || r === "unknown" ? 0 : hits >= 2 ? (rr[0] + rr[1]) / 2 : hits === 1 ? rr[0] / 2 : 0;   // mktExit modes: time stop closes at the candle close
           await db.from("ai_signals").update({ hits, status: closed ? "closed" : "open", result: closed ? r : null, r_result: rR, updated_at: new Date().toISOString() }).eq("id", row.id);
           out.updates.push({ t: row.t, result: r }); if (closed) { openLeft--; postedOpen.delete(row.id); }
         }
