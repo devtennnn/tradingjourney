@@ -19,6 +19,7 @@ import { chat } from "../_shared/intel/llm.mjs";
 import { decide, signalUpdate } from "../_shared/intel/score.mjs";
 import { assess, riskConfig, tradeState, paperSpec, quoteFromMarket } from "../_shared/intel/risk.mjs";
 import { openTrade, manage, pickBars, paperStats } from "../_shared/intel/paper.mjs";
+import { metrics } from "../_shared/intel/performance.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SYMBOL = env("AROM_MARKET_SYMBOL", "XAUUSD");
@@ -274,7 +275,9 @@ async function latest() {
   ]);
   const age = Math.round((Date.now() - Date.parse(an.at)) / 1000);
   return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
-    paper: { ...paperStats(trs || [], Number(c.intel_paper_balance) || 0), trades: (trs || []).slice(0, 20) } };
+    paper: { ...paperStats(trs || [], Number(c.intel_paper_balance) || 0), trades: (trs || []).slice(0, 20),
+      performance: metrics((trs || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), r_multiple: t.r_multiple === null ? null : Number(t.r_multiple),
+        closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null })), { startBalance: Number(c.intel_paper_balance) || 0 }) } };
 }
 
 async function allowed(req) {

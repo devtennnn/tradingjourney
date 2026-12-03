@@ -22,8 +22,10 @@ export const CRT_DEFAULT = { minSweepAtr: 0.1, reclaimBars: 1, confirmBars: 12, 
 export function crt(ref, entry, opt = {}) {
   const o = { ...CRT_DEFAULT, ...opt }, out = [];
   if (!ref || ref.length < 20) return out;
-  const A = atrA(ref, 14), rs = ref[1].t - ref[0].t, rtf = TF_NAME[rs] || rs + "s";
-  const es = entry && entry.length > 1 ? entry[1].t - entry[0].t : null, etf = es ? TF_NAME[es] || es + "s" : null;
+  // bar size = the smallest spacing seen (a missing bar, e.g. the daily 17:00 New York break, must not change the timeframe label)
+  const spacing = (a) => { let m = Infinity; for (let i = 1; i < Math.min(a.length, 50); i++) { const d = a[i].t - a[i - 1].t; if (d > 0 && d < m) m = d; } return Number.isFinite(m) ? m : null; };
+  const A = atrA(ref, 14), rs = spacing(ref), rtf = TF_NAME[rs] || rs + "s";
+  const es = entry && entry.length > 1 ? spacing(entry) : null, etf = es ? TF_NAME[es] || es + "s" : null;
   const EB = entry && entry.length > 30 ? breaks(entry, pivots(entry, 2), atrA(entry, 14)) : [];
   const n = ref.length;
   for (let i = Math.max(15, n - 1 - o.lookback); i < n - 1; i++) {
