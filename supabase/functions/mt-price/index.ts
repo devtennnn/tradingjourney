@@ -73,6 +73,30 @@ Deno.serve(async (req) => {
     }
     const sym = String(url.searchParams.get("symbol") || "XAUUSD");
     if (!ALLOWED.test(sym)) return json({ error: "bad symbol" }, 400);
+    // ?spec=1 (x-cron-key header or key=<cron_secret>): contract specification + quote with tick values + account figures, for the
+    // AROM INTELLIGENCE risk engine (Phase 8). Values are passed through from the broker; missing ones stay null (never guessed).
+    if (url.searchParams.get("spec") === "1") {
+      const { data: k } = await db.from("ai_bot_config").select("value").eq("key", "cron_secret").maybeSingle();
+      const given = req.headers.get("x-cron-key") || url.searchParams.get("key") || "";
+      if (!k || !k.value || given !== k.value) return json({ error: "unauthorized" }, 401);
+      const [sp, p, ai] = await Promise.all([
+        ma(`${base}/symbols/${encodeURIComponent(sym)}/specification`),
+        ma(`${base}/symbols/${encodeURIComponent(sym)}/current-price?keepSubscription=true`),
+        ma(`${base}/account-information`),
+      ]);
+      if ([sp, p, ai].some((x) => x.status === 404 || x.status === 409)) acctAt = 0;
+      const n = (x) => (x === null || x === undefined || !isFinite(+x) ? null : +x);
+      const S = sp.ok && sp.j ? sp.j : null, P = p.ok && p.j ? p.j : null, A = ai.ok && ai.j ? ai.j : null;
+      return json({
+        symbol: sym, broker: a.broker, state: a.state, connectionStatus: a.connectionStatus, at: Math.floor(Date.now() / 1000),
+        spec: S ? { tickSize: n(S.tickSize), contractSize: n(S.contractSize), minVolume: n(S.minVolume), maxVolume: n(S.maxVolume), volumeStep: n(S.volumeStep),
+          stopsLevel: n(S.stopsLevel), freezeLevel: n(S.freezeLevel), point: n(S.point), digits: n(S.digits), marginCurrency: S.marginCurrency || null,
+          profitCurrency: S.profitCurrency || null, tradeMode: S.tradeMode || null, executionMode: S.executionMode || null } : null,
+        quote: P ? { bid: n(P.bid), ask: n(P.ask), lossTickValue: n(P.lossTickValue), profitTickValue: n(P.profitTickValue), time: sec(P.time) } : null,
+        account: A ? { balance: n(A.balance), equity: n(A.equity), freeMargin: n(A.freeMargin), margin: n(A.margin), leverage: n(A.leverage), currency: A.currency || null, type: A.type || null } : null,
+        errors: { spec: S ? null : `${sp.status}: ${clip((sp.j && sp.j.message) || sp.t)}`, quote: P ? null : `${p.status}: ${clip((p.j && p.j.message) || p.t)}`, account: A ? null : `${ai.status}: ${clip((ai.j && ai.j.message) || ai.t)}` },
+      });
+    }
     const hit = cache.get(sym);
     if (hit && Date.now() - hit.at < 1000) return json(hit.body, 200, "public, max-age=1");
     const now = Math.floor(Date.now() / 1000);

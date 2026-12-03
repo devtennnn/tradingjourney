@@ -7,11 +7,14 @@
 //   GET ?latest=1       (Ultra / admin JWT, or the cron key) the latest analysis with its runs and findings; model names removed.
 // Phase 7: after the agents, the deterministic score / gates / decision (score.mjs) is stored in intel_decisions, and A+ / watchlist
 // setups become deduplicated intel_signals with a lifecycle (INVALIDATED / TARGET_PASSED / EXPIRED). The AI reviewer cannot change
-// the decision. Nothing here sizes or places orders: PENDING_RISK waits for the risk engine (Phase 8).
+// the decision. Phase 8: each PENDING_RISK signal is assessed by the risk engine (risk.mjs) with the broker's contract specification,
+// live quote and tick value (mt-price ?spec=1) and the paper account; it becomes RISK_APPROVED (with a lot size) or RISK_REJECTED.
+// Without real broker data the answer is RISK_REJECTED. Nothing here places an order (Phase 9).
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { orchestrate, reviewInput, validateReview, engineBias, REVIEW_SYS } from "../_shared/intel/agents.mjs";
 import { chat } from "../_shared/intel/llm.mjs";
 import { decide, signalUpdate } from "../_shared/intel/score.mjs";
+import { assess, riskConfig, tradeState } from "../_shared/intel/risk.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SYMBOL = env("AROM_MARKET_SYMBOL", "XAUUSD");
@@ -113,7 +116,7 @@ async function decision(analysisId, a, snap, now) {
     if (error) throw new Error("decision insert: " + error.message);
     // lifecycle of open signals at the latest snapshot price
     const changed = [];
-    const { data: open } = await db.from("intel_signals").select("id,side,stop,tp,valid_until,status").eq("symbol", SYMBOL).in("status", ["PENDING_RISK", "WATCHLIST", "BLOCKED"]);
+    const { data: open } = await db.from("intel_signals").select("id,side,stop,tp,valid_until,status").eq("symbol", SYMBOL).in("status", ["PENDING_RISK", "WATCHLIST", "BLOCKED", "RISK_APPROVED"]);
     for (const x of open || []) {
       const u = signalUpdate({ ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) }, snap?.price, now);
       if (u) { await db.from("intel_signals").update({ status: u.status, closed_note: u.note + (snap?.price_source ? ` (price: ${snap.price_source})` : ""), updated_at: new Date().toISOString() }).eq("id", x.id); changed.push(u.status); }
@@ -140,6 +143,57 @@ async function decision(analysisId, a, snap, now) {
   }
 }
 
+// Phase 8: risk assessment of open PENDING_RISK signals. A failure is logged; the signal then stays PENDING_RISK (never approved by default).
+async function broker(symbol) {
+  const r = await fetch(`${env("SUPABASE_URL")}/functions/v1/mt-price?spec=1&symbol=${encodeURIComponent(symbol)}`, {
+    headers: { "x-cron-key": (await cfg(["cron_secret"])).cron_secret || "", Authorization: `Bearer ${env("SUPABASE_ANON_KEY")}` }, signal: AbortSignal.timeout(20000) });
+  const j = await r.json().catch(() => null);
+  return r.ok && j ? j : { error: `mt-price ${r.status}: ${String(j?.error || "").slice(0, 120)}` };
+}
+async function riskStep(now) {
+  const { data: pend } = await db.from("intel_signals").select("id,side,status,stop,tp,valid_until,dedupe_key").eq("symbol", SYMBOL).eq("status", "PENDING_RISK").order("created_at", { ascending: false }).limit(3);
+  if (!pend || !pend.length) return null;
+  try {
+    const c = await cfg(["intel_trading_mode", "intel_kill_switch", "intel_risk_pct", "intel_max_risk_pct", "intel_daily_loss_pct", "intel_max_positions", "intel_min_rr",
+      "intel_max_consec_losses", "intel_commission_per_lot", "intel_paper_balance", "intel_broker_symbol"]);
+    const o = riskConfig(c);
+    if (o.mode === "ANALYSIS_ONLY" || o.mode === "SIGNAL_ONLY") return { skipped: `${o.mode}: signals are not sized` };
+    const bsym = c.intel_broker_symbol || SYMBOL;
+    const [b, { data: cached }, { data: trades, error: te }] = await Promise.all([
+      broker(bsym).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
+      db.from("intel_symbol_specs").select("spec,fetched_at,broker").eq("symbol", bsym).maybeSingle(),
+      db.from("intel_trades").select("status,pnl,closed_at,dedupe_key").eq("mode", o.mode).in("status", ["OPEN", "CLOSED"]),
+    ]);
+    let spec = null;
+    if (b.spec && b.spec.tickSize > 0) {
+      spec = { ...b.spec, fetchedAt: now };
+      await db.from("intel_symbol_specs").upsert({ symbol: bsym, broker: b.broker || null, spec: b.spec, fetched_at: new Date(now * 1000).toISOString() });
+    } else if (cached) spec = { ...cached.spec, fetchedAt: Math.floor(Date.parse(cached.fetched_at) / 1000) };
+    const st = te ? null : tradeState((trades || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null })), now);
+    const paper = Number(c.intel_paper_balance);
+    const account = o.mode === "PAPER_TRADING" && paper > 0 && st
+      ? { source: "paper", balance: paper + st.realizedTotal, equity: paper + st.realizedTotal, freeMargin: paper + st.realizedTotal, currency: "USD", leverage: b.account?.leverage ?? null }
+      : null;
+    const out = [];
+    for (const x of pend) {
+      const signal = { ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) };
+      const res = assess({ signal, account, spec, quote: b.quote || null, state: st, config: o, now });
+      const inputs = { broker: b.broker || cached?.broker || null, broker_symbol: bsym, spec, quote: b.quote || null, account, state: st && { ...st, openKeys: undefined },
+        broker_errors: b.error ? { call: b.error } : b.errors || null };
+      const { error: ie } = await db.from("intel_risk_assessments").insert({ signal_id: x.id, mode: o.mode, status: res.status, failed: res.failed, checks: res.checks, size: res.size, exec: res.exec, inputs });
+      if (ie) throw new Error("assessment insert: " + ie.message);
+      await db.from("intel_signals").update({ status: res.status === "APPROVED" ? "RISK_APPROVED" : "RISK_REJECTED",
+        closed_note: res.status === "APPROVED" ? `risk approved: ${res.size.lots} lots, risk ${res.size.risk_amount} USD (${res.size.risk_pct}%)` : `risk rejected: ${res.failed.join(", ")}`.slice(0, 300),
+        updated_at: new Date().toISOString() }).eq("id", x.id).eq("status", "PENDING_RISK");
+      out.push({ signal_id: x.id, status: res.status, failed: res.failed, lots: res.size?.lots ?? null });
+    }
+    return { mode: o.mode, assessed: out };
+  } catch (e) {
+    await event("error", "RISK_FAILED", String(e?.message || e).slice(0, 300), null);
+    return { error: "risk_failed" };
+  }
+}
+
 async function session({ force = false } = {}) {
   const t0 = Date.now(), now = Math.floor(t0 / 1000);
   const { data: row } = await db.from("market_sessions").select("snapshot").eq("symbol", SYMBOL).order("checked_at", { ascending: false }).limit(1).maybeSingle();
@@ -154,10 +208,11 @@ async function session({ force = false } = {}) {
   else review = { skipped: skip };
   const id = await store(a, snap, review, reviewRuns, t0);
   const dec = await decision(id, a, snap, now);
+  const risk = await riskStep(now);
   for (const u of reviewRuns) if (u.status === "SCHEMA_REJECTED") await event("warn", "REVIEW_SCHEMA_REJECTED", u.error, { analysis_id: id });
   if (a.runs.some((u) => u.status === "ERROR")) await event("error", "AGENT_ERROR", a.runs.filter((u) => u.status === "ERROR").map((u) => `${u.agent}: ${u.error}`).join("; ").slice(0, 300), { analysis_id: id });
   return { ok: true, analysis_id: id, status: a.status, agreement: a.agreement && Object.fromEntries(Object.entries(a.agreement).map(([k, v]) => [k, v])),
-    blocking: a.blocking.map((b) => b.agent), candidates: a.candidates, decision: dec, review: review?.skipped ? { skipped: review.skipped } : review,
+    blocking: a.blocking.map((b) => b.agent), candidates: a.candidates, decision: dec, risk, review: review?.skipped ? { skipped: review.skipped } : review,
     reviewer_runs: reviewRuns.map((u) => ({ status: u.status, ms: u.ms, tokens: [u.tin, u.tout], cost: u.cost ?? null, error: u.error, usage_keys: u.usage_keys })), ms: Date.now() - t0 };
 }
 
@@ -168,12 +223,13 @@ async function latest() {
     db.from("agent_runs").select("agent,kind,status,started_at,ms,error,output").eq("analysis_id", an.id),   // no model column: never shown
     db.from("agent_findings").select("agent,kind,side,tf,level,t,evidence,invalidation,candidate").eq("analysis_id", an.id),
   ]);
-  const [{ data: dec }, { data: sig }] = await Promise.all([
+  const [{ data: dec }, { data: sig }, { data: rk }] = await Promise.all([
     db.from("intel_decisions").select("decision,side,score,grade,reason,gates,sides,plan,at").eq("analysis_id", an.id).maybeSingle(),
     db.from("intel_signals").select("id,side,grade,score,status,entry_type,entry,stop,tp1,tp,rr,source,reason,failed_gates,valid_until,created_at,updated_at,closed_note").eq("symbol", SYMBOL).order("created_at", { ascending: false }).limit(10),
+    db.from("intel_risk_assessments").select("signal_id,at,mode,status,failed,checks,size,exec").order("at", { ascending: false }).limit(10),
   ]);
   const age = Math.round((Date.now() - Date.parse(an.at)) / 1000);
-  return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [] };
+  return { ...an, age_s: age, stale: age > 900, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [] };
 }
 
 async function allowed(req) {

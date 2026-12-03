@@ -189,7 +189,7 @@ export function decide(s, a, now, opt = {}) {
 
 /** Lifecycle of an open signal at the latest price: INVALIDATED (stop touched), TARGET_PASSED (tp reached before any fill), EXPIRED (time). */
 export function signalUpdate(sig, price, now) {
-  if (!["PENDING_RISK", "WATCHLIST", "BLOCKED"].includes(sig.status) || !Number.isFinite(price)) return null;
+  if (!["PENDING_RISK", "WATCHLIST", "BLOCKED", "RISK_APPROVED"].includes(sig.status) || !Number.isFinite(price)) return null;
   const long = sig.side === "BUY";
   if (long ? price <= sig.stop : price >= sig.stop) return { status: "INVALIDATED", note: `price ${r(price)} reached the stop ${sig.stop}` };
   if (long ? price >= sig.tp : price <= sig.tp) return { status: "TARGET_PASSED", note: `price ${r(price)} reached the target ${sig.tp} before any fill` };
