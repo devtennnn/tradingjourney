@@ -171,3 +171,10 @@ test('DST: the London session filter follows British summer time (no hardcoded U
   assert.equal(E2.sessionAt(Date.UTC(2026, 6, 15, 7, 30) / 1000, core, ['london', 'newYork']).preferred, true);   // 08:30 BST
   assert.equal(E2.sessionAt(Date.UTC(2026, 0, 15, 7, 30) / 1000, core, ['london', 'newYork']).preferred, false);  // 07:30 GMT
 });
+
+test('shadow forward test: overlapping CRT copies of one trade are stored once', () => {
+  const { onePosition } = require('../../api/_lib/glem/aplus/aplusService');
+  const mk = (id, ready, status, exit) => ({ id, status, events: [{ status: 'ENTRY_READY', at: ready }, { status, at: exit || ready + 900 }], result: exit ? { exit_at: exit } : null });
+  const kept = onePosition([mk('b', 1000, 'STOP_LOSS_HIT', 5000), mk('a', 1000, 'STOP_LOSS_HIT', 5000), mk('c', 3000, 'EXPIRED'), mk('d', 6000, 'SIGNAL_ACTIVE'), mk('e', 9000, 'EXPIRED')]);
+  assert.deepStrictEqual(kept.map((s) => s.id), ['a', 'd']);
+});
