@@ -237,6 +237,11 @@ Deno.serve(async (req) => {
   const news = await newsFn();
   const report = [];
   const { data: openAll } = await db.from("ai_signals").select("*").eq("status", "open");
+  // side_guard = on: one posted trade per symbol + direction at a time across ALL modes. A new signal in the same direction as a posted
+  // signal that is still open is logged only (feat.side_guard = true, no post, no follow-ups). Stops several modes stacking the same move
+  // (12-month gold backtest of the published set: max drawdown 20R -> 8R, PF 1.50 -> 1.42, about half the signals).
+  const sideGuard = cfg.side_guard === "on";
+  const postedOpen = new Map((openAll || []).filter((r) => r.tg_message_id).map((r) => [r.id, r.symbol + ":" + r.side]));
   // one candle download per symbol + timeframe per run: several modes share the same entry timeframe (protects the data provider quota)
   const cc = new Map(); const getCandles = (sym, M) => { const k = sym + "|" + M.base; if (!cc.has(k)) cc.set(k, candles(sym, M)); return cc.get(k); };
   for (const sym of new Set([...symbols, ...shadowSyms])) for (const mk of modes) {
@@ -263,7 +268,7 @@ Deno.serve(async (req) => {
         const r = sim.res, hits = r === "open" || r === "sl" || r === "expired" ? 0 : +r.slice(2, 3);
         const closed = !(r === "open" || r.endsWith("+"));
         const msgs = [], tag = `${sym} ${row.side} @ ${fx(row.entry, sym)} · ${MLABEL[mk]}`;
-        const quiet = sh || (beta && !row.tg_message_id);   // a BETA signal logged while paused was never posted: no follow-ups either
+        const quiet = sh || (beta && !row.tg_message_id) || !!(row.feat && row.feat.side_guard);   // never posted (BETA paused / side guard): no follow-ups either
         if (!quiet && !row.window_sent && nowS > Number(row.t) + M.valid && r === "open" && hits === 0) {
           try { await tg(`⌛ <b>Entry window closed</b> (${hm.format(new Date((Number(row.t) + M.valid) * 1000))} ICT)\nIn the trade? Keep the plan. Not in? Don't chase, wait for the next setup.\n${tag}`, row.tg_message_id, windowCardOf(sym, row, mk, M, hm.format(new Date((Number(row.t) + M.valid) * 1000)))); } catch (_) { /* keep going */ }
           await db.from("ai_signals").update({ window_sent: true }).eq("id", row.id);
@@ -278,7 +283,7 @@ Deno.serve(async (req) => {
           // realized R (spread excluded), half off at TP1 then stop at entry: SL -1 · TP1 only +rr1/2 · TP2 (rr1+rr2)/2 · expired 0  (scalping 1R/2R: +0.5 / +1.5)
           const rr = M.rr || [1, 2], rR = !closed ? null : r === "sl" ? -1 : r === "expired" || r === "unknown" ? 0 : hits >= 2 ? (rr[0] + rr[1]) / 2 : hits === 1 ? rr[0] / 2 : 0;
           await db.from("ai_signals").update({ hits, status: closed ? "closed" : "open", result: closed ? r : null, r_result: rR, updated_at: new Date().toISOString() }).eq("id", row.id);
-          out.updates.push({ t: row.t, result: r }); if (closed) openLeft--;
+          out.updates.push({ t: row.t, result: r }); if (closed) { openLeft--; postedOpen.delete(row.id); }
         }
       }
       if (!due(M)) { report.push(out); continue; }
@@ -308,8 +313,13 @@ Deno.serve(async (req) => {
         if (!ins || !ins.length) continue;
         openLeft++;
         if (sh) { out.shadow = { side: s.side, entry: s.entry, t: s.t }; continue; }   // shadow: logged to ai_signals only, never posted
+        if (sideGuard && [...postedOpen.values()].includes(sym + ":" + s.side)) {
+          await db.from("ai_signals").update({ feat: { ...(ins[0].feat || {}), side_guard: true } }).eq("id", ins[0].id);
+          out.guarded = { side: s.side, entry: s.entry, t: s.t, reason: `a posted ${sym} ${s.side} signal is still open` }; continue;
+        }
         const mid = await tg(signalText(sym, s, ev, data.source, M), null, signalCardOf(sym, s, ev, data.source, M));
         await db.from("ai_signals").update({ tg_message_id: mid }).eq("id", ins[0].id);
+        postedOpen.set(ins[0].id, sym + ":" + s.side);
         out.posted = { side: s.side, entry: s.entry, t: s.t, via: tg.last };
         await push(cfg, { key: `sig|${sym}|${mk}|${s.t}`, symbol: sym, mode: mk, title: `🟢 A+ ${s.side} · ${sym} · ${MLABEL[mk]}`.replace("🟢", s.side === "BUY" ? "🟢" : "🔴"),
           body: `Entry ${fx(s.entry, sym)} · SL ${fx(s.sl, sym)} · TP1 ${fx(s.tp1, sym)} · window until ${hm.format(new Date(s.validUntil * 1000))} ICT` });
