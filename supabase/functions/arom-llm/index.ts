@@ -9,7 +9,7 @@
 // Secrets: JURY_API_KEY, JURY_BASE_URL (the same OpenRouter key as the AI jury). Model: ai_bot_config llm_model.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.4";
 import AiEng from "../ai-telegram/engine.ts";
-import { ema, atrA, rsi, aggr, structure, tfRead, session, newsNear, strategies, statsFrom, checkPlan, flags } from "./ctx.mjs";
+import { ema, atrA, rsi, aggr, structure, tfRead, session, newsNear, strategies, statsFrom, checkPlan, flags, volumeProfile, flowProxy, consensus } from "./ctx.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type", "Access-Control-Allow-Methods": "POST, OPTIONS" };
@@ -144,6 +144,81 @@ function strategyScan(ctx, lang, tf) {
 }
 const CHAT_OFF = { en: "The AI model is not available right now, so chat is paused. The scan above uses the AROM strategy rules only. Try chat again later.",
   km: "AI model មិនអាចប្រើបានឥឡូវនេះ ដូច្នេះការជជែកផ្អាកសិន។ ស្កេនខាងលើប្រើតែច្បាប់ AROM strategy ប៉ុណ្ណោះ។ សូមសាកជជែកម្តងទៀតពេលក្រោយ។" };
+/* ---------- AROM AI Panel: one tap, no timeframe to pick ----------
+   The server reads 5m, 15m and 1h together (plus 4h / 1d, news, a tick-volume profile and an order-flow proxy), asks every model in
+   ai_bot_config llm_panel (name:model id, comma separated; default Claude, ChatGPT, Gemini, Grok) in parallel, checks each plan, and
+   releases a signal only when at least llm_panel_need (default 2) models give a valid plan on the same side and more than the other side. */
+const PANEL_DEFAULT = "Claude:anthropic/claude-opus-5.5,ChatGPT:openai/gpt-6.2-sol,Gemini:google/gemini-3.8-flash,Grok:spacexai/grok-4.7,DeepSeek:deepseek/deepseek-v4.1-flash-1017";   // Vercel AI Gateway ids
+const panelList = (v) => String(v || PANEL_DEFAULT).split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const i = x.indexOf(":"); return i > 0 && !x.slice(0, i).includes("/") ? { name: x.slice(0, i), model: x.slice(i + 1) } : { name: x.split("/")[0], model: x }; });
+const PANEL_TFS = [5, 15, 60], TFL = { 5: "5m", 15: "15m", 60: "1h" };
+async function panelCtx(admin, sym) {
+  const [news, ...feeds] = await Promise.all([getJson("/api/news"), ...PANEL_TFS.map((x) => getJson(`/api/candles?symbol=${sym}&tf=${x}`))]);
+  const src = {}; PANEL_TFS.forEach((x, i) => { if (Array.isArray(feeds[i]?.candles) && feeds[i].candles.length >= 120) src[x] = feeds[i].candles; });
+  if (!src[15] || !src[60]) return null;
+  let rows = []; try { const since = new Date(Date.now() - 30 * 86400e3).toISOString(); ({ data: rows } = await admin.from("ai_signals").select("mode,r_result").eq("symbol", sym).gte("created_at", since).not("r_result", "is", null).limit(2000)); } catch (_) { /* no record */ }
+  const stats = statsFrom(rows), dp = src[15][src[15].length - 1].c >= 100 ? 2 : 5;
+  const htf = [tfRead(aggr(src[60], 240 * 60), "4h", dp), tfRead(aggr(src[60], 1440 * 60), "1d", dp)].filter(Boolean);
+  const per = {};
+  for (const tf of PANEL_TFS) {
+    if (!src[tf]) continue;
+    const c = context(sym, tf, src[tf], { htf, news, strategies: [] });
+    let st = []; try { st = strategies(AiEng, sym, src[tf], tf, stats); } catch (_) { /* optional */ }
+    per[tf] = { ...c, strategies: st };
+  }
+  const m15 = src[15], a15 = per[15].atr14, base = per[15];
+  const vp = { last_5_days_15m: volumeProfile(m15.slice(-480), Math.max(0.5, +(a15 / 4).toFixed(2)), dp), today_5m: src[5] ? volumeProfile(src[5].slice(-Math.min(288, src[5].length)), Math.max(0.25, +(a15 / 8).toFixed(2)), dp) : null };
+  const flow = src[5] ? flowProxy(src[5], 24) : flowProxy(m15, 16);
+  // what every model reads: shared facts once, then each timeframe without the repeated parts and with fewer candles
+  const slim = (c, n) => { const { htf: _h, news: _n, session: _s, spread: _p, market: _m, ...r } = c; return { ...r, candles: c.candles.slice(-n) }; };
+  const data = { market: sym, time_utc: base.time_utc, price: base.price, spread: SPREAD_OF[sym] ?? null, session: base.session, news: base.news, higher_timeframes: htf,
+    volume_profile: vp, order_flow_proxy: flow, timeframes: Object.fromEntries(PANEL_TFS.filter((x) => per[x]).map((x) => [TFL[x], slim(per[x], 24)])) };
+  return { data, per, src };
+}
+const SPREAD_OF = { XAUUSD: 0.4, BTCUSD: 15, NQ: 1 };
+const PANEL_SYS = (lang) => `You are one analyst on the AROM TRADE AI panel. Several AI models read the SAME data independently; a trade is released only when at least two of you agree. Be honest and independent: do not guess what the others say.
+You get one market, computed from real candles: price, spread (cost per trade), session, high-impact USD news (in_min < 0 = already out); higher_timeframes (4h, 1d: trend, last break, premium / discount);
+volume_profile (POC, value area high / low; basis says if it is tick volume or time at price: spot gold has no exchange volume); order_flow_proxy (estimated from tick volume and candle shape, NOT real bid / ask: treat it as weak evidence);
+timeframes 5m, 15m and 1h, each with EMA 20/50, RSI, ATR, structure (BOS / CHoCH), equal highs / lows (liquidity), swing levels, unfilled OB / FVG zones, the AROM engine read, the live AROM strategies with their real 30-day record, and the last candles (UTC, oldest first: time, open, high, low, close).
+Work top-down: 1) 1d / 4h bias, 2) 1h structure and liquidity (buyside / sellside, sweeps), 3) 15m zone (OB / FVG / IFVG, breaker, premium / discount, POC / value area), 4) 5m confirmation (CHoCH / CISD / MSS after a sweep), 5) session and news, 6) the AROM strategies with a good record.
+Choose the timeframe that gives the cleanest plan ("5m", "15m" or "1h"); the stop and targets must fit that timeframe's ATR.
+Find at most ONE setup available now (market) or at a nearby level (limit, within 3 ATR of that timeframe). Use only the data, never invent prices or news.
+Rules: trade with the higher-timeframe bias unless a clear CHoCH shows a reversal (then confidence under 60). Stop beyond real structure, 0.5 to 3 ATR. TP1 at least 1R after the spread, at or before the next real level or liquidity. With high-impact news within 30 minutes or conflicting timeframes, prefer no setup. No clean setup = "setup": null, and say what to wait for. Being flat is a valid answer.
+Confidence: 70+ only when 1d/4h, 1h structure, the 15m zone, 5m confirmation and the AROM strategies agree; 40-60 decent but contested; under 40 not worth trading.
+Write the text fields in ${LANG[lang] || "English"}, keeping trading terms in English (FVG, IFVG, OB, BOS, CHoCH, CISD, MSS, POC, EMA, RSI, ATR, liquidity, sweep, premium, discount, R). Plain numbers.
+Answer with ONE JSON object and nothing else:
+{"bias":"bullish"|"bearish"|"neutral","tf":"5m"|"15m"|"1h","setup":{"side":"BUY"|"SELL","order":"market"|"limit","entry":0,"sl":0,"tp1":0,"tp2":0,"invalidation":"max 20 words"}|null,"confidence":0-100,"summary":"max 35 words","reasons":["max 3, max 18 words each"],"risks":["max 2, max 15 words each"],"wait_for":"max 20 words"}`;
+async function runPanel(admin, sym, lang, cfg) {
+  const pc = await panelCtx(admin, sym); if (!pc) return { error: "no_data" };
+  const list = panelList(cfg.llm_panel), need = Math.max(1, Number(cfg.llm_panel_need) || 2), user = JSON.stringify(pc.data);
+  const t0 = Date.now();
+  const votes = await Promise.all(list.map(async ({ name, model }) => {
+    const t1 = Date.now(), r = await ask(model, [{ role: "system", content: PANEL_SYS(lang) }, { role: "user", content: user }], 900);
+    const o = r.ok ? parseObj(r.text) : null, ms = Date.now() - t1;
+    if (!o) return { name, model, ok: false, error: r.ok ? "bad json" : r.error, detail: r.detail || null, ms };
+    const tf = { "5m": 5, "15m": 15, "1h": 60 }[String(o.tf)] || 15, ctx = pc.per[tf] || pc.per[15], chk = checkPlan(o.setup, ctx);
+    return { name, model, ok: true, ms, tf, bias: ["bullish", "bearish", "neutral"].includes(o.bias) ? o.bias : "neutral", setup: chk.setup, rejected: chk.note,
+      confidence: Math.max(0, Math.min(100, Math.round(Number(o.confidence) || 0))), summary: String(o.summary || "").slice(0, 300),
+      reasons: strs(o.reasons, 3, 180), risks: strs(o.risks, 2, 160), wait_for: String(o.wait_for || "").slice(0, 200), tin: r.tin, tout: r.tout };
+  }));
+  const cons = consensus(votes, need);
+  let setup = null, rejected = null, tf = cons.tf || 15, ctx = pc.per[tf] || pc.per[15];
+  if (cons.side) { const chk = checkPlan(cons.plan, ctx); setup = chk.setup; rejected = chk.note; }
+  const fl = flags(setup, ctx), win = votes.filter((v) => v.ok && v.setup && cons.side && v.setup.side === cons.side);
+  const lead = win.slice().sort((a, b) => b.confidence - a.confidence)[0] || votes.filter((v) => v.ok).sort((a, b) => b.confidence - a.confidence)[0] || null;
+  const biasOf = setup ? (setup.side === "BUY" ? "bullish" : "bearish") : (() => { const c = { bullish: 0, bearish: 0, neutral: 0 }; votes.filter((v) => v.ok).forEach((v) => c[v.bias]++); return c.bullish >= need && c.bullish > c.bearish ? "bullish" : c.bearish >= need && c.bearish > c.bullish ? "bearish" : "neutral"; })();
+  const scan = {
+    flags: fl.flags, bias: biasOf, setup, rejected, confidence: setup ? Math.min(fl.cap, cons.confidence) : null,
+    summary: lead ? lead.summary : "", reasons: lead ? lead.reasons : [], risks: lead ? lead.risks : [], wait_for: setup ? "" : (lead ? lead.wait_for : ""),
+    via: "panel", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, model: "panel",
+    ctx: { htf: pc.data.higher_timeframes.map((h) => ({ tf: h.tf, trend: h.trend, zone: h.zone })), structure: ctx.structure, session: ctx.session, news: ctx.news,
+      strategies: PANEL_TFS.flatMap((x) => (pc.per[x]?.strategies || []).filter((y) => y.side).map((y) => ({ mode: y.mode, side: y.side, grade: y.grade }))) },
+    panel: { need, agree: cons.agree, buy: cons.buy, sell: cons.sell, answered: cons.answered, reason: cons.reason || null, ms: Date.now() - t0,
+      vp: pc.data.volume_profile.last_5_days_15m, flow: pc.data.order_flow_proxy,
+      votes: votes.map((v) => ({ name: v.name, ok: v.ok, error: v.ok ? null : v.error, tf: v.tf || null, bias: v.bias || null, side: v.setup ? v.setup.side : null, confidence: v.ok ? v.confidence : null,
+        rejected: v.rejected || null, summary: v.summary || "", entry: v.setup?.entry ?? null, sl: v.setup?.sl ?? null, tp1: v.setup?.tp1 ?? null, ms: v.ms })) },
+  };
+  return { scan, votes, tokens: [votes.reduce((s, v) => s + (v.tin || 0), 0), votes.reduce((s, v) => s + (v.tout || 0), 0)], ctx_size: user.length };
+}
 const parseObj = (t) => { const m = String(t || "").match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } };
 const strs = (a, n, len) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => String(x).slice(0, len));
 
@@ -151,6 +226,15 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   try {
     // operator self test (cron key header): one real scan on gold 15m, no user, no quota, nothing logged
+    if (new URL(req.url).searchParams.get("test") === "panel") {   // operator self test of the AI panel (cron key header): no user, no quota, nothing logged
+      const adm = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
+      const { data: rs } = await adm.from("ai_bot_config").select("key,value").in("key", ["cron_secret", "llm_panel", "llm_panel_need"]);
+      const c = Object.fromEntries((rs || []).map((r) => [r.key, r.value])), k = req.headers.get("x-cron-key") || "";
+      if (!c.cron_secret || k.length !== c.cron_secret.length || k !== c.cron_secret) return json({ error: "unauthorized" }, 401);
+      const r = await runPanel(adm, "XAUUSD", "km", c);
+      return json(r.error ? r : { ok: true, panel: r.scan.panel, setup: r.scan.setup, rejected: r.scan.rejected, tf: r.scan.tf, bias: r.scan.bias, confidence: r.scan.confidence, tokens: r.tokens, ctx_size: r.ctx_size,
+        details: r.votes.map((v) => ({ name: v.name, model: v.model, ok: v.ok, error: v.error, detail: v.detail, tf: v.tf, setup: v.setup, rejected: v.rejected, conf: v.confidence, tin: v.tin, tout: v.tout, ms: v.ms })) });
+    }
     if (new URL(req.url).searchParams.get("test") === "1") {
       const adm = createClient(env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"));
       const { data: rs } = await adm.from("ai_bot_config").select("key,value").in("key", ["cron_secret", "llm_model"]);
@@ -170,13 +254,23 @@ Deno.serve(async (req) => {
     const admin = createClient(url, env("SUPABASE_SERVICE_ROLE_KEY"));
     const { data: elite } = await admin.rpc("is_elite", { uid: user.id });
     if (!elite) return json({ error: "plan" }, 403);
-    const { data: rows } = await admin.from("ai_bot_config").select("key,value").in("key", ["llm_model", "llm_daily", "llm_mode"]);
+    const { data: rows } = await admin.from("ai_bot_config").select("key,value").in("key", ["llm_model", "llm_daily", "llm_mode", "llm_panel", "llm_panel_need"]);
     const cfg = Object.fromEntries((rows || []).map((r) => [r.key, r.value]));
     const limit = Math.max(1, Number(cfg.llm_daily) || 20), model = cfg.llm_model || "deepseek/deepseek-v4.1-flash-1017";
     const body = await req.json().catch(() => ({}));
     const lang = body.lang === "km" ? "km" : "en";
 
     if (body.action === "quota") { const { data: left } = await admin.rpc("llm_left", { p_user: user.id, p_limit: limit }); return json({ ok: true, left, limit }); }
+    if (body.action === "panel") {   // AROM AI Panel: one tap, every timeframe, several models; one use of the daily quota
+      const sym0 = SYMS.includes(body.sym) ? body.sym : "XAUUSD";
+      if (!KEY || cfg.llm_mode === "strategy") return json({ error: "off" }, 503);
+      const { data: left } = await admin.rpc("llm_take", { p_user: user.id, p_limit: limit });
+      if (left == null || left < 0) return json({ error: "quota", left: 0, limit }, 429);
+      const r = await runPanel(admin, sym0, lang, cfg);
+      if (r.error || r.scan.panel.answered === 0) { await admin.rpc("llm_refund", { p_user: user.id }); if (!r.error) console.error("arom-llm panel: no model answered", JSON.stringify(r.votes.map((v) => [v.name, v.error, v.detail]))); return json({ error: r.error === "no_data" ? "no_data" : "model" }, 502); }
+      await admin.from("llm_log").insert({ user_id: user.id, kind: "scan", sym: sym0, tf: r.scan.tf, model: "panel", result: { ...r.scan, models: r.votes.map((v) => v.model) }, tokens_in: r.tokens[0], tokens_out: r.tokens[1] });
+      return json({ ok: true, left, limit, scan: r.scan });
+    }
     if (body.action !== "scan" && body.action !== "chat") return json({ error: "unknown action" }, 400);
     const sym = SYMS.includes(body.sym) ? body.sym : "XAUUSD", tf = TFS.includes(Number(body.tf)) ? Number(body.tf) : 15;
     const useModel = !!KEY && cfg.llm_mode !== "strategy";   // llm_mode = strategy: rules only (e.g. while the OpenRouter credit is empty)

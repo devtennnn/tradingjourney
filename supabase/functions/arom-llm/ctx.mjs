@@ -128,3 +128,52 @@ export function flags(setup, ctx) {
   const cap = f.some((x) => x.key === "news") ? 40 : f.some((x) => x.key === "counter_htf") ? 55 : 100;
   return { flags: f, cap };
 }
+
+/* ---------- AROM AI Panel (several models vote; a signal needs `need` of them on the same side) ---------- */
+
+/** volume profile of the candles: POC and the 70 % value area. Spot gold has no exchange volume, so the candle's tick volume is used
+    (or one count per candle when the feed has no volume at all: a time-at-price profile). Each candle's volume is spread evenly over its range. */
+export function volumeProfile(m, bin, dp = 2) {
+  if (!m || m.length < 20 || !(bin > 0)) return null;
+  const useV = m.some((b) => b.v > 0), lo = Math.min(...m.map((b) => b.l)), hi = Math.max(...m.map((b) => b.h)), n = Math.max(1, Math.ceil((hi - lo) / bin));
+  const h = new Array(n).fill(0);
+  for (const b of m) {
+    const w = useV ? (b.v || 0) : 1, a = Math.min(n - 1, Math.floor((b.l - lo) / bin)), z = Math.min(n - 1, Math.floor((b.h - lo) / bin));
+    for (let k = a; k <= z; k++) h[k] += w / (z - a + 1);
+  }
+  const tot = h.reduce((x, y) => x + y, 0); if (!(tot > 0)) return null;
+  let poc = 0; h.forEach((v, k) => { if (v > h[poc]) poc = k; });
+  let L = poc, R = poc, acc = h[poc];
+  while (acc < 0.7 * tot && (L > 0 || R < n - 1)) { const up = R < n - 1 ? h[R + 1] : -1, dn = L > 0 ? h[L - 1] : -1; if (up >= dn) acc += h[++R]; else acc += h[--L]; }
+  const px = (k) => +(lo + (k + 0.5) * bin).toFixed(dp);
+  return { basis: useV ? "tick volume" : "time at price", poc: px(poc), vah: +(lo + (R + 1) * bin).toFixed(dp), val: +(lo + L * bin).toFixed(dp), candles: m.length };
+}
+
+/** order-flow PROXY from candles: estimated delta per candle = volume x (close location in the range, -1..+1). No real bid / ask data. */
+export function flowProxy(m, look = 24) {
+  if (!m || m.length < look + 20 || !m.some((b) => b.v > 0)) return null;
+  const d = (b) => (b.h > b.l ? (b.v || 0) * (((b.c - b.l) - (b.h - b.c)) / (b.h - b.l)) : 0), r = m.slice(-look);
+  const cum = r.reduce((s, b) => s + d(b), 0), half = r.slice(-Math.floor(look / 2)).reduce((s, b) => s + d(b), 0), vol = r.reduce((s, b) => s + (b.v || 0), 0);
+  const avg = m.slice(-look - 20, -look).reduce((s, b) => s + (b.v || 0), 0) / 20, last = m[m.length - 1];
+  const move = r[r.length - 1].c - r[0].o, bias = cum / (vol || 1);
+  return { note: "estimated from tick volume and candle shape, not real bid/ask", candles: look, delta_bias: +bias.toFixed(2), recent_half_bias: +(half / (vol / 2 || 1)).toFixed(2),
+    divergence: (move > 0 && bias < -0.1) ? "price up, delta down" : (move < 0 && bias > 0.1) ? "price down, delta up" : null,
+    last_volume_vs_avg: avg > 0 ? +((last.v || 0) / avg).toFixed(2) : null };
+}
+
+const median = (a) => { const s = a.slice().sort((x, y) => x - y), k = s.length >> 1; return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2; };
+/** consensus of the panel. votes: [{name, ok, tf, setup (already checked) | null, confidence}]. Returns the side with at least `need` votes and
+    strictly more than the other side, and a merged plan (median levels, re-checked by the caller), or no signal. */
+export function consensus(votes, need = 2) {
+  const valid = votes.filter((v) => v.ok && v.setup), buy = valid.filter((v) => v.setup.side === "BUY"), sell = valid.filter((v) => v.setup.side === "SELL");
+  const answered = votes.filter((v) => v.ok).length;
+  const win = buy.length >= need && buy.length > sell.length ? buy : sell.length >= need && sell.length > buy.length ? sell : null;
+  if (!win) return { side: null, agree: Math.max(buy.length, sell.length), buy: buy.length, sell: sell.length, answered, need, reason: buy.length && sell.length && buy.length === sell.length ? "split" : "not_enough" };
+  const tfs = {}; win.forEach((v) => { tfs[v.tf] = (tfs[v.tf] || 0) + 1; });
+  const tf = Object.entries(tfs).sort((a, b) => b[1] - a[1] || Number(a[0]) - Number(b[0]))[0][0];
+  const t2 = win.map((v) => v.setup.tp2).filter((x) => x != null);
+  return { side: win[0].setup.side, agree: win.length, buy: buy.length, sell: sell.length, answered, need, tf: Number(tf),
+    plan: { side: win[0].setup.side, entry: median(win.map((v) => v.setup.entry)), sl: median(win.map((v) => v.setup.sl)), tp1: median(win.map((v) => v.setup.tp1)),
+      tp2: t2.length ? median(t2) : null, invalidation: win[0].setup.invalidation || "" },
+    confidence: Math.round(win.reduce((s, v) => s + (Number(v.confidence) || 0), 0) / win.length), voters: win.map((v) => v.name) };
+}
