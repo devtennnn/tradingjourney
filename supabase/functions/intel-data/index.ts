@@ -8,6 +8,8 @@
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { snapshot, aggregate, checkTick, TF } from "../_shared/intel/data.mjs";
 import { topDown } from "../_shared/intel/structure.mjs";
+import { smcRead } from "../_shared/intel/smc.mjs";
+import { crt } from "../_shared/intel/crt.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
 const SITE = env("SITE_URL", "https://aromx.trade").replace(/\/$/, "");
@@ -49,6 +51,14 @@ async function collect() {
       snap.structure = { macro_h4: td.macro_h4, bias_h1: td.bias_h1, structure_m15: td.structure_m15, entry_m5: td.entry_m5, alignment: td.alignment, levels: td.levels,
         timeframes: Object.fromEntries(Object.entries(td.timeframes).map(([k, v]) => [k, slim(v)])) };
     } catch (e) { snap.structure = null; await maybeEvent("error", "STRUCTURE_FAILED", String(e?.message || e).slice(0, 200), null); }
+    // Layer C: ICT / SMC zones, liquidity and setup candidates (M15, H1) + CRT (H1 range → M5 entry, H4 range → M15 entry)
+    try {
+      const h1 = feed.H1.candles.slice(-1000), h4 = aggregate(feed.H1.candles, TF.H1, TF.H4), m15 = feed.M15.candles.slice(-1000), m5 = feed.M5.candles.slice(-1000);
+      const pd = (k) => snap.structure?.timeframes?.[k]?.dealing_range?.zone;
+      const live = (a) => a.filter((x) => !["INVALIDATED", "FAILED"].includes(x.stage));
+      snap.smc = { M15: smcRead(m15, { pdZone: pd("M15") }), H1: smcRead(h1, { pdZone: pd("H1") }) };
+      snap.crt = { H1_M5: live(crt(h1, m5, { lookback: 6 })), H4_M15: live(crt(h4, m15, { lookback: 4 })) };
+    } catch (e) { snap.smc = null; snap.crt = null; await maybeEvent("error", "SMC_FAILED", String(e?.message || e).slice(0, 200), null); }
   }
 
   // store closed candles (the last 120 of each timeframe; older ones were stored by earlier runs) and H4 built from H1
@@ -84,7 +94,9 @@ async function collect() {
 
   const { timeframes, ...head } = snap;
   await db.from("market_sessions").insert({ symbol: SYMBOL, status: snap.status, session: snap.session, price: snap.price, bid: snap.bid, ask: snap.ask, spread: snap.spread, price_source: snap.price_source, snapshot: snap });
-  return { ok: true, ...head, structure: snap.structure ? { macro_h4: snap.structure.macro_h4, bias_h1: snap.structure.bias_h1, structure_m15: snap.structure.structure_m15, entry_m5: snap.structure.entry_m5, alignment: snap.structure.alignment } : null, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
+  return { ok: true, ...head, structure: snap.structure ? { macro_h4: snap.structure.macro_h4, bias_h1: snap.structure.bias_h1, structure_m15: snap.structure.structure_m15, entry_m5: snap.structure.entry_m5, alignment: snap.structure.alignment } : null,
+    smc: snap.smc ? Object.fromEntries(Object.entries(snap.smc).map(([k, v]) => [k, v.ok ? { zones: v.zones.length, sweeps: v.liquidity.recent_sweeps.length, setups: v.setups.map((x) => x.kind + ":" + x.side) } : v])) : null,
+    crt: snap.crt ? Object.fromEntries(Object.entries(snap.crt).map(([k, v]) => [k, v.map((x) => x.side + ":" + x.stage)])) : null, timeframes: Object.fromEntries(Object.entries(timeframes).map(([k, v]) => [k, { source: v.source, count: v.count, last_t: v.last_t, fresh: v.fresh, ok: v.ok, recent_issues: v.recent_issues }])), stored_candles: rows.length };
 }
 // the same problem is logged at most once every 15 minutes
 async function maybeEvent(level, code, message, detail) {
