@@ -83,11 +83,15 @@ async function store(a, snap, review, reviewRuns, t0) {
   }).select("id").single();
   if (error) throw new Error("analysis insert: " + error.message);
   const runs = [
-    ...a.runs.map((u) => ({ analysis_id: an.id, agent: u.agent, kind: "deterministic", status: u.status, ms: u.ms, error: u.error || null, output: u.output })),
+    // every row lists every column: a bulk insert fills missing keys with null (not the column default)
+    ...a.runs.map((u) => ({ analysis_id: an.id, agent: u.agent, kind: "deterministic", model: null, status: u.status, started_at: new Date(t0).toISOString(), ms: u.ms, tokens_in: null, tokens_out: null, cost_usd: null, error: u.error || null, output: u.output })),
     ...reviewRuns.map((u) => ({ analysis_id: an.id, agent: "reviewer", kind: "llm", model: u.model, status: u.status, started_at: u.started, ms: u.ms, tokens_in: u.tin, tokens_out: u.tout, cost_usd: Number.isFinite(u.cost) ? u.cost : null, error: u.error, output: u.output })),
   ];
   const { data: ins, error: re } = await db.from("agent_runs").insert(runs).select("id,agent,kind");
-  if (re) throw new Error("runs insert: " + re.message);
+  if (re) {   // keep the session honest: it exists, but its runs could not be stored
+    await db.from("market_analyses").update({ status: "SYSTEM_ERROR", review: { ...(review || {}), error: "runs insert failed: " + re.message.slice(0, 160) } }).eq("id", an.id);
+    throw new Error("runs insert: " + re.message);
+  }
   const idOf = Object.fromEntries((ins || []).filter((x) => x.kind === "deterministic").map((x) => [x.agent, x.id]));
   const findings = a.runs.filter((u) => u.output).flatMap((u) => u.output.findings.slice(0, 20).map((f) => ({
     analysis_id: an.id, run_id: idOf[u.agent] || null, agent: u.agent, kind: String(f.kind).slice(0, 40), side: f.side, tf: f.tf, level: f.level,
