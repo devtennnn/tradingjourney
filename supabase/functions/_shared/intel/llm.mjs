@@ -13,7 +13,9 @@ export async function chat({ base, key, model, messages, max = 600, timeoutMs = 
     const j = await r.json().catch(() => null), ms = Date.now() - t0;
     if (!r.ok) return { ok: false, status: "ERROR", error: `http ${r.status}: ${String(j?.error?.message || "").slice(0, 160)}`, ms };
     const u = j?.usage || {}, c = [u.cost, u.total_cost, j?.providerMetadata?.gateway?.cost, j?.cost].map(Number).find((x) => Number.isFinite(x));
-    const text = j?.choices?.[0]?.message?.content;
+    const text = j?.choices?.[0]?.message?.content, finish = j?.choices?.[0]?.finish_reason || null;
+    // an answer cut at the token limit is reported as such (never parsed as if it were complete)
+    if (finish === "length") return { ok: false, status: "ERROR", error: `answer cut off at max_tokens (${max})`, ms, tin: u.prompt_tokens ?? null, tout: u.completion_tokens ?? null, cost: c ?? null, text: String(text || "").slice(0, 600) };
     if (!text || !String(text).trim()) return { ok: false, status: "ERROR", error: "empty answer", ms, tin: u.prompt_tokens ?? null, tout: u.completion_tokens ?? null };
     return { ok: true, status: "OK", text: String(text), ms, tin: u.prompt_tokens ?? null, tout: u.completion_tokens ?? null, cost: c ?? null, usage_keys: Object.keys(u) };
   } catch (e) {
