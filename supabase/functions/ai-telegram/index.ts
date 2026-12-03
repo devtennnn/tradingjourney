@@ -91,7 +91,7 @@ async function newsFn() {
 }
 // Entry Timer checklist lines (same rules as Trade Finder → Time the trade on the website)
 const MLABEL = { scalp: "SCALPING", intraday: "INTRADAY", swing: "SWING", sweep: "SWEEP (experimental)", btcx: "BTC SCALPING · BETA",
-  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", intraday_lbo: "INTRADAY LONDON BREAKOUT", swing_pdb: "SWING PREV-DAY BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
+  intraday_brt: "INTRADAY BREAKOUT RETEST", intraday_lsr: "INTRADAY SWEEP", intraday_srb: "INTRADAY SESSION BREAKOUT", intraday_lbo: "INTRADAY LONDON BREAKOUT", intraday_ictc: "INTRADAY SNR + ICT COMBO", swing_pdb: "SWING PREV-DAY BREAKOUT", swing_brt: "SWING BREAKOUT RETEST · BETA", swing_lsr: "SWING SWEEP",
   intraday_msnr: "INTRADAY MSNR", intraday_qm: "INTRADAY QM", swing_msnr: "SWING MSNR", swing_qm: "SWING QM",
   intraday_pat: "INTRADAY CHART PATTERN", swing_pat: "SWING CHART PATTERN", intraday_smc: "INTRADAY SMC", swing_smc: "SWING SMC",
   intraday_v2: "INTRADAY V2 · BETA", swing_v2: "SWING V2 · BETA", swing_v2h: "SWING V2 · H4 SMC" };

@@ -9043,6 +9043,8 @@ const AiEng = (() => {
     // Backtest (after spread): all patterns together about break-even (M15 retest +0.13R n=30 gold / +0.07R n=37 BTC; H1 break −0.08R n=274 gold / −0.07R n=356 BTC).
     // Only candidate: BTC H1 symmetrical triangle breakout +0.39R n=82 (95% 0.03–0.77), but gold lost on the same pattern, so it must prove itself here first.
     intraday_pat:  {key:'intraday_pat',  base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'pat', entry:'retest', patWin:160, patAge:24, shadow:true, pub:true, one:true},
+    // SNR + ICT combo (user model), SHADOW: H1 liquidity sweep + MSS sets the side; M15 entry on the return into an FVG / IFVG of that side. 2R.
+    intraday_ictc: {key:'intraday_ictc', base:900,  htf:3600,  valid:3600,  rr:[2, 2, 2],     session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'ictc', shadow:true, pub:true, one:true},
     // SMC (Smart Money Concepts), SHADOW research: in the HTF trend direction, the first return into a fresh zone of that side
     // (bullish order block, bullish FVG, or a bearish FVG that price closed through = bullish IFVG; mirror for sells) and a close back out of it.
     intraday_smc:  {key:'intraday_smc',  base:900,  htf:3600,  valid:3600,  rr:[1.5, 3, 4.5], session:true,  maxBars:32,  eName:'M15', hName:'H1', setup:'smc', zAge:96, shadow:true, pub:true, one:true},
@@ -9110,7 +9112,30 @@ const AiEng = (() => {
       for(let k = 0; k < n; k++){ let lo = Infinity, hi = -Infinity; for(let r = Math.max(0, k - LB); r < k; r++){ if(bars[r].l < lo) lo = bars[r].l; if(bars[r].h > hi) hi = bars[r].h; } P.minB[k] = lo; P.maxB[k] = hi; } }
     if(M.setup === 'sb'){ P.sbF = smcZones(bars, P.atr, {life:72, minGap:M.fvgMin == null ? .15 : M.fvgMin}).filter(z => z.kind === 'fvg'); P.ny = bars.map(b => nyMin(b.t)); }
     if(M.setup === 'smc') P.smc = smcZones(bars, P.atr, {life:M.zAge * 3});
+    if(M.setup === 'ictc') prepIctc(P);
     return P; }
+  /* ictc (SNR combo with ICT, user model). HTF (H1) direction: candle s takes the high (sells) / low (buys) of the 24 H1 candles before it
+     (buyside / sellside liquidity); within 6 H1 candles a candle j closes through the last H1 swing low (sells) / high (buys) known before it
+     (MSS / shift). The direction lives for 24 H1 candles after j, or until price trades beyond the sweep extreme. */
+  function prepIctc(P){
+    const H = P.htf, st = P.M.htf, n = H.length, pv = [], ev = [];
+    for(let j = 3; j < n - 3; j++){ let hi = true, lo = true;
+      for(let d = 1; d <= 3; d++){ if(!(H[j].h > H[j - d].h && H[j].h >= H[j + d].h)) hi = false; if(!(H[j].l < H[j - d].l && H[j].l <= H[j + d].l)) lo = false; }
+      if(hi) pv.push({i:j, p:H[j].h, side:'H', known:j + 3}); if(lo) pv.push({i:j, p:H[j].l, side:'L', known:j + 3}); }
+    for(let j = 26; j < n; j++){
+      for(const L of [true, false]){
+        let lv = null; for(let q = pv.length - 1; q >= 0; q--){ const x = pv[q]; if(x.known <= j - 1 && x.side === (L ? 'H' : 'L')){ lv = x; break; } }
+        if(!lv || (L ? !(H[j].c > lv.p && H[j - 1].c <= lv.p) : !(H[j].c < lv.p && H[j - 1].c >= lv.p))) continue;
+        let s = -1;
+        for(let q = j; q >= j - 6 && q >= 24; q--){ let ex = L ? Infinity : -Infinity; for(let r = q - 24; r < q; r++) ex = L ? Math.min(ex, H[r].l) : Math.max(ex, H[r].h);
+          if(L ? H[q].l < ex : H[q].h > ex){ s = q; break; } }
+        if(s < 0 || lv.i < s - 24) continue;
+        let ext = L ? Infinity : -Infinity; for(let q = s; q <= j; q++) ext = L ? Math.min(ext, H[q].l) : Math.max(ext, H[q].h);
+        ev.push({side:L ? 'BUY' : 'SELL', ext, sweepT:H[s].t, from:H[j].t + st, until:H[j].t + st + 24 * st});
+      }
+    }
+    P.ictEv = ev; P.ictZ = smcZones(P.m, P.atr, {life:96}).filter(z => z.kind !== 'ob');
+  }
   /* ---------- Classic chart patterns (entry timeframe) ----------
      Pivots: a high (low) above (below) the 3 candles on each side; known once the 3 right-hand candles have closed. Consecutive pivots on the same side
      keep the extreme, so the sequence alternates high / low. A pattern is read from the last 3–5 alternating pivots and must still be young (patAge candles). */
@@ -9514,6 +9539,23 @@ const AiEng = (() => {
         if(L ? b.c > mid && b.c > b.o && b.c > m[i - 1].c : b.c < mid && b.c < b.o && b.c < m[i - 1].c){
           let ext = L ? z.bot : z.top; for(let k = z.touch; k <= i; k++) ext = L ? Math.min(ext, m[k].l) : Math.max(ext, m[k].h);
           side = bias; stopBase = ext; feat.zone = z.kind; feat.zoneA = +((z.top - z.bot) / A).toFixed(2); feat.zAge = i - z.known; break;
+        }
+      }
+    }
+    /* ictc LTF (M15): inside a live HTF direction, an FVG or IFVG of that side formed after the sweep (the displacement / CISD); this candle is within
+       2 candles of the first return into it and closes back past the zone middle, in the trade direction. Stop beyond the pullback extreme. */
+    if(M.setup === 'ictc' && P.ictEv){
+      let ev = null; for(let q = P.ictEv.length - 1; q >= 0; q--){ const e = P.ictEv[q]; if(e.from <= closeT - M.base && closeT <= e.until){ ev = e; break; } }
+      if(ev){
+        const L = ev.side === 'BUY', want = L ? 'bull' : 'bear'; let alive = true;
+        for(let k = i; k >= 0 && m[k].t >= ev.from; k--) if(L ? m[k].l < ev.ext : m[k].h > ev.ext){ alive = false; break; }
+        for(const z of alive ? P.ictZ : []){
+          if(z.dir !== want || m[z.i].t < ev.sweepT || z.known > i - 1 || (z.brk >= 0 && z.brk <= i) || z.touch < 0 || z.touch > i || z.touch < i - 2) continue;
+          const mid = (z.top + z.bot) / 2;
+          if(L ? b.c > mid && b.c > b.o && b.c > m[i - 1].c : b.c < mid && b.c < b.o && b.c < m[i - 1].c){
+            let ext = L ? z.bot : z.top; for(let k = z.touch; k <= i; k++) ext = L ? Math.min(ext, m[k].l) : Math.max(ext, m[k].h);
+            side = ev.side; stopBase = ext; maxRisk = 4; feat.zone = z.kind; feat.htfSweepH = +((closeT - ev.sweepT) / 3600).toFixed(1); feat.withBias = bias === side; break;
+          }
         }
       }
     }
@@ -12619,7 +12661,7 @@ $('aqSym').addEventListener('change', () => { Aq.sym = $('aqSym').value; admLoad
 /* ---- Backtest any strategy (public or shadow) on the candles the site already serves (/api/candles), with the real engine (AiEng) ----
    R per trade = the bot's own accounting (half off at TP1, stop to entry; SL -1, TP1 rr1/2, TP2+ (rr1+rr2)/2, expired 0) minus spread / risk. */
 const AQ_MODE = {scalp:'Scalping', intraday:'Intraday', swing:'Swing', btcx:'BTC shadow (scalp)', intraday_brt:'Intraday · breakout retest', intraday_lsr:'Intraday · liquidity sweep',
-  intraday_srb:'Intraday · session breakout', intraday_lbo:'Intraday · London breakout', swing_pdb:'Swing · previous-day breakout', swing_brt:'Swing · breakout retest (beta on gold)', swing_lsr:'Swing · liquidity sweep', intraday_msnr:'Intraday · MSNR', intraday_qm:'Intraday · QM',
+  intraday_srb:'Intraday · session breakout', intraday_lbo:'Intraday · London breakout', intraday_ictc:'Intraday · SNR + ICT combo', swing_pdb:'Swing · previous-day breakout', swing_brt:'Swing · breakout retest (beta on gold)', swing_lsr:'Swing · liquidity sweep', intraday_msnr:'Intraday · MSNR', intraday_qm:'Intraday · QM',
   swing_msnr:'Swing · MSNR', swing_qm:'Swing · QM', intraday_pat:'Intraday · chart patterns', swing_pat:'Swing · chart patterns',
   intraday_v2:'Intraday v2 (3 of 4 extras)', swing_v2:'Swing v2 (3 of 4 extras, no pin bar)'};
 const BT_SPREAD = {XAUUSD:0.4, BTCUSD:15, NQ:1, EURUSD:0.00012, GBPUSD:0.00015, USDJPY:0.015, XAGUSD:0.03, OIL:0.04};
