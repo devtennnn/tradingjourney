@@ -222,7 +222,7 @@ async function runPanel(admin, sym, lang, cfg) {
       votes: votes.map((v, i) => ({ name: `AROM ${i + 1}`, ok: v.ok, error: v.ok ? null : "no answer", tf: v.tf || null, bias: v.bias || null, side: v.setup ? v.setup.side : null, confidence: v.ok ? v.confidence : null,
         rejected: v.rejected || null, summary: v.summary || "", entry: v.setup?.entry ?? null, sl: v.setup?.sl ?? null, tp1: v.setup?.tp1 ?? null, ms: v.ms })) },
   };
-  return { scan, votes, tokens: [votes.reduce((s, v) => s + (v.tin || 0), 0), votes.reduce((s, v) => s + (v.tout || 0), 0)], ctx_size: user.length };
+  return { scan, votes, tokens: [votes.reduce((s, v) => s + (v.tin || 0), 0), votes.reduce((s, v) => s + (v.tout || 0), 0)], ctx_size: user.length, price_note: pc.data.price_note, last_close: pc.data.timeframes?.["15m"]?.last_close ?? null };
 }
 const parseObj = (t) => { const m = String(t || "").match(/\{[\s\S]*\}/); if (!m) return null; try { return JSON.parse(m[0]); } catch (_) { return null; } };
 const strs = (a, n, len) => (Array.isArray(a) ? a : []).slice(0, n).map((x) => String(x).slice(0, len));
@@ -237,7 +237,7 @@ Deno.serve(async (req) => {
       const c = Object.fromEntries((rs || []).map((r) => [r.key, r.value])), k = req.headers.get("x-cron-key") || "";
       if (!c.cron_secret || k.length !== c.cron_secret.length || k !== c.cron_secret) return json({ error: "unauthorized" }, 401);
       const r = await runPanel(adm, "XAUUSD", "km", c);
-      return json(r.error ? r : { ok: true, panel: r.scan.panel, setup: r.scan.setup, rejected: r.scan.rejected, tf: r.scan.tf, bias: r.scan.bias, confidence: r.scan.confidence, tokens: r.tokens, ctx_size: r.ctx_size,
+      return json(r.error ? r : { ok: true, panel: r.scan.panel, setup: r.scan.setup, rejected: r.scan.rejected, tf: r.scan.tf, bias: r.scan.bias, confidence: r.scan.confidence, tokens: r.tokens, ctx_size: r.ctx_size, price: r.scan.price, price_note: r.price_note, last_close: r.last_close,
         details: r.votes.map((v) => ({ name: v.name, model: v.model, ok: v.ok, error: v.error, detail: v.detail, tf: v.tf, setup: v.setup, rejected: v.rejected, conf: v.confidence, tin: v.tin, tout: v.tout, ms: v.ms })) });
     }
     if (new URL(req.url).searchParams.get("test") === "1") {
