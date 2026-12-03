@@ -70,6 +70,10 @@ test('snapshot status: OK, DEGRADED without quote, DATA_UNAVAILABLE when stale, 
   assert.equal(stale.status, 'DATA_UNAVAILABLE'); assert.equal(stale.executable, false);
   const far = D.snapshot({ now, quote: { ...quote, bid: px * 1.01, ask: px * 1.01 + 0.3 }, feed });
   assert.ok(far.issues.some((x) => x.code === 'SOURCE_MISMATCH')); assert.equal(far.status, 'DEGRADED');
+  const m1lag = D.snapshot({ now, quote, feed: { ...feed, M1: { source: 'x', candles: series(60, 300, WED - 120) } } });   // 1 bar late (CDN cache)
+  assert.notEqual(m1lag.status, 'DATA_UNAVAILABLE');
+  const m1old = D.snapshot({ now, quote, feed: { ...feed, M1: { source: 'x', candles: series(60, 300, WED - 240) } } });   // 3 bars late
+  assert.equal(m1old.status, 'DATA_UNAVAILABLE');
   const sat = Date.UTC(2026, 11, 5, 12, 0) / 1000;
   assert.equal(D.snapshot({ now: sat, quote, feed }).status, 'MARKET_CLOSED');
 });
