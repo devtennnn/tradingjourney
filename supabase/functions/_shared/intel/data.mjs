@@ -139,7 +139,8 @@ export function crossCheck(a, b, maxPct = 0.3) {
 export function snapshot({ symbol = "XAUUSD", now, quote, feed, opt = {} }) {
   const tfs = {}, issues = [];
   for (const name of ["M1", "M5", "M15", "H1"]) {
-    const f = feed?.[name], v = validateCandles(f?.candles || [], TF[name], now, opt);
+    // M1 may be up to 2 bars behind: /api/candles sits behind a CDN cache (s-maxage 30 s + stale-while-revalidate 60 s)
+    const f = feed?.[name], v = validateCandles(f?.candles || [], TF[name], now, { ...opt, staleBars: opt.staleBarsByTf?.[name] ?? (name === "M1" ? 2 : 1) });
     // older problems stay in the report; only the last `recentBars` bars can downgrade the status
     const since = now - (opt.recentBars ?? 100) * TF[name], recent = v.issues.filter((x) => x.t == null || x.t >= since);
     tfs[name] = { source: f?.source ?? null, count: v.count, last_t: v.lastT, fresh: v.fresh, ok: v.ok, stats: v.stats, issues: v.issues.slice(-10), recent_issues: recent.length };
