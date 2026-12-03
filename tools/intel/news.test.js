@@ -98,3 +98,10 @@ test('headlines: keyword flags only, recent only, source and link kept', () => {
 test('ICT display time is UTC+7', () => {
   assert.equal(N.ict(T), '2026-12-04 20:30 ICT');
 });
+
+test('same release time: the tier-1 event is reported first', () => {
+  const now = T - 3600 * 5;
+  const evs = [ev('Average Hourly Earnings m/m'), ev('Non-Farm Employment Change'), ev('Unemployment Rate')];
+  const x = N.newsRead({ events: evs, calendarAt: now - 60, now, headlines: [] });
+  assert.equal(x.next_high.title, 'Non-Farm Employment Change');
+});

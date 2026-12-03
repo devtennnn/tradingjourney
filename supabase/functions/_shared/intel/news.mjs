@@ -159,7 +159,9 @@ export function newsRead({ events, calendarAt = null, source = null, now, m1 = n
   if (age == null || age > o.staleCalendarH * 3600) {
     return { status: "NEWS_DATA_UNAVAILABLE", state: "UNKNOWN", trade_allowed: false, reason: `economic calendar is stale (${age == null ? "age unknown" : Math.round(age / 3600) + " h old"})`, source, calendar_age_s: age, issues: [...issues, "CALENDAR_STALE"], headlines: heads || [], macro };
   }
-  const rel = events.filter((e) => e && e.relevance).sort((a, b) => a.t - b.t);
+  const IR = { high: 2, medium: 1, low: 0 };
+  // same release time: tier-1 first, then higher impact (NFP before Average Hourly Earnings)
+  const rel = events.filter((e) => e && e.relevance).sort((a, b) => a.t - b.t || (b.tier1 ? 1 : 0) - (a.tier1 ? 1 : 0) || IR[b.impact] - IR[a.impact]);
   let state = "CLEAR", active = null;
   for (const e of rel) { const s = eventState(e, now, o); if (RANK[s] > RANK[state]) { state = s; active = e; } }
   const view = (e) => {
