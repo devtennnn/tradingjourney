@@ -59,3 +59,13 @@ test('reviewer input carries only agent outputs (compact, no raw candles)', () =
   assert.equal(x.agents.length, 6); assert.ok(JSON.stringify(x).length < 8000);
   assert.ok(x.agents.every((g) => g.findings.length <= 6));
 });
+
+test('llm chat: an answer cut at max_tokens is an ERROR with its cost kept, never parsed', async () => {
+  const { chat } = await import('../../supabase/functions/_shared/intel/llm.mjs');
+  const fake = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: '{"bias":"NEU' }, finish_reason: 'length' }], usage: { prompt_tokens: 10, completion_tokens: 500, cost: 0.001 } }) });
+  const r = await chat({ base: 'https://x', key: 'k', model: 'm', messages: [], max: 500, fetchFn: fake });
+  assert.equal(r.ok, false); assert.match(r.error, /cut off/); assert.equal(r.cost, 0.001);
+  const ok = async () => ({ ok: true, json: async () => ({ choices: [{ message: { content: '{"a":1}' }, finish_reason: 'stop' }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) });
+  const g = await chat({ base: 'https://x', key: 'k', model: 'm', messages: [], fetchFn: ok });
+  assert.equal(g.ok, true); assert.equal(g.cost, null);
+});

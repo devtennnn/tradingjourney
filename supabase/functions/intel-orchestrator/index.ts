@@ -56,8 +56,8 @@ async function runReview(a, snap, agentsCfg, c) {
   const input = JSON.stringify(reviewInput(a, snap)), timeoutMs = agentsCfg.reviewer?.timeout_ms || 30000;
   const results = await Promise.all(models.map(async (model) => {
     const started = new Date().toISOString();
-    const r = await chat({ base: BASE, key: KEY, model, timeoutMs, max: 500, messages: [{ role: "system", content: REVIEW_SYS }, { role: "user", content: input }] });
-    if (!r.ok) return { agent: "reviewer", kind: "llm", model, started, status: r.status, ms: r.ms, tin: r.tin ?? null, tout: r.tout ?? null, cost: null, error: r.error, output: null };
+    const r = await chat({ base: BASE, key: KEY, model, timeoutMs, max: 1200, messages: [{ role: "system", content: REVIEW_SYS }, { role: "user", content: input }] });
+    if (!r.ok) return { agent: "reviewer", kind: "llm", model, started, status: r.status, ms: r.ms, tin: r.tin ?? null, tout: r.tout ?? null, cost: r.cost ?? null, error: r.error, output: r.text ? { cut_text: r.text } : null };
     const v = validateReview(r.text, a.levels);
     return { agent: "reviewer", kind: "llm", model, started, status: v.ok ? "OK" : "SCHEMA_REJECTED", ms: r.ms, tin: r.tin, tout: r.tout, cost: r.cost,
       error: v.ok ? null : v.errors.join("; ").slice(0, 300), output: v.ok ? v.value : { rejected_text: r.text.slice(0, 600) }, usage_keys: r.usage_keys };
