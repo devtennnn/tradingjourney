@@ -214,7 +214,8 @@ async function runPanel(admin, sym, lang, cfg) {
       strategies: PANEL_TFS.flatMap((x) => (pc.per[x]?.strategies || []).filter((y) => y.side).map((y) => ({ mode: y.mode, side: y.side, grade: y.grade }))) },
     panel: { need, agree: cons.agree, buy: cons.buy, sell: cons.sell, answered: cons.answered, reason: cons.reason || null, ms: Date.now() - t0,
       vp: pc.data.volume_profile.last_5_days_15m, flow: pc.data.order_flow_proxy,
-      votes: votes.map((v) => ({ name: v.name, ok: v.ok, error: v.ok ? null : v.error, tf: v.tf || null, bias: v.bias || null, side: v.setup ? v.setup.side : null, confidence: v.ok ? v.confidence : null,
+      // members see neutral engine labels only (AROM 1..n): which provider and model sit behind them stays on the server (logs keep them)
+      votes: votes.map((v, i) => ({ name: `AROM ${i + 1}`, ok: v.ok, error: v.ok ? null : "no answer", tf: v.tf || null, bias: v.bias || null, side: v.setup ? v.setup.side : null, confidence: v.ok ? v.confidence : null,
         rejected: v.rejected || null, summary: v.summary || "", entry: v.setup?.entry ?? null, sl: v.setup?.sl ?? null, tp1: v.setup?.tp1 ?? null, ms: v.ms })) },
   };
   return { scan, votes, tokens: [votes.reduce((s, v) => s + (v.tin || 0), 0), votes.reduce((s, v) => s + (v.tout || 0), 0)], ctx_size: user.length };
@@ -300,8 +301,8 @@ Deno.serve(async (req) => {
       const out = { flags: fl.flags, ctx: brief, bias: ["bullish", "bearish", "neutral"].includes(o.bias) ? o.bias : "neutral", setup: chk.setup, rejected: chk.note,
         confidence: Math.max(0, Math.min(fl.cap, Math.round(Number(o.confidence) || 0))), summary: String(o.summary || "").slice(0, 400),
         reasons: strs(o.reasons, 4, 180), risks: strs(o.risks, 3, 160), wait_for: String(o.wait_for || "").slice(0, 240),
-        via: "model", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, source: cj.source || null, model };
-      await admin.from("llm_log").insert({ user_id: user.id, kind: "scan", sym, tf, model, result: out, tokens_in: r.tin, tokens_out: r.tout });
+        via: "model", sym, tf, price: ctx.price, atr: ctx.atr14, at: ctx.time_utc, engine: ctx.engine, source: cj.source || null, model: null };
+      await admin.from("llm_log").insert({ user_id: user.id, kind: "scan", sym, tf, model, result: { ...out, model }, tokens_in: r.tin, tokens_out: r.tout });
       return json({ ok: true, left, limit, scan: out });
     }
 
