@@ -1,4 +1,5 @@
--- AI signal report for the Admin dashboard (Admin -> AI report). Admin only. v2 applied (migration admin_ai_report_v2, run in the dashboard). BETA rows (feat.beta) count as posted, not shadow.
+-- AI signal report for the Admin dashboard (Admin -> AI report). Admin only. v3 (migration admin_ai_report_v3). BETA rows (feat.beta) count as posted, not shadow.
+-- v3: a signal that was posted to Telegram (tg_message_id set) is never shadow, whatever its mode. Before v3 the posted M5 mode was hidden as research.
 -- Reads public.ai_signals between two instants and returns totals, by pair, by strategy, per day (ICT) and the signal list (max 500).
 -- Research (shadow) signals = shadow research modes (anything other than scalp / intraday / swing) and public modes logged in shadow for one
 -- symbol (feat.shadow = true, e.g. gold intraday while paused). They are left out unless p_research is true; each row and strategy says if it is shadow.
@@ -13,7 +14,8 @@ begin
   with s0 as (
     select a.symbol, coalesce(a.mode, 'scalp') as mode, a.side, a.t, a.entry, a.sl, a.tp1, a.tp2, a.tp3, a.status, a.result, coalesce(a.hits, 0) as hits,
            to_timestamp(a.t) as ts, a.feat,
-           (coalesce(a.mode, 'scalp') not in ('scalp', 'intraday', 'swing') or coalesce((a.feat->>'shadow')::boolean, false)) as shadow,
+           (a.tg_message_id is null and ((coalesce(a.mode, 'scalp') not in ('scalp', 'intraday', 'swing') and not coalesce((a.feat->>'beta')::boolean, false))
+                                          or coalesce((a.feat->>'shadow')::boolean, false))) as shadow,
            case when a.status = 'closed' then coalesce(a.r_result, case a.result when 'sl' then -1 when 'tp1' then 0.5 when 'tp2' then 1.5 when 'tp3' then 1.5 else 0 end) end as r
     from public.ai_signals a
     where to_timestamp(a.t) >= p_from and to_timestamp(a.t) < p_to and (p_symbol is null or p_symbol = '' or a.symbol = upper(p_symbol))
