@@ -23,7 +23,7 @@ async function aplusCron(key, since) {
 }
 
 module.exports = async (req, res) => {
-  const q = req.query || {}, key = String(q.key || '');
+  const q = req.query || {}, key = String((req.headers && req.headers['x-cron-key']) || q.key || '');   // header first: a query key ends up in request logs
   res.setHeader('Access-Control-Allow-Origin', '*');
   if (String(q.symbol || 'XAUUSD').toUpperCase() !== 'XAUUSD') return res.status(400).json({ error: 'AROM AI Signal Engine supports XAUUSD only' });
   if (key) {

@@ -91,7 +91,7 @@ Deno.serve(async (req) => {
     const url = new URL(req.url), run = url.searchParams.get("run");
     if (run) {   // cron / admin actions
       const key = await cronKey();
-      if (!key || url.searchParams.get("key") !== key) return json({ error: "unauthorized" }, 401);
+      if (!key || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== key) return json({ error: "unauthorized" }, 401);
       if (!TOKEN) return json({ error: "TELEGRAM_BOT_TOKEN missing" }, 503);
       if (run === "watch") return json({ ok: true, ...(await watch()) });
       if (run === "diag") return json({ ok: true, ...(await diag()) });

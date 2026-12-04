@@ -18,7 +18,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replac
 const TRIG = { engulf: "Engulfing", pin: "Pin bar", momentum: "Momentum close", reclaim: "Close back at the level", thrust: "Close thrust" };
 const PUSH = Deno.env.get("SUPABASE_URL") + "/functions/v1/push-send";
 const plain = (h) => String(h).replace(/<[^>]+>/g, "");
-async function push(cfg, m) { try { await fetch(`${PUSH}?key=${encodeURIComponent(cfg.cron_secret)}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(m) }); } catch (_) { /* push is best-effort */ } }
+async function push(cfg, m) { try { await fetch(PUSH, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-key": cfg.cron_secret }, body: JSON.stringify(m) }); } catch (_) { /* push is best-effort */ } }
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
 
 async function config() {
@@ -199,7 +199,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   let cfg;
   try { cfg = await config(); } catch (e) { return json({ error: String(e.message || e) }, 500); }
-  if (!cfg.cron_secret || url.searchParams.get("key") !== cfg.cron_secret) return json({ error: "unauthorized" }, 401);
+  if (!cfg.cron_secret || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== cfg.cron_secret) return json({ error: "unauthorized" }, 401);
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
   if (!token || !cfg.chat_id) return json({ error: "missing TELEGRAM_BOT_TOKEN secret or chat_id config" }, 500);
   const tg = tgSender(token, cfg.chat_id, cfg.cards !== "off");   // ai_bot_config cards = off → plain text only

@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   let c;
   try { c = await cfg(); } catch (e) { return json({ error: String(e.message || e) }, 500); }
-  if (!c.cron_secret || url.searchParams.get("key") !== c.cron_secret) return json({ error: "unauthorized" }, 401);
+  if (!c.cron_secret || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== c.cron_secret) return json({ error: "unauthorized" }, 401);
   const token = Deno.env.get("TELEGRAM_BOT_TOKEN") || "";
   if (!token || !c.chat_id) return json({ error: "missing token or chat_id" }, 500);
   const chat = c.news_chat_id || c.chat_id;

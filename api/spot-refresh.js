@@ -8,7 +8,7 @@ const rpc = (fn, body) => fetch(`${SB_URL}/rest/v1/rpc/${fn}`, {method: 'POST', 
 
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
-  const key = String((req.query && req.query.key) || '');
+  const key = String((req.headers && req.headers['x-cron-key']) || (req.query && req.query.key) || '');   // header first: a query key ends up in request logs
   if (!key) return res.status(401).json({error: 'unauthorized'});
   const ok = await rpc('spot_secret_ok', {p_key: key}).then(r => r.json()).catch(() => false);
   if (ok !== true) return res.status(401).json({error: 'unauthorized'});
