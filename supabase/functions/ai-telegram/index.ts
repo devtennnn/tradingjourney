@@ -75,6 +75,21 @@ function tgSender(token, chat, cardsOn = true) {
   };
   return send;
 }
+// Order-flow shadow log (no effect on posting): taker-buy share of the signal candle on Binance, signed by the signal side.
+// bd = (2·takerBuy − volume) / volume, from −1 (all sells) to +1 (all buys); side_bd > 0 means the candle's flow agreed with the signal.
+// Backtest on PAXG M1 (Jun–Dec 2026) hinted at a small, unstable edge, so it is only recorded for now. Any failure returns null.
+const OF_BN: Record<string, string> = { XAUUSD: "XAUTUSDT", BTCUSD: "BTCUSDT" }, OF_IV: Record<number, string> = { 60: "1m", 300: "5m", 900: "15m", 3600: "1h" };
+async function orderFlow(sym: string, step: number, openT: number, side: string) {
+  try {
+    const bn = OF_BN[sym], iv = OF_IV[step]; if (!bn || !iv) return null;
+    const r = await fetch(`https://data-api.binance.vision/api/v3/klines?symbol=${bn}&interval=${iv}&startTime=${openT * 1000}&limit=1`, { signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return null;
+    const k = (await r.json())[0]; if (!k || Math.floor(k[0] / 1000) !== openT) return null;
+    const v = +k[5], tb = +k[9]; if (!(v > 0)) return null;
+    const bd = (2 * tb - v) / v;
+    return { bd: +bd.toFixed(3), side_bd: +((side === "BUY" ? 1 : -1) * bd).toFixed(3), vol: +v.toFixed(4), src: "binance " + bn + " " + iv };
+  } catch (_) { return null; }
+}
 async function candles(sym, M) {
   const r = await fetch(`${SITE}/api/candles?symbol=${sym}&tf=${M.base / 60}`, { headers: { "User-Agent": "arom-ai-telegram" } });
   const j = await r.json();
@@ -313,8 +328,9 @@ Deno.serve(async (req) => {
         if (M.one && openLeft > 0) continue;
         // the last 40 candles up to the signal bar, stored with the signal so the AI jury (ai-jury function) judges exactly what the engine saw, whenever it runs
         const ctx = { tf: M.base, bars: m.slice(Math.max(0, i - 39), i + 1).map((b) => [b.t, +(+b.o).toFixed(2), +(+b.h).toFixed(2), +(+b.l).toFixed(2), +(+b.c).toFixed(2)]) };
+        const of = await orderFlow(sym, M.base, m[i].t, s.side);   // shadow log only
         const { data: ins, error: e2 } = await db.from("ai_signals").upsert(
-          { symbol: sym, mode: mk, t: s.t, side: s.side, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, tp3: s.tp3, risk: s.risk, trigger: s.trigger, source: data.source, feat: { ...(sh && !M.shadow ? { ...(s.feat || {}), shadow: true } : beta && !betaOff ? { ...(s.feat || {}), beta: true } : beta ? { ...(s.feat || {}), beta_paused: true } : s.feat || {}), ctx } },
+          { symbol: sym, mode: mk, t: s.t, side: s.side, entry: s.entry, sl: s.sl, tp1: s.tp1, tp2: s.tp2, tp3: s.tp3, risk: s.risk, trigger: s.trigger, source: data.source, feat: { ...(sh && !M.shadow ? { ...(s.feat || {}), shadow: true } : beta && !betaOff ? { ...(s.feat || {}), beta: true } : beta ? { ...(s.feat || {}), beta_paused: true } : s.feat || {}), ctx, ...(of ? { of } : {}) } },
           { onConflict: "symbol,mode,t", ignoreDuplicates: true }).select();
         if (e2) throw new Error(e2.message);
         if (!ins || !ins.length) continue;
