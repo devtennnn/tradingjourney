@@ -13398,6 +13398,7 @@ const BOT_MODE = {scalp:'Scalping', intraday:'Intraday', swing:'Swing', m5:'M5 S
   swing_pdb:'Swing Prev-Day Breakout', swing_brt:'Swing Breakout Retest · Beta', swing_lsr:'Swing Sweep', intraday_msnr:'Intraday MSNR', intraday_qm:'Intraday QM', swing_msnr:'Swing MSNR', swing_qm:'Swing QM',
   intraday_pat:'Intraday Chart Pattern', swing_pat:'Swing Chart Pattern', intraday_smc:'Intraday SMC', swing_smc:'Swing SMC', intraday_v2:'Intraday V2 · Beta', swing_v2:'Swing V2 · Beta', swing_v2h:'Swing V2 · H4 SMC',
   intraday_judas:'Intraday Judas Swing', intraday_sb:'Intraday Silver Bullet', intraday_mss:'Intraday MSS + OTE'};
+for (const k in BOT_MODE) BOT_MODE[k] = BOT_MODE[k].replace(/^(Intraday|Swing) (?!·)/, '$1 · ');
 const BF = {d:null, at:0, busy:false};
 async function bfLoad(force){
   const box = $('bfFeed'); if(!box || document.body.dataset.page !== 'analysis') return;
