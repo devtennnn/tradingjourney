@@ -10,7 +10,7 @@ if (!CSV) { console.error('usage: node tools/tg-modes-backtest.mjs <m1.csv> [spr
 const tmp = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'tgbt-')), 'engine.mjs');
 fs.writeFileSync(tmp, fs.readFileSync(path.join(ROOT, 'supabase/functions/ai-telegram/engine.ts'), 'utf8'));   // engine.ts is plain JS
 const AiEng = (await import(tmp)).default;
-const MODES = 'swing,swing_brt,swing_v2,swing_smc,intraday_v2,intraday_pat,intraday_srb,intraday,swing_v2h,intraday_judas,m5,intraday_smc,intraday_lbo,swing_pdb,intraday_ictc'.split(',');
+const MODES = (process.env.MODES || 'swing,swing_brt,swing_v2,swing_smc,intraday_v2,intraday_pat,intraday_srb,intraday,swing_v2h,intraday_judas,m5,intraday_smc,intraday_lbo,swing_pdb,intraday_ictc,intraday_msnr').split(',');
 const KEEP = { 300: 1000, 900: 1500, 3600: 2400 };
 
 // market hours as /api/candles (gold = CME: closed Fri 17:00 -> Sun 18:00 New York + daily 17:00 break)
@@ -72,7 +72,7 @@ for (const mk of MODES) {
     if (sim.res === 'open' || sim.res.endsWith('+')) continue;   // still running at the end of the file
     const R = rOf(M, s, sim), risk = Math.abs(s.entry - s.sl), cost = risk > 0 ? SPREAD / risk : 0;
     const endI = m.findIndex((b, k) => k > i && b.t >= sim.end); openUntil = endI < 0 ? m.length : endI;
-    trades.push({ t: m[i].t + M.base, side: s.side, res: sim.res, R: +R.toFixed(3), net: +(R - cost).toFixed(3), risk: +risk.toFixed(2) });
+    trades.push({ t: m[i].t + M.base, side: s.side, res: sim.res, R: +R.toFixed(3), net: +(R - cost).toFixed(3), risk: +risk.toFixed(2), end: sim.end, mode: mk });
   }
   allTrades[mk] = trades;
   const parts = [0, 1, 2].map((k) => trades.filter((x) => x.t >= t0 + k * third && x.t < t0 + (k + 1) * third + (k === 2 ? 1e9 : 0)));
