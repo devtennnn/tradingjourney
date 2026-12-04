@@ -4179,7 +4179,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
           <span class="term-sym" id="termSym">XAUUSD</span>
           <div class="seg term-theme" id="termTheme" role="group" aria-label="Chart style"><button type="button" data-th="tv">TradingView</button><button type="button" data-th="arom">AROM</button></div>
           <a class="term-rp-btn" id="termReplay" href="/replay" data-i18n-title="rpTip" title="Replay: trade past candles one by one"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/><polygon points="10 8 16 12 10 16"/></svg><span data-i18n="rpBtn">Replay</span></a>
-          <div class="seg term-tf" id="termTf"><button type="button" data-tf="5" class="on">5m</button><button type="button" data-tf="15">15m</button></div>
+          <div class="seg term-tf" id="termTf" role="group" aria-label="Timeframe"><button type="button" data-tf="60">1m</button><button type="button" data-tf="300" class="on">5m</button><button type="button" data-tf="900">15m</button><button type="button" data-tf="3600">1h</button><button type="button" data-tf="14400">4h</button></div>
         </div>
         <div class="term-tape" id="termTape"></div>
         <div class="term-banner" id="termBanner"></div>
@@ -9817,12 +9817,13 @@ function modeApplyTexts(){
     if(k === 'aiSub') e.textContent = t('aiSub_' + AI.mode); else e.textContent = modeTxt(t(k)); });
   document.querySelectorAll('#aiMode button, #aiMode2 button').forEach(b => { b.classList.toggle('on', b.dataset.m === AI.mode); b.setAttribute('aria-pressed', b.dataset.m === AI.mode); const off = !!MODE_OFF[b.dataset.m]; b.classList.toggle('m-off', off); b.setAttribute('aria-disabled', off); if(off) b.title = t('modeOffToast'); });
   const d = $('aiModeDesc'); if(d) d.textContent = t('mode_' + AI.mode + '_d');
-  const tf = $('termTf'); if(tf){ const M = aiM(); tf.querySelector('[data-tf="5"]').textContent = M.base >= 3600 ? (M.base / 3600) + 'h' : (M.base / 60) + 'm'; tf.querySelector('[data-tf="15"]').textContent = M.htf >= 3600 ? (M.htf / 3600) + 'h' : (M.htf / 60) + 'm'; }
 }
 function aiSetMode(m){
   if(MODE_OFF[m]){ try{ toast(t('modeOffToast')); }catch(e){} return; }
   if(!AiEng.MODES[m] || m === AI.mode) return;
+  const keepSec = typeof termTfSec === 'function' ? termTfSec() : 0;   // the chart keeps the timeframe the member picked
   AI.mode = m; try{ localStorage.setItem('aromMode_v1', m); }catch(e){}
+  if(keepSec) try{ termSetTf(keepSec); }catch(e){}
   try{ pushSyncSoon(); }catch(e){}
   AI.data = null; AI.P = null; AI.last = null; AI.hist = [];
   if(typeof TERM !== 'undefined'){ TERM.off = 0; TERM.yAuto = true; TERM.key = ''; TERM.indKey = ''; TERM.user = false; }
@@ -10709,10 +10710,41 @@ function liveApply(j){
 function liveExt(arr, closes, n, from){ // extend an EMA array over the live candles
   const k = 2 / (n + 1), o = arr.slice(); let pv = o[o.length - 1];
   closes.slice(from).forEach(v => { pv = pv == null ? null : v * k + pv * (1 - k); o.push(pv); }); return o; }
+// Chart timeframe: '5' = the strategy's entry timeframe, '15' = its higher timeframe (both carry the engine's scores and signals),
+// 'x<seconds>' = any other timeframe, loaded on its own from /api/candles (4h built from 1h); price only, no engine overlays
+const TERM_FX = {};
+function termTfSec(){ const M = aiM(); return TERM.tf === '5' ? M.base : TERM.tf === '15' ? M.htf : +String(TERM.tf).slice(1) || M.base; }
+function termSetTf(sec){ const M = aiM(); TERM.tf = sec === M.base ? '5' : sec === M.htf ? '15' : 'x' + sec; }
+async function termFxLoad(sym, sec){
+  const k = sym + ':' + sec, c = TERM_FX[k];
+  if(c && (c.busy || Date.now() - c.at < 60000)) return;
+  TERM_FX[k] = {...(c || {}), busy:true, at:Date.now()};
+  try{
+    const src = sec === 14400 ? 60 : sec / 60, r = await fetch('/api/candles?symbol=' + sym + '&tf=' + src, {cache:'no-store'}), j = await r.json();
+    if(!r.ok || !Array.isArray(j.candles) || !j.candles.length) throw 0;
+    let bars = j.candles.map(b => ({t:+b.t, o:+b.o, h:+b.h, l:+b.l, c:+b.c}));
+    if(sec === 14400){ const out = []; bars.forEach(b => { const bt = b.t - b.t % 14400, k2 = out[out.length - 1];
+      if(!k2 || k2.t !== bt) out.push({...b, t:bt}); else { k2.h = Math.max(k2.h, b.h); k2.l = Math.min(k2.l, b.l); k2.c = b.c; } }); bars = out; }
+    TERM_FX[k] = {bars, at:Date.now(), busy:false};
+  }catch(e){ TERM_FX[k] = {...(TERM_FX[k] || {}), busy:false, at:Date.now(), fail:true}; }
+  try{ if(AI.sym === sym && termTfSec() === sec) termDraw(); }catch(e){}
+}
+function termFxSeries(sec){
+  const k = AI.sym + ':' + sec, c = TERM_FX[k]; termFxLoad(AI.sym, sec);
+  if(!c || !c.bars || c.bars.length < 2) return null;
+  let h = c.bars.slice();
+  const px = LIVE.sym === AI.sym && LIVE.ok && isFinite(LIVE.price) ? LIVE.price : null;
+  if(px != null){ const nowB = Math.floor(Date.now() / 1000 / sec) * sec, lk = h[h.length - 1];
+    if(lk.t === nowB) h[h.length - 1] = {...lk, c:px, h:Math.max(lk.h, px), l:Math.min(lk.l, px), live:true};
+    else if(nowB > lk.t) h.push({t:nowB, o:lk.c, h:Math.max(px, lk.c), l:Math.min(px, lk.c), c:px, live:true}); }
+  const cl = h.map(x => x.c), ema = (a, n) => { const q = 2 / (n + 1), o = []; let p = null; a.forEach((v, i) => { if(i < n - 1){ o.push(null); return; } p = p === null ? a.slice(0, n).reduce((x, y) => x + y, 0) / n : v * q + p * (1 - q); o.push(p); }); return o; };
+  return {c:h, e20:ema(cl, 20), e50:ema(cl, 50), step:sec, m5idx:h.map(() => -1), fx:true};
+}
 function termSeries(){
+  if(String(TERM.tf)[0] === 'x'){ const sec = termTfSec(), M0 = aiM(); if(sec === M0.base) TERM.tf = '5'; else if(sec === M0.htf) TERM.tf = '15'; else { const fx = termFxSeries(sec); if(fx) return fx; } }
   const m5 = AI.data.candles, lv = LIVE.sym === AI.sym ? LIVE.m5.filter(b => b.t > m5[m5.length - 1].t) : [];
   const MM = aiM();
-  if(TERM.tf === '5'){ const c = lv.length ? m5.concat(lv) : m5, cl = c.map(b => b.c);
+  if(TERM.tf !== '15'){ const c = lv.length ? m5.concat(lv) : m5, cl = c.map(b => b.c);   // also the fallback while another timeframe loads
     return {c, e20:lv.length ? liveExt(AI.P.e20, cl, 20, m5.length) : AI.P.e20, e50:lv.length ? liveExt(AI.P.e50, cl, 50, m5.length) : AI.P.e50, step:MM.base, m5idx:c.map((_, i) => i < m5.length ? i : -1)}; }
   let h = AI.P.m15;
   { // forming 15-minute candle = closed 5m candles after the last full 15m + live 5m candles
@@ -10756,7 +10788,7 @@ function termHeader(){
     const dc = AI.data && LIVE.price != null && LIVE.sym === AI.sym ? (() => { const m5 = AI.data.candles, day = Math.floor(Date.now() / 86400000) * 86400, first = m5.find(b => b.t >= day); return first ? LIVE.price - first.o : null; })() : null;
     $('termLiveChg').textContent = dc == null ? '' : (dc >= 0 ? '+' : '') + dc.toFixed(dp); $('termLiveChg').className = 'chg ' + (dc == null ? '' : dc >= 0 ? 'u' : 'd');
     el.classList.remove('up', 'dn'); if(on && LIVE.prev != null && LIVE.price !== LIVE.prev && Date.now() - LIVE.at < 1500){ el.classList.add(LIVE.price > LIVE.prev ? 'up' : 'dn'); } }
-  $('termTf').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tf === TERM.tf));
+  { const sec = String(termTfSec()); $('termTf').querySelectorAll('button').forEach(b => { const on = b.dataset.tf === sec; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }); }
   const banner = $('termBanner'), tape = $('termTape');
   if(!AI.data || !L){ $('termState').textContent = AI.state === 'error' ? t('termNoData') : t('aiLoading'); tape.innerHTML = ''; banner.textContent = ''; banner.className = 'term-banner'; return; }
   const cur = aiCurrent(), live = cur && aiStKey(cur.out.res) === 'open';
@@ -10813,7 +10845,7 @@ function termDraw(){
     g.fillStyle = K.wm1; g.fillText('AROM', cx, cy - fs * 0.12);
     if('letterSpacing' in g) g.letterSpacing = Math.round(fs * 0.06) + 'px';
     g.font = `800 ${Math.round(fs * 0.17)}px ${K.font}`; g.fillStyle = K.wm2;
-    g.fillText(AI.sym + ' · ' + (TERM.tf === '5' ? aiM().eName : aiM().hName) + ' · ' + t('mode_' + AI.mode).toUpperCase(), cx, cy + fs * 0.52);
+    g.fillText(AI.sym + ' · ' + (S5.fx ? ({60:'M1', 300:'M5', 900:'M15', 3600:'H1', 14400:'H4'})[S5.step] : TERM.tf === '15' ? aiM().hName : aiM().eName) + ' · ' + t('mode_' + AI.mode).toUpperCase(), cx, cy + fs * 0.52);
     if('letterSpacing' in g) g.letterSpacing = '0px'; g.restore(); }
   // grid + axis labels
   g.font = '600 11px ' + K.font; g.textBaseline = 'middle';
@@ -11092,7 +11124,7 @@ function termDraw(){
   box.querySelector('.term-zoom').addEventListener('pointerdown', e => e.stopPropagation());
   const thSync = () => document.querySelectorAll('#termTheme button').forEach(b => b.classList.toggle('on', b.dataset.th === TERM.theme)); thSync();
   $('termTheme').onclick = e => { const b = e.target.closest('button[data-th]'); if(!b) return; TERM.theme = b.dataset.th; try{ localStorage.setItem('aromTermTheme', TERM.theme); }catch(_){} thSync(); termDraw(); };
-  $('termTf').onclick = e => { const b = e.target.closest('button[data-tf]'); if(!b) return; TERM.tf = b.dataset.tf; TERM.off = 0; TERM.user = false; TERM.yAuto = true; termDraw(); };
+  $('termTf').onclick = e => { const b = e.target.closest('button[data-tf]'); if(!b) return; termSetTf(+b.dataset.tf); TERM.off = 0; TERM.user = false; TERM.yAuto = true; termDraw(); };
   $('termInd').addEventListener('click', e => { const b = e.target.closest('button[data-ind]'); if(b){ TERM.on[b.dataset.ind] = !TERM.on[b.dataset.ind]; } else { const sb = e.target.closest('button[data-sub]'); if(!sb) return; TERM.sub = sb.dataset.sub; }
     termIndSync(); termSave(); termDraw(); });
   termIndSync();
