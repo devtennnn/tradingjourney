@@ -96,6 +96,8 @@ const MLABEL = { scalp: "SCALPING", intraday: "INTRADAY", swing: "SWING", sweep:
   intraday_pat: "INTRADAY CHART PATTERN", swing_pat: "SWING CHART PATTERN", intraday_smc: "INTRADAY SMC", swing_smc: "SWING SMC",
   intraday_v2: "INTRADAY V2 · BETA", swing_v2: "SWING V2 · BETA", swing_v2h: "SWING V2 · H4 SMC",
   m5: "M5 SCALPING", intraday_judas: "INTRADAY JUDAS SWING", intraday_sb: "INTRADAY SILVER BULLET", intraday_mss: "INTRADAY MSS + OTE" };   // modes missing here were posted as "A+ undefined"
+// customers see one INTRADAY and one SWING family with the setup after it: "INTRADAY · LONDON BREAKOUT"
+for (const k of Object.keys(MLABEL)) MLABEL[k] = MLABEL[k].replace(/^(INTRADAY|SWING) (?!·)/, "$1 · ");
 const pl = (n, u) => n + " " + u + (n === 1 ? "" : "s");
 const dur = (sec) => sec >= 86400 ? pl(Math.round(sec / 86400), "day") : sec >= 3600 ? pl(Math.round(sec / 3600), "hour") : Math.round(sec / 60) + " min";
 function timerLines(ev, buy, s, M) {
@@ -241,7 +243,9 @@ Deno.serve(async (req) => {
   // side_guard = on: one posted trade per symbol + direction at a time across ALL modes. A new signal in the same direction as a posted
   // signal that is still open is logged only (feat.side_guard = true, no post, no follow-ups). Stops several modes stacking the same move
   // (12-month gold backtest of the published set: max drawdown 20R -> 8R, PF 1.50 -> 1.42, about half the signals).
-  const sideGuard = cfg.side_guard === "on";
+  // side_guard_max = how many posted trades per symbol + direction may be open at once (default 1). 6-month gold backtest of the
+  // 7-mode set: no guard n 510, max DD -18R · max 2 n 364, +0.23R/trade, max DD -10R · max 1 n 214, max DD -14R.
+  const sideGuard = cfg.side_guard === "on", sideMax = Math.max(1, Math.floor(Number(cfg.side_guard_max) || 1));
   const postedOpen = new Map((openAll || []).filter((r) => r.tg_message_id).map((r) => [r.id, r.symbol + ":" + r.side]));
   // one candle download per symbol + timeframe per run: several modes share the same entry timeframe (protects the data provider quota)
   const cc = new Map(); const getCandles = (sym, M) => { const k = sym + "|" + M.base; if (!cc.has(k)) cc.set(k, candles(sym, M)); return cc.get(k); };
@@ -316,9 +320,9 @@ Deno.serve(async (req) => {
         if (!ins || !ins.length) continue;
         openLeft++;
         if (sh) { out.shadow = { side: s.side, entry: s.entry, t: s.t }; continue; }   // shadow: logged to ai_signals only, never posted
-        if (sideGuard && [...postedOpen.values()].includes(sym + ":" + s.side)) {
+        if (sideGuard && [...postedOpen.values()].filter((v) => v === sym + ":" + s.side).length >= sideMax) {
           await db.from("ai_signals").update({ feat: { ...(ins[0].feat || {}), side_guard: true } }).eq("id", ins[0].id);
-          out.guarded = { side: s.side, entry: s.entry, t: s.t, reason: `a posted ${sym} ${s.side} signal is still open` }; continue;
+          out.guarded = { side: s.side, entry: s.entry, t: s.t, reason: `${sideMax === 1 ? "a posted" : sideMax + " posted"} ${sym} ${s.side} signal${sideMax === 1 ? " is" : "s are"} still open` }; continue;
         }
         const mid = await tg(signalText(sym, s, ev, data.source, M), null, signalCardOf(sym, s, ev, data.source, M));
         await db.from("ai_signals").update({ tg_message_id: mid }).eq("id", ins[0].id);
