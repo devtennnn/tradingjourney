@@ -2663,7 +2663,7 @@ body[data-page="analysis"]:not(.dk-adv) #scnBox,body[data-page="analysis"]:not(.
 .ai-more:hover{color:var(--text);border-color:var(--lime)}
 .ai-more:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 #aiPanel.more .ai-more svg{transform:rotate(180deg)}
-#aiPanel:not(.more) .ai-adv,#aiPanel:not(.more) #termInd,#aiPanel:not(.more) #termLegend,#aiPanel:not(.more) .ai-grid2,#aiPanel:not(.more) .ai-how,#aiPanel:not(.more) .ai-hist-head,#aiPanel:not(.more) #aiHist,#aiPanel:not(.more) .ai-meta,#aiPanel:not(.more) .ai-src{display:none!important}
+#aiPanel:not(.more) .ai-adv,#aiPanel:not(.more) .ai-grid2,#aiPanel:not(.more) .ai-how,#aiPanel:not(.more) .ai-hist-head,#aiPanel:not(.more) #aiHist,#aiPanel:not(.more) .ai-meta,#aiPanel:not(.more) .ai-src{display:none!important}
 #aiMode2 button{padding:7px 12px}
 .seg button.m-off{opacity:.45;text-decoration:line-through;cursor:not-allowed}
 #naMore{margin:12px 0}
@@ -10830,7 +10830,7 @@ function termDraw(){
   // key levels
   const tags = [];
   const used = [];
-  const I = termInd(S5), O = aiSimple() ? {ema:true, ribbon:false, vwap:false, sr:true, piv:false, keys:true, pulse:false, smc:false} : TERM.on;
+  const I = termInd(S5), O = TERM.on;   // the chart always draws what the indicator bar shows (it used to swap to a fixed set while details were collapsed)
   g.save(); g.beginPath(); g.rect(0, 0, plotW, mainH); g.clip();
   // S/R zones (drawn first, under everything): box opacity follows strength; labels sit at the right end, stacked so they never overlap
   const zl = [];
@@ -10950,13 +10950,13 @@ function termDraw(){
   g.strokeStyle = K.sep; g.beginPath(); g.moveTo(0, mainH + gap + .5); g.lineTo(W, mainH + gap + .5); g.stroke();
   const sc = termScores(), qTop = mainH + gap + 4, qh = qH - 10;
   g.font = '800 9.5px ' + K.font; g.textAlign = 'left';
-  if(TERM.sub === 'rsi' && !aiSimple()){
+  if(TERM.sub === 'rsi'){
     const yR = v => qTop + 12 + (100 - v) / 100 * (qh - 12);
     g.fillStyle = 'rgba(43,240,138,.05)'; g.fillRect(0, yR(70), plotW, yR(30) - yR(70));
     [[70, 'rgba(' + K.dnRgb + ',.5)'], [50, 'rgba(143,153,166,.3)'], [30, 'rgba(' + K.upRgb + ',.5)']].forEach(([v, c]) => { const y = Math.round(yR(v)) + .5; g.strokeStyle = c; g.setLineDash([3, 3]); g.beginPath(); g.moveTo(0, y); g.lineTo(plotW, y); g.stroke(); g.setLineDash([]); g.fillStyle = K.axis; g.fillText(String(v), plotW + 8, y); });
     g.strokeStyle = '#c9a2ff'; g.lineWidth = 1.4; g.beginPath(); let on = false; for(let i = start; i < end; i++){ const v = I.rsi[i]; if(v == null) continue; on ? g.lineTo(X(i), yR(v)) : g.moveTo(X(i), yR(v)); on = true; } g.stroke(); g.lineWidth = 1;
     const rv = I.rsi[end - 1]; g.fillStyle = K.sub; g.fillText('RSI 14' + (rv != null ? ' · ' + rv.toFixed(1) : ''), 6, qTop + 6);
-  } else if(TERM.sub === 'macd' && !aiSimple()){
+  } else if(TERM.sub === 'macd'){
     let mx = 1e-9; for(let i = start; i < end; i++){ [I.macd[i], I.sigL[i]].forEach(v => { if(v != null) mx = Math.max(mx, Math.abs(v)); }); }
     const mid = qTop + 12 + (qh - 12) / 2, yM = v => mid - v / mx * (qh - 12) / 2;
     g.strokeStyle = 'rgba(143,153,166,.3)'; g.beginPath(); g.moveTo(0, Math.round(mid) + .5); g.lineTo(plotW, Math.round(mid) + .5); g.stroke();
