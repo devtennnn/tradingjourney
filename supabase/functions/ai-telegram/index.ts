@@ -133,24 +133,18 @@ function timerLines(ev, buy, s, M) {
 // one-target modes (rr like [2, 2, 2]): TP1 = TP2 = TP3, so the messages show a single target that closes the whole trade
 const single = (M) => !!(M.rr && M.rr.length && M.rr.every((x) => x === M.rr[0]));
 function signalText(sym, s, ev, src, M) {
-  const buy = s.side === "BUY", n = ev.checks.filter((c) => c.pass).length, rr = M.rr;
+  // short channel format (owner's template): pair, strategy, side + entry, SL, targets. Full checklist stays on the website.
+  const buy = s.side === "BUY", rr = M.rr, beta = !!M.shadow, label = String(MLABEL[M.key] || M.key).replace(/ · BETA$/, "");
   return [
-    `${buy ? "🟢" : "🔴"} <b>${s.side} · ${sym}</b>  —  A+ ${MLABEL[M.key]} · Time the trade`,
-    `<i>${esc(NAME[sym] || sym)} · ${M.hName}${M.daily ? "+D1" : ""} → ${M.eName} · ${n}/${ev.checks.length} checks</i>`, "",
-    `⏱ <b>ENTRY TIMER — TRIGGERED</b>`,
-    ...timerLines(ev, buy, s, M),
-    `➡️ Enter now near <code>${fx(s.entry, sym)}</code>`,
-    `⌛ Entry window open until <b>${hm.format(new Date(s.validUntil * 1000))}</b> ICT · skip if price already passed ${single(M) ? "the target" : "TP1"}`, "",
-    `🎯 <b>EXIT PLANNER</b>`,
-    `🛑 SL   <code>${fx(s.sl, sym)}</code>  (risk ${fx(s.risk, sym)})`,
-    ...(single(M) ? [`🎯 TP   <code>${fx(s.tp1, sym)}</code>  ${rr[0]}R → close the whole trade`] : [
-      `1️⃣ TP1 <code>${fx(s.tp1, sym)}</code>  ${rr[0]}R → move SL to entry`,
-      `2️⃣ TP2 <code>${fx(s.tp2, sym)}</code>  ${rr[1]}R${s.tp3 ? "" : " → final target"}`,
-      ...(s.tp3 ? [`3️⃣ TP3 <code>${fx(s.tp3, sym)}</code>  ${rr[2]}R → runner`] : [])]),
-    `⏳ Time stop: exit if no TP or SL within ${dur(M.maxBars * M.base)}`, "",
-    `🕒 Signal ${ict.format(new Date(s.t * 1000))} ICT`,
-    `<a href="${SITE}/analysis#wfPanel">AROM TRADE · Trade Finder</a>`,
-    `<i>Data: ${esc(src)}. Algorithmic analysis, not financial advice. Risk only what you can afford to lose.</i>`,
+    `${buy ? "🟢" : "🔴"} <b>NEW ${sym} SIGNAL</b> ${buy ? "📈" : "📉"}`,
+    `${sym} · ${label} (${M.eName})`,
+    `${buy ? "⤴️" : "⤵️"} <b>${s.side} ${fx(s.entry, sym)}</b>`, "",
+    `🛑 SL : <code>${fx(s.sl, sym)}</code>`, "",
+    ...(single(M) ? [`🎯 TP : <code>${fx(s.tp1, sym)}</code>  (${rr[0]}R, close all)`] : [
+      `🎯 TP 1: <code>${fx(s.tp1, sym)}</code>`,
+      `🎯 TP 2: <code>${fx(s.tp2, sym)}</code>`,
+      ...(s.tp3 ? [`🎯 TP 3: <code>${fx(s.tp3, sym)}</code>`] : [])]), "",
+    `<i>${beta ? "⚠️ BETA · risk 0.5% · " : ""}Entry valid until ${hm.format(new Date(s.validUntil * 1000))} ICT · Not financial advice</i>`,
   ].join("\n");
 }
 // "Get ready" heads-up: every core rule passes except the trigger candle
