@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
   const { data: cfgRows, error: ce } = await db.from("ai_bot_config").select("key,value");
   if (ce) return json({ error: ce.message }, 500);
   const c = Object.fromEntries((cfgRows || []).map((r) => [r.key, r.value]));
-  if (!c.cron_secret || url.searchParams.get("key") !== c.cron_secret) return json({ error: "unauthorized" }, 401);
+  if (!c.cron_secret || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== c.cron_secret) return json({ error: "unauthorized" }, 401);
 
   let body = {}; try { body = await req.json(); } catch { /* empty */ }
   const uid = String(body.user_id || ""), ev = String(body.event || "");

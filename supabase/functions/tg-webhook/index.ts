@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
   if (!cron || !TOKEN) return json({ error: "not configured" }, 503);
 
   if (url.searchParams.get("setup") === "1") {   // register this function as the bot's webhook + its command menu (admin)
-    if (!safeEqual(url.searchParams.get("key") || "", cron)) return json({ error: "unauthorized" }, 401);
+    if (!safeEqual((req.headers.get("x-cron-key") || url.searchParams.get("key")) || "", cron)) return json({ error: "unauthorized" }, 401);
     const hook = `${Deno.env.get("SUPABASE_URL")}/functions/v1/tg-webhook`;
     const j = await tg("setWebhook", { url: hook, secret_token: await secretFor(cron), allowed_updates: ["message", "callback_query"], drop_pending_updates: true });
     await tg("setMyCommands", { commands: [

@@ -126,7 +126,7 @@ Deno.serve(async (req) => {
     const url = new URL(req.url);
     if (url.searchParams.get("run") === "poll") {
       const key = await cronKey();
-      if (!key || url.searchParams.get("key") !== key) return json({ error: "unauthorized" }, 401);
+      if (!key || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== key) return json({ error: "unauthorized" }, 401);
       return json(await pollMetaApi());
     }
     if (req.method !== "POST") return json({ error: "method" }, 405);

@@ -70,7 +70,7 @@ Deno.serve(async (req) => {
   let c;
   try { c = await cfgAll(); } catch (e) { return json({ error: String(e.message || e) }, 500); }
   if (url.searchParams.get("pub")) { await appServer(c); return json({ key: PUB }); }
-  if (!c.cron_secret || url.searchParams.get("key") !== c.cron_secret) return json({ error: "unauthorized" }, 401);
+  if (!c.cron_secret || (req.headers.get("x-cron-key") || url.searchParams.get("key")) !== c.cron_secret) return json({ error: "unauthorized" }, 401);
   const app = await appServer(c), all = await subs(), sent = [];
   if (!all.length) return json({ ok: true, subs: 0 });
 
