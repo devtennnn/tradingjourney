@@ -10299,7 +10299,7 @@ setTimeout(function llmWire(){
   if(PAGE === 'analysis') dkTab(tab);
 }, 0);
 /* ---------- AI panel: PLAN card ----------
-   While there is no A+ signal, show a conditional plan: trade the nearest unfilled order block / FVG on the side of the EMA 20/50 trend.
+   While there is no A+ signal, show a conditional plan: trade the nearest unfilled order block / FVG in the engine's higher-timeframe direction.
    Entry zone = the zone, stop = 1 ATR beyond it, TP1 = the nearest opposite swing (support / resistance), void if a candle closes beyond the stop.
    It is NOT a signal: never published, never tracked, never in the win rate. The price alert only tells the member price arrived; Re-scan asks the engine. */
 let PL_MEMO = {k:null, v:null};
@@ -10315,13 +10315,14 @@ function aiPlanCalc(){
   try{
     const D = AI.data, P = AI.P, L = AI.last; if(!D || !P || !L || L.grade === 'A+' || !Prem.elite) return null;
     const C = D.candles, n = C.length - 1, px = C[n].c, A = P.atr[n], base = aiM().base; if(!A || P.e20[n] == null || P.e50[n] == null) return null;
-    let side = L.side; if(side !== 'BUY' && side !== 'SELL') side = P.e20[n] > P.e50[n] && px > P.e50[n] ? 'BUY' : P.e20[n] < P.e50[n] && px < P.e50[n] ? 'SELL' : null;
-    if(!side) return null;
+    // only in the engine's own higher-timeframe direction: when the scanner says "no trend", there is no plan either (no M15 EMA fallback)
+    const side = L.side; if(side !== 'BUY' && side !== 'SELL') return null;
     const sell = side === 'SELL', dp = px >= 100 ? 2 : 5, f = v => +v.toFixed(dp);
     const zs = AiEng.smcActive(AiEng.smcZones(C, P.atr, {life:600}), n).filter(z => (z.kind === 'ob' || z.kind === 'fvg') && z.dir === (sell ? 'bear' : 'bull') && (sell ? z.bot > px : z.top < px));
     zs.forEach(z => z.dist = sell ? z.bot - px : px - z.top); zs.sort((a, b) => a.dist - b.dist);
     const z = zs[0]; if(!z || z.dist > 3 * A) return null;
-    const entry = (z.top + z.bot) / 2, sl = sell ? z.top + A : z.bot - A, risk = Math.abs(sl - entry);
+    // R is measured from the near edge of the zone (the first price a member can fill, and the price the chart labels), not its middle
+    const entry = sell ? z.bot : z.top, sl = sell ? z.top + A : z.bot - A, risk = Math.abs(sl - entry);
     // nearest opposite swing (3-bar fractal) in the last 200 candles, at least half a risk away from the entry
     let tp1 = null;
     for(let k = n - 4; k >= Math.max(3, n - 200); k--){
