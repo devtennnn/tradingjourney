@@ -105,7 +105,9 @@ function timerLines(ev, buy, s, M) {
   const ok = (k) => (c[k] && c[k].pass ? "✅" : "▫️");
   if (M.setup) return [
     `${ok("bias")} ${M.hName}${M.daily ? " + Daily" : ""} trend ${buy ? "up" : "down"}`,
-    `${ok("setup")} ${({ brt: "Breakout of a swing level, retest held", lsr: "Liquidity sweep, closed back inside", srb: "Asia range breakout", msnr: "First touch of a fresh MSNR level", qm: "Quasimodo level retest", pat: "Chart pattern breakout" })[M.setup] || M.setup}`,
+    `${ok("setup")} ${({ brt: "Breakout of a swing level, retest held", lsr: "Liquidity sweep, closed back inside", srb: "Asia range breakout", msnr: "First touch of a fresh MSNR level", qm: "Quasimodo level retest", pat: "Chart pattern breakout",
+      smc: "Return into an order block / FVG, closed back out", ictc: "H1 liquidity sweep + shift, entry in an M15 FVG", pdb: "H1 close through the previous day's high / low",
+      judas: "Asia range false move, closed back inside", sb: "Silver Bullet: sweep + fair value gap", mss: "Liquidity sweep + structure shift, OTE entry" })[M.setup] || M.setup}`,
     `${ok("session")} ${M.session ? "London / NY session" : "Weekday session"}`,
     `${ok("news")} No high-impact news ±30 min`,
     `${ok("risk")} Stop size ${c.risk && c.risk.val != null ? c.risk.val + "× ATR" : "OK"}`,
@@ -128,6 +130,8 @@ function timerLines(ev, buy, s, M) {
     ...(M.v3 ? [`${ok("room")} Room to next zone ≥ 2R`, `🔗 Confluence: ${["sr", "tline", "retest"].filter((k) => c[k] && c[k].pass).map((k) => ({ sr: "S/R zone", tline: "trendline", retest: "breakout + retest" })[k]).join(" + ") || "—"}`] : []),
   ];
 }
+// one-target modes (rr like [2, 2, 2]): TP1 = TP2 = TP3, so the messages show a single target that closes the whole trade
+const single = (M) => !!(M.rr && M.rr.length && M.rr.every((x) => x === M.rr[0]));
 function signalText(sym, s, ev, src, M) {
   const buy = s.side === "BUY", n = ev.checks.filter((c) => c.pass).length, rr = M.rr;
   return [
@@ -136,12 +140,13 @@ function signalText(sym, s, ev, src, M) {
     `⏱ <b>ENTRY TIMER — TRIGGERED</b>`,
     ...timerLines(ev, buy, s, M),
     `➡️ Enter now near <code>${fx(s.entry, sym)}</code>`,
-    `⌛ Entry window open until <b>${hm.format(new Date(s.validUntil * 1000))}</b> ICT · skip if price already passed TP1`, "",
+    `⌛ Entry window open until <b>${hm.format(new Date(s.validUntil * 1000))}</b> ICT · skip if price already passed ${single(M) ? "the target" : "TP1"}`, "",
     `🎯 <b>EXIT PLANNER</b>`,
     `🛑 SL   <code>${fx(s.sl, sym)}</code>  (risk ${fx(s.risk, sym)})`,
-    `1️⃣ TP1 <code>${fx(s.tp1, sym)}</code>  ${rr[0]}R → move SL to entry`,
-    `2️⃣ TP2 <code>${fx(s.tp2, sym)}</code>  ${rr[1]}R${s.tp3 ? "" : " → final target"}`,
-    ...(s.tp3 ? [`3️⃣ TP3 <code>${fx(s.tp3, sym)}</code>  ${rr[2]}R → runner`] : []),
+    ...(single(M) ? [`🎯 TP   <code>${fx(s.tp1, sym)}</code>  ${rr[0]}R → close the whole trade`] : [
+      `1️⃣ TP1 <code>${fx(s.tp1, sym)}</code>  ${rr[0]}R → move SL to entry`,
+      `2️⃣ TP2 <code>${fx(s.tp2, sym)}</code>  ${rr[1]}R${s.tp3 ? "" : " → final target"}`,
+      ...(s.tp3 ? [`3️⃣ TP3 <code>${fx(s.tp3, sym)}</code>  ${rr[2]}R → runner`] : [])]),
     `⏳ Time stop: exit if no TP or SL within ${dur(M.maxBars * M.base)}`, "",
     `🕒 Signal ${ict.format(new Date(s.t * 1000))} ICT`,
     `<a href="${SITE}/analysis#wfPanel">AROM TRADE · Trade Finder</a>`,
@@ -166,7 +171,7 @@ function signalCardOf(sym, s, ev, src, M, test = false) {
   const buy = s.side === "BUY", n = ev.checks.filter((c) => c.pass).length;
   const caption = [`${sideDot(s.side)} <b>${s.side} · ${sym}</b> — A+ ${MLABEL[M.key]}${test ? "  <i>(sample card, not a signal)</i>" : ""}`,
     `Entry <code>${fx(s.entry, sym)}</code> · SL <code>${fx(s.sl, sym)}</code>`,
-    `TP1 <code>${fx(s.tp1, sym)}</code> · TP2 <code>${fx(s.tp2, sym)}</code>${s.tp3 ? ` · TP3 <code>${fx(s.tp3, sym)}</code>` : ""}`,
+    single(M) ? `TP <code>${fx(s.tp1, sym)}</code> (${M.rr[0]}R, close all)` : `TP1 <code>${fx(s.tp1, sym)}</code> · TP2 <code>${fx(s.tp2, sym)}</code>${s.tp3 ? ` · TP3 <code>${fx(s.tp3, sym)}</code>` : ""}`,
     `⌛ Entry window until <b>${hm.format(new Date(s.validUntil * 1000))}</b> ICT`,
     `<a href="${SITE}/analysis#wfPanel">AROM TRADE · Trade Finder</a>`].join("\n");
   return { caption, svg: signalCard({ test, side: s.side, sym, name: NAME[sym] || sym, mode: MLABEL[M.key], hTf: M.hName + (M.daily ? "+D1" : ""), eTf: M.eName, n, total: ev.checks.length,
@@ -278,7 +283,8 @@ Deno.serve(async (req) => {
           try { await tg(`⌛ <b>Entry window closed</b> (${hm.format(new Date((Number(row.t) + M.valid) * 1000))} ICT)\nIn the trade? Keep the plan. Not in? Don't chase, wait for the next setup.\n${tag}`, row.tg_message_id, windowCardOf(sym, row, mk, M, hm.format(new Date((Number(row.t) + M.valid) * 1000)))); } catch (_) { /* keep going */ }
           await db.from("ai_signals").update({ window_sent: true }).eq("id", row.id);
         }
-        for (let k = (row.hits || 0) + 1; k <= hits; k++) msgs.push(UPD(k, M.rr));
+        if (single(M)) { if (hits > (row.hits || 0)) msgs.push(`🏆 <b>Target hit</b> (+${M.rr[0]}R) — trade complete`); }
+        else for (let k = (row.hits || 0) + 1; k <= hits; k++) msgs.push(UPD(k, M.rr));
         if (closed && r === "sl") msgs.push("❌ <b>SL hit</b> (−1R)");
         else if (closed && r === "expired" && M.mktExit && sim.exitPx != null) msgs.push(`⏱ <b>Time exit</b> — close at ${fx(sim.exitPx, sym)} after ${dur(M.maxBars * M.base)}`);
         else if (closed && r === "expired") msgs.push(`⏱ <b>Expired</b> — no TP or SL within ${dur(M.maxBars * M.base)}`);
