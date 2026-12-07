@@ -287,7 +287,7 @@ Deno.serve(async (req) => {
         const r = sim.res, hits = r === "open" || r === "sl" || r === "expired" ? 0 : +r.slice(2, 3);
         const closed = !(r === "open" || r.endsWith("+"));
         const msgs = [], tag = `${sym} ${row.side} @ ${fx(row.entry, sym)} · ${MLABEL[mk]}`;
-        const quiet = sh || (beta && !row.tg_message_id) || !!(row.feat && row.feat.side_guard);   // never posted (BETA paused / side guard): no follow-ups either
+        const quiet = (sh && !row.tg_message_id) || (beta && !row.tg_message_id) || !!(row.feat && row.feat.side_guard);   // never posted (shadow / BETA paused / side guard): no follow-ups. A signal that WAS posted keeps its follow-ups even after its strategy is taken off live
         if (!quiet && !row.window_sent && nowS > Number(row.t) + M.valid && r === "open" && hits === 0) {
           try { await tg(`⌛ <b>Entry window closed</b> (${hm.format(new Date((Number(row.t) + M.valid) * 1000))} ICT)\nIn the trade? Keep the plan. Not in? Don't chase, wait for the next setup.\n${tag}`, row.tg_message_id, windowCardOf(sym, row, mk, M, hm.format(new Date((Number(row.t) + M.valid) * 1000)))); } catch (_) { /* keep going */ }
           await db.from("ai_signals").update({ window_sent: true }).eq("id", row.id);
