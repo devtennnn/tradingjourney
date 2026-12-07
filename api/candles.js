@@ -146,7 +146,9 @@ module.exports = async (req, res) => {
       if (last && last.t + tf.step > now) out.candles.pop();
       if (!full) out.candles = out.candles.slice(-tf.keep);
       if (out.candles.length < 300) throw new Error('not enough candles (' + out.candles.length + ')');
-      res.setHeader('Cache-Control', full ? 'public, s-maxage=1800, stale-while-revalidate=600' : `public, s-maxage=${Math.max(30, Math.min(next - now, 900))}, stale-while-revalidate=60`);
+      // No stale-while-revalidate on the recent window: the Telegram bot reads candles about a minute after each close, inside the old 60 s
+      // stale window, so it was served the previous candle set and saw every M15 / H1 signal one candle late (16-61 min, measured Dec 2026).
+      res.setHeader('Cache-Control', full ? 'public, s-maxage=1800, stale-while-revalidate=600' : `public, s-maxage=${Math.max(30, Math.min(next - now, 900))}`);
       return res.status(200).json({symbol: key, tf: +tfKey, ...out, fetchedAt: now});
     } catch (e) { errors.push(String(e.message || e)); }
   }
