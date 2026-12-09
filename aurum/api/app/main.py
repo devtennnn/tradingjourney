@@ -1,11 +1,11 @@
-"""AURUM ENGINE API. Phase 1: auth, plans, health, decision contract. Phase 2: market data. No trading logic yet."""
+"""AURUM ENGINE API. Phase 1: auth, plans, health, decision contract. Phase 2: market data. Phase 3: analysis (no signals)."""
 from fastapi import Depends, FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app import __version__
 from app.core.config import get_settings
 from app.core.ratelimit import rate_limit
-from app.routers import health, market, me, meta
+from app.routers import analysis, health, market, me, meta
 
 
 def create_app() -> FastAPI:
@@ -28,6 +28,7 @@ def create_app() -> FastAPI:
     app.include_router(me.router)
     app.include_router(meta.router)
     app.include_router(market.router)
+    app.include_router(analysis.router)
     return app
 
 

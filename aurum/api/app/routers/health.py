@@ -19,6 +19,6 @@ def health():
         "status": "ok" if db_ok or db_msg == "not configured" else "degraded",
         "checks": {"database": db_msg},
         # Components that do not exist yet are listed so nobody mistakes them for working ones.
-        "not_built_yet": ["analysis (Phase 3)", "agents / decision engine (Phase 4)",
+        "not_built_yet": ["agents / decision engine (Phase 4)",
                           "signals / notifications (Phase 5)", "backtesting (Phase 6)"],
     }
