@@ -67,3 +67,39 @@ def test_service_role_token_not_accepted_as_member():
     c = TestClient(create_app())
     r = c.get("/v1/me", headers={"Authorization": "Bearer " + tok(role="service_role")})
     assert r.status_code == 401
+
+
+class _R:
+    def __init__(self, code, body):
+        self.status_code, self._b = code, body
+
+    def json(self):
+        return self._b
+
+
+def _no_secret():
+    return S.model_copy(update={"supabase_jwt_secret": "", "supabase_anon_key": "anon-public-key"})
+
+
+def test_hs256_without_secret_asks_auth_server(monkeypatch):
+    calls = []
+
+    def fake_get(url, headers, timeout):
+        calls.append((url, headers["apikey"]))
+        return _R(200, {"id": "11111111-1111-1111-1111-111111111111", "aud": "authenticated", "email": "a@b.c"})
+    monkeypatch.setattr(auth.httpx, "get", fake_get)
+    auth._seen.clear()
+    t = tok(key="whatever-secret-we-do-not-know-0123456789abcdefgh")
+    assert auth.decode_token(t, _no_secret())["sub"].startswith("1111")
+    auth.decode_token(t, _no_secret())
+    assert len(calls) == 1 and calls[0][0].endswith("/auth/v1/user")        # second call served from cache
+
+
+def test_auth_server_rejection_and_mismatch(monkeypatch):
+    auth._seen.clear()
+    monkeypatch.setattr(auth.httpx, "get", lambda url, headers, timeout: _R(401, {}))
+    with pytest.raises(jwt.InvalidTokenError):
+        auth.decode_token(tok(), _no_secret())
+    monkeypatch.setattr(auth.httpx, "get", lambda url, headers, timeout: _R(200, {"id": "someone-else", "aud": "authenticated"}))
+    with pytest.raises(jwt.InvalidTokenError):
+        auth.decode_token(tok(), _no_secret())

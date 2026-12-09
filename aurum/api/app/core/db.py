@@ -15,7 +15,10 @@ def get_engine() -> Engine | None:
     url = get_settings().database_url
     if not url:
         return None
-    return create_engine(url, pool_pre_ping=True, pool_size=5, max_overflow=5, connect_args={"connect_timeout": 5})
+    # prepare_threshold=None: the Supabase transaction pooler (port 6543) cannot use server-side prepared statements.
+    # Small pool: on Vercel each warm instance keeps at most 2 connections.
+    return create_engine(url, pool_pre_ping=True, pool_size=2, max_overflow=2, pool_recycle=300,
+                         connect_args={"connect_timeout": 5, "prepare_threshold": None})
 
 
 def get_conn() -> Iterator[Connection]:

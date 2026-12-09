@@ -1,7 +1,10 @@
 """Supabase Auth verification. AURUM shares the AROM TRADE login: the browser sends the Supabase access token,
 the API verifies its signature, issuer, audience and expiry before trusting anything in it."""
+import time
 from dataclasses import dataclass
 from functools import lru_cache
+
+import httpx
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -31,7 +34,7 @@ def decode_token(token: str, settings: Settings) -> dict:
     opts = {"require": ["exp", "sub", "aud"]}
     if alg == "HS256":
         if not settings.supabase_jwt_secret:
-            raise jwt.InvalidTokenError("HS256 token but no shared secret configured")
+            return verify_with_auth_server(token, settings)
         key = settings.supabase_jwt_secret
     elif alg in _ASYMMETRIC:
         if not settings.supabase_url:
@@ -41,6 +44,36 @@ def decode_token(token: str, settings: Settings) -> dict:
         raise jwt.InvalidTokenError(f"algorithm {alg!r} not accepted")
     return jwt.decode(token, key, algorithms=[alg], audience=settings.jwt_audience,
                       issuer=settings.jwt_issuer if settings.supabase_url else None, options=opts)
+
+
+_seen: dict[str, tuple[float, dict]] = {}
+
+
+def verify_with_auth_server(token: str, settings: Settings) -> dict:
+    """No shared secret configured: ask Supabase Auth itself (GET /auth/v1/user). Successful answers are cached
+    for 60 s per token so a page load does not call Auth once per request."""
+    now = time.time()
+    hit = _seen.get(token)
+    if hit and now - hit[0] < 60:
+        return hit[1]
+    if not (settings.supabase_url and settings.supabase_anon_key):
+        raise jwt.InvalidTokenError("HS256 token but neither a secret nor the Auth server is configured")
+    try:
+        r = httpx.get(settings.supabase_url.rstrip("/") + "/auth/v1/user", timeout=5,
+                      headers={"apikey": settings.supabase_anon_key, "Authorization": "Bearer " + token})
+    except httpx.HTTPError:
+        raise jwt.InvalidTokenError("Auth server unreachable") from None
+    if r.status_code != 200:
+        raise jwt.InvalidTokenError("Auth server rejected the token")
+    u = r.json()
+    unverified = jwt.decode(token, options={"verify_signature": False})
+    if u.get("id") != unverified.get("sub") or u.get("aud") != settings.jwt_audience:
+        raise jwt.InvalidTokenError("token / user mismatch")
+    claims = {"sub": u["id"], "email": u.get("email"), "role": unverified.get("role"), "aud": u.get("aud")}
+    if len(_seen) > 5000:
+        _seen.clear()
+    _seen[token] = (now, claims)
+    return claims
 
 
 def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
