@@ -166,7 +166,7 @@
     },
     {
       "source": "/aurum",
-      "destination": "/aurum-app/index.html"
+      "destination": "/aurum-app/"
     },
     {
       "source": "/aurum/:path*",
