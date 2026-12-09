@@ -1,0 +1,25 @@
+# AURUM ENGINE on one VPS. Nginx (see docs/DEPLOY-VPS.md) terminates HTTPS and proxies to web:3000 and api:8000.
+# Redis is included now so Phase 2 workers can start without changing the stack; the Phase 1 API does not need it.
+services:
+  api:
+    build: ./api
+    env_file: .env
+    restart: unless-stopped
+    ports: ["127.0.0.1:8000:8000"]
+    depends_on: [redis]
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_AURUM_API_URL: ${NEXT_PUBLIC_AURUM_API_URL}
+    restart: unless-stopped
+    ports: ["127.0.0.1:3000:3000"]
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped
+    volumes: ["redis-data:/data"]
+volumes:
+  redis-data:
