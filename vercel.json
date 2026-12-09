@@ -73,27 +73,6 @@
           "value": "public, max-age=3600"
         }
       ]
-    },
-    {
-      "source": "/aurum(/.*)?",
-      "headers": [
-        {
-          "key": "X-Content-Type-Options",
-          "value": "nosniff"
-        },
-        {
-          "key": "Referrer-Policy",
-          "value": "strict-origin-when-cross-origin"
-        },
-        {
-          "key": "X-Frame-Options",
-          "value": "DENY"
-        },
-        {
-          "key": "Permissions-Policy",
-          "value": "camera=(), microphone=(), geolocation=()"
-        }
-      ]
     }
   ],
   "redirects": [
@@ -158,25 +137,5 @@
       "destination": "https://t.me/aromxtradecommunity",
       "permanent": false
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/api/aurum/:path*",
-      "destination": "/api/aurum"
-    },
-    {
-      "source": "/aurum",
-      "destination": "/aurum-app/"
-    },
-    {
-      "source": "/aurum/:path*",
-      "destination": "/aurum-app/:path*"
-    }
-  ],
-  "functions": {
-    "api/aurum.py": {
-      "maxDuration": 30,
-      "excludeFiles": "{aurum-app,km,vendor,downloads,icons,logo,docs,api/_lib}/**"
-    }
-  }
+  ]
 }
