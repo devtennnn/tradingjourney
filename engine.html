@@ -102,6 +102,8 @@ const L = {
   riskCfg:'Risk limits',perTrade:'Risk per trade',daily:'Daily loss limit',maxPos:'Max positions',minRR:'Minimum R:R',consec:'Pause after losses',
   sampleNote:'Sample size',
   nowT:'Signal now',nowWait:'WAIT: no trade idea right now',validTill:'Valid until',why:'Why',adminOnly:'Admin only · test period',
+  trackT:'Signal results (in R)',trackNote:'Each approved signal is counted from the price at approval, with no break-even move and a 24 h time exit; stop and target are checked on 1-minute candles (worst case when one candle touches both). No money and no broker: R = result ÷ stop distance.',
+  tracking:'Tracking',outcome:'Outcome',totalR:'Total R',noTrack:'No finished signals yet: there is nothing to measure.',
   hidT:'Signals are in a test period',hidP:'BUY / SELL ideas are shown to the owner only while they are tested (backtest + 4 weeks). They open to members only after they pass. The analysis below is live.'},
  km:{navJournal:'កំណត់ហេតុ',navDesk:'AI Desk',navIntel:'AROM Intelligence',navEngine:'Engine',navPricing:'តម្លៃ',
   sub:'អ្វីដែលម៉ាស៊ីនមាសឃើញឥឡូវនេះ៖ ការវិភាគចុងក្រោយ ការសម្រេចចិត្ត និងហេតុផល ការត្រួតពិនិត្យហានិភ័យ និងគណនី paper (ក្លែងធ្វើ)។ ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ 5 នាទី។ WAIT គឺជាចម្លើយធម្មតា។',
@@ -121,6 +123,8 @@ const L = {
   riskCfg:'ដែនកំណត់ហានិភ័យ',perTrade:'ហានិភ័យក្នុងមួយ trade',daily:'ដែនកំណត់ខាតប្រចាំថ្ងៃ',maxPos:'Position អតិបរមា',minRR:'R:R អប្បបរមា',consec:'ផ្អាកក្រោយខាត',
   sampleNote:'ទំហំគំរូ',
   nowT:'Signal ឥឡូវ',nowWait:'WAIT៖ មិនទាន់មានឱកាស trade ទេ',validTill:'មានសុពលភាពដល់',why:'ហេតុផល',adminOnly:'សម្រាប់ admin ប៉ុណ្ណោះ · ដំណាក់កាលសាកល្បង',
+  trackT:'លទ្ធផល Signal (គិតជា R)',trackNote:'Signal ដែលបាន approve នីមួយៗ ត្រូវគិតពីតម្លៃពេល approve ដោយមិនរំកិល SL ទៅ break-even ហើយបិទដោយស្វ័យប្រវត្តិក្រោយ 24 ម៉ោង។ SL និង TP ពិនិត្យលើ candle 1 នាទី (បើ candle មួយប៉ះទាំងពីរ គិតថាប៉ះ SL)។ គ្មានលុយ និងគ្មាន broker៖ R = លទ្ធផល ÷ ចម្ងាយ SL។',
+  tracking:'កំពុងតាមដាន',outcome:'លទ្ធផល',totalR:'R សរុប',noTrack:'មិនទាន់មាន signal បញ្ចប់ទេ៖ គ្មានអ្វីត្រូវវាស់ទេ។',
   hidT:'Signal កំពុងស្ថិតក្នុងដំណាក់កាលសាកល្បង',hidP:'BUY / SELL បង្ហាញតែម្ចាស់ប៉ុណ្ណោះ ក្នុងពេលសាកល្បង (backtest + 4 សប្តាហ៍)។ វានឹងបើកឲ្យសមាជិកតែក្រោយពេលវាឆ្លងការសាកល្បងប៉ុណ្ណោះ។ ការវិភាគខាងក្រោមគឺផ្ទាល់។'}
 };
 const t = k => (L[S.lang][k] ?? L.en[k] ?? k);
@@ -158,12 +162,14 @@ function render(){
   // signal now: the newest risk-approved idea that is still valid, else the current decision (admin only; members get signals_hidden)
   if(D.signals_hidden) h += `<div class="card"><h2>${esc(t('hidT'))}</h2><p class="meta" style="margin:0">${esc(t('hidP'))}</p></div>`;
   else {
-    const nowS = Date.now(), act = (D.signals || []).find(s => s.status === 'RISK_APPROVED' && Date.parse(s.valid_until) > nowS);
+    const nowS = Date.now(), trk = ((D.signal_track || {}).open || [])[0];
+    const act = trk ? {...((D.signals || []).find(s => s.id === trk.signal_id) || {}), side:trk.side, entry:trk.entry, stop:trk.stop, tp:trk.tp, tracking:true}
+      : (D.signals || []).find(s => s.status === 'RISK_APPROVED' && Date.parse(s.valid_until) > nowS);
     if(act){
       const buy = act.side === 'BUY';
       h += `<div class="card"><h2>${esc(t('nowT'))} <span class="meta">· ${esc(t('adminOnly'))}</span></h2>
-        <p style="margin:0 0 10px;font-size:28px;font-weight:800;color:${buy ? 'var(--green)' : 'var(--red)'}">${buy ? 'BUY' : 'SELL'} XAUUSD ${chip(String(act.grade || '').replace('A_PLUS', 'A+'), 'ok')}</p>
-        ${kv([[t('entry'), n2(act.entry)], [t('stop'), n2(act.stop)], [t('tp'), n2(act.tp)], [t('rr'), n2(act.rr)], [t('validTill'), esc(ts(act.valid_until))]])}
+        <p style="margin:0 0 10px;font-size:28px;font-weight:800;color:${buy ? 'var(--green)' : 'var(--red)'}">${buy ? 'BUY' : 'SELL'} XAUUSD ${act.grade ? chip(String(act.grade).replace('A_PLUS', 'A+'), 'ok') : ''} ${act.tracking ? chip(t('tracking'), 'blue') : ''}</p>
+        ${kv([[t('entry'), n2(act.entry)], [t('stop'), n2(act.stop)], [t('tp'), n2(act.tp)], [t('rr'), n2(act.rr)]].concat(act.tracking ? [] : [[t('validTill'), esc(ts(act.valid_until))]]))}
         <p class="meta" style="margin:10px 0 0">${esc(t('why'))}: ${esc(act.reason || '')}</p></div>`;
     } else h += `<div class="card"><h2>${esc(t('nowT'))} <span class="meta">· ${esc(t('adminOnly'))}</span></h2>
         <p style="margin:0 0 6px;font-size:22px;font-weight:800">${chip('WAIT', 'mid')} ${esc(t('nowWait'))}</p><p class="meta" style="margin:0">${esc(dec?.reason || '')}</p></div>`;
@@ -189,13 +195,25 @@ function render(){
   h += `<div class="g2"><div class="card"><h2>${esc(t('agents'))}</h2>${table([t('agent'), t('status'), t('findings'), t('ms')], runs)}</div>
     <div class="card"><h2>${esc(t('agree'))}</h2><p style="margin:0 0 12px;line-height:2">${agTxt || esc(t('none'))}</p><h2>${esc(t('blocking'))}</h2>${blk || `<p class="empty">${esc(t('none'))}</p>`}</div></div>`;
   if(!D.signals_hidden){
+  // Phase 3: signal outcomes in R
+  const TK = D.signal_track || {}, TM = TK.performance || {};
+  const tkRows = (TK.recent || []).map(x => `<tr><td>${esc(ts(x.opened_at))}</td><td>${chip(x.side, x.side === 'BUY' ? 'ok' : 'bad')}</td><td class="n">${n2(x.entry)}</td><td class="n">${n2(x.stop)}</td><td class="n">${n2(x.tp)}</td><td>${chip(x.status === 'OPEN' ? t('tracking') : (x.close_reason || x.status), stCls(x.status === 'OPEN' ? 'OPEN' : x.close_reason))}</td><td class="n">${x.close_price == null ? '—' : n2(x.close_price)}</td><td class="n">${rr(x.r_multiple)}</td></tr>`);
+  h += `<div class="card"><h2>${esc(t('trackT'))}</h2>${TM.sample_note ? `<div class="warn">${esc(t('sampleNote'))}: ${esc(TM.sample_note)}</div>` : ''}
+    ${TM.trades ? `<div class="tiles" style="margin:0 0 12px">
+      <div class="tile"><small>${esc(t('closed'))}</small><b>${esc(TM.trades)}</b></div><div class="tile"><small>${esc(t('win'))}</small><b>${pct(TM.win_rate)}</b></div>
+      <div class="tile"><small>${esc(t('exp'))}</small><b>${rr(TM.expectancy_r)}</b></div><div class="tile"><small>${esc(t('totalR'))}</small><b>${rr(TM.total_r)}</b></div>
+      <div class="tile"><small>${esc(t('pf'))}</small><b>${n2(TM.profit_factor)}</b></div><div class="tile"><small>${esc(t('dd'))}</small><b>${n2(TM.max_drawdown_r)} R</b></div>
+      <div class="tile"><small>${esc(t('streak'))}</small><b>${esc(TM.longest_losing_streak)}</b></div></div>` : `<p class="empty" style="margin-bottom:10px">${esc(t('noTrack'))}</p>`}
+    ${tkRows.length ? table([t('opened'), t('side'), t('entry'), t('stop'), t('tp'), t('outcome'), t('exit'), 'R'], tkRows) : ''}
+    <p class="meta" style="margin:10px 0 0">${esc(t('trackNote'))}</p></div>`;
   // signals + risk
   const sig = (D.signals || []).map(s => `<tr><td>${esc(ts(s.created_at))}</td><td>${chip(s.side, s.side === 'BUY' ? 'ok' : 'bad')}</td><td>${esc(s.grade || '')} ${esc(s.score ?? '')}</td><td>${chip(s.status, stCls(s.status))}</td><td class="n">${n2(s.entry)}</td><td class="n">${n2(s.stop)}</td><td class="n">${n2(s.tp)}</td><td class="n">${n2(s.rr)}</td><td class="meta">${esc(s.closed_note || s.reason || '')}</td></tr>`);
   h += `<div class="card"><h2>${esc(t('signals'))}</h2>${sig.length ? table([t('created'), t('side'), t('score'), t('status'), t('entry'), t('stop'), t('tp'), t('rr'), t('reason')], sig) : `<p class="empty">${esc(t('noSig'))}</p>`}</div>`;
   const rk = (D.risk || []).map(r => `<tr><td>${esc(ts(r.at))}</td><td>${chip(r.status, stCls(r.status))}</td><td class="n">${r.size?.lots != null ? esc(r.size.lots) : 'R:R ' + n2(r.exec?.rr)}</td><td>${esc((r.failed || []).join(', ') || '—')}</td></tr>`);
   h += `<div class="g2"><div class="card"><h2>${esc(t('risk'))}</h2>${rk.length ? table([t('when'), t('status'), t('lots'), t('failedChecks')], rk) : `<p class="empty">${esc(t('noRisk'))}</p>`}</div>
     <div class="card"><h2>${esc(t('riskCfg'))}</h2>${kv([[t('perTrade'), pct(E.risk_pct) + ' (max ' + pct(E.max_risk_pct) + ')'], [t('daily'), pct(E.daily_loss_pct)], [t('maxPos'), esc(E.max_positions ?? '—')], [t('minRR'), esc(E.min_rr ?? '—')], [t('consec'), esc(E.max_consec_losses ?? '—')]])}</div></div>`;
-  // paper account + performance
+  // paper account + performance (not shown in SIGNAL_ONLY unless paper trades exist)
+  if(E.mode !== 'SIGNAL_ONLY' || P.closed || P.open){
   h += `<div class="card"><h2>${esc(t('paper'))}</h2><div class="tiles" style="margin:0">
     <div class="tile"><small>${esc(t('balance'))}</small><b>${money(P.balance)}</b></div><div class="tile"><small>${esc(t('start'))}</small><b>${money(P.start_balance)}</b></div>
     <div class="tile"><small>${esc(t('pnl'))}</small><b style="color:${Number(P.realized_pnl) < 0 ? 'var(--red)' : Number(P.realized_pnl) > 0 ? 'var(--green)' : 'inherit'}">${money(P.realized_pnl)}</b></div>
@@ -208,6 +226,7 @@ function render(){
   } else h += `<div class="card"><h2>${esc(t('perf'))}</h2><p class="empty">${esc(t('noTrades'))}</p></div>`;
   const tr = (P.trades || []).map(x => `<tr><td>${esc(ts(x.opened_at))}</td><td>${chip(x.side, x.side === 'BUY' ? 'ok' : 'bad')}</td><td class="n">${esc(x.lots)}</td><td class="n">${n2(x.entry)}</td><td class="n">${n2(x.stop)}${x.be_moved ? ' <span class="meta">BE</span>' : ''}</td><td class="n">${n2(x.tp)}</td><td>${chip(x.status === 'OPEN' ? 'OPEN' : (x.close_reason || x.status), stCls(x.status === 'OPEN' ? 'OPEN' : x.close_reason))}</td><td class="n">${x.close_price == null ? '—' : n2(x.close_price)}</td><td class="n">${money(x.pnl)}</td><td class="n">${rr(x.r_multiple)}</td></tr>`);
   if(tr.length) h += `<div class="card"><h2>${esc(t('tradesT'))}</h2>${table([t('opened'), t('side'), t('lots'), t('entry'), t('stop'), t('tp'), t('status'), t('exit'), 'P&L', 'R'], tr)}</div>`;
+  }
   }
   const ev = (E.events || []).map(e => `<tr><td>${esc(ts(e.at))}</td><td>${esc(e.component)}</td><td>${chip(e.level, e.level === 'warn' ? 'mid' : 'bad')}</td><td>${esc(e.code)}</td></tr>`);
   h += `<div class="card"><h2>${esc(t('events'))}</h2>${ev.length ? table([t('when'), t('comp'), t('status'), t('code')], ev) : `<p class="empty">${esc(t('noEv'))}</p>`}</div>`;

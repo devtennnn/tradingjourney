@@ -22,6 +22,21 @@ export function openTrade({ signal, res, spec, tickValue, commissionPerLot = 0, 
   } };
 }
 
+/**
+ * SIGNAL_ONLY outcome tracking (AI Desk v2): an approved signal is recorded as if entered at the executable price the risk check used,
+ * with no money involved. Units: 1 unit, tick 0.01 worth 0.01, so pnl = the price move per ounce and r_multiple = move / stop distance.
+ * It is then managed by manage() on M1 candles like a paper trade (pass { beAtR: 0 }: no break-even move is assumed for members).
+ */
+export function openSignalTrack({ signal, res, symbol, now }) {
+  if (!res || res.status !== "APPROVED" || !res.exec) return { error: "signal not approved" };
+  const entry = num(res.exec.entry), stop = num(res.exec.stop), tp = num(res.exec.tp), risk = Math.abs(entry - stop);
+  if (![entry, stop, tp].every(Number.isFinite) || !(risk > 0)) return { error: "approved signal is missing a price" };
+  return { trade: {
+    signal_id: signal.id, dedupe_key: signal.dedupe_key, mode: "SIGNAL_ONLY", symbol, side: signal.side, lots: 1, entry, stop, initial_stop: stop, tp,
+    status: "OPEN", opened_at: now, risk_amount: rp(risk), tick_size: 0.01, tick_value: 0.01, commission: 0, spread: num(res.exec.spread) || 0, be_moved: false, last_checked_at: now,
+  } };
+}
+
 /** Money result of closing at `exit`: price distance in ticks × tick value × lots, minus the round-turn commission. */
 export function pnlOf(t, exit) {
   const dir = t.side === "BUY" ? 1 : -1;

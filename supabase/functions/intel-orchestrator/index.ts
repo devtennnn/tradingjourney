@@ -18,7 +18,7 @@ import { orchestrate, reviewInput, validateReview, engineBias, REVIEW_SYS } from
 import { chat } from "../_shared/intel/llm.mjs";
 import { decide, signalUpdate } from "../_shared/intel/score.mjs";
 import { assess, assessSignal, riskConfig, tradeState, paperSpec, quoteFromMarket } from "../_shared/intel/risk.mjs";
-import { openTrade, manage, pickBars, paperStats } from "../_shared/intel/paper.mjs";
+import { openTrade, openSignalTrack, manage, pickBars, paperStats } from "../_shared/intel/paper.mjs";
 import { metrics } from "../_shared/intel/performance.mjs";
 
 const env = (k, d = "") => Deno.env.get(k) ?? d;
@@ -210,12 +210,13 @@ async function riskStep(now) {
 
 // AI Desk v2: SIGNAL_ONLY publishes BUY / SELL ideas without sizing (no lot, margin, contract specification or account needed).
 async function signalOnlyStep(pend, o, now) {
-  const [ans, { data: act, error: ae }] = await Promise.all([
+  const [ans, { data: act, error: ae }, { data: trk, error: te }] = await Promise.all([
     marketQuote(SYMBOL).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
     db.from("intel_signals").select("dedupe_key").eq("symbol", SYMBOL).eq("status", "RISK_APPROVED"),
+    db.from("intel_trades").select("dedupe_key").eq("mode", "SIGNAL_ONLY").eq("status", "OPEN"),
   ]);
   const { quote, error: qe } = quoteFromMarket(ans, null);
-  const st = ae ? null : { activeKeys: (act || []).map((r) => r.dedupe_key).filter(Boolean) };
+  const st = ae || te ? null : { activeKeys: [...(act || []), ...(trk || [])].map((r) => r.dedupe_key).filter(Boolean), openSignals: (trk || []).length };
   const out = [];
   for (const x of pend) {
     const signal = { ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) };
@@ -224,10 +225,21 @@ async function signalOnlyStep(pend, o, now) {
       inputs: { quote, quote_error: qe || null, active_signals: st ? st.activeKeys.length : null } });
     if (ie) throw new Error("assessment insert: " + ie.message);
     const ok = res.status === "APPROVED";
-    const note = ok ? `signal approved: ${x.side} entry ${res.exec.entry}, stop ${res.exec.stop}, target ${res.exec.tp}, RR ${res.exec.rr} after spread ${res.exec.spread}` : `signal rejected: ${res.failed.join(", ")}`;
-    await db.from("intel_signals").update({ status: ok ? "RISK_APPROVED" : "RISK_REJECTED", closed_note: note.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", x.id).eq("status", "PENDING_RISK");
+    let status = ok ? "RISK_APPROVED" : "RISK_REJECTED", track = null;
+    let note = ok ? `signal approved: ${x.side} entry ${res.exec.entry}, stop ${res.exec.stop}, target ${res.exec.tp}, RR ${res.exec.rr} after spread ${res.exec.spread}` : `signal rejected: ${res.failed.join(", ")}`;
+    if (ok) {   // Phase 3: track the outcome in R from the price the check used (no money, no broker)
+      const ot = openSignalTrack({ signal: x, res, symbol: SYMBOL, now });
+      if (ot.trade) {
+        const row = { ...ot.trade, opened_at: new Date(now * 1000).toISOString(), last_checked_at: new Date(now * 1000).toISOString() };
+        const { data: tr, error: te2 } = await db.from("intel_trades").insert(row).select("id").single();
+        if (te2) note += ` · not tracked: ${te2.message.slice(0, 80)}`;
+        else { status = "EXECUTED"; track = tr.id; note += " · tracking"; st.openSignals++;
+          await event("info", "SIGNAL_TRACKED", `${row.side} @ ${row.entry} stop ${row.stop} target ${row.tp}`, { trade_id: tr.id, signal_id: x.id }); }
+      } else note += ` · not tracked: ${ot.error}`;
+    }
+    await db.from("intel_signals").update({ status, closed_note: note.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", x.id).eq("status", "PENDING_RISK");
     if (ok && st) st.activeKeys.push(x.dedupe_key);
-    out.push({ signal_id: x.id, status: res.status, failed: res.failed, rr: res.exec?.rr ?? null });
+    out.push({ signal_id: x.id, status: res.status, failed: res.failed, rr: res.exec?.rr ?? null, track_id: track });
   }
   return { mode: o.mode, assessed: out };
 }
@@ -235,7 +247,7 @@ async function signalOnlyStep(pend, o, now) {
 // Phase 9: manage open paper trades on the closed M1 candles intel-data stores (no extra provider calls).
 const sec = (x) => (x ? Math.floor(Date.parse(x) / 1000) : null);
 async function manageTrades(now) {
-  const { data: open, error } = await db.from("intel_trades").select("*").eq("mode", "PAPER_TRADING").eq("status", "OPEN");
+  const { data: open, error } = await db.from("intel_trades").select("*").in("mode", ["PAPER_TRADING", "SIGNAL_ONLY"]).eq("status", "OPEN");
   if (error) { await event("error", "TRADES_READ_FAILED", error.message.slice(0, 200)); return { error: "trades_read_failed" }; }
   if (!open || !open.length) return null;
   try {
@@ -246,12 +258,14 @@ async function manageTrades(now) {
     for (const r of open) {
       const tr = { ...r, entry: +r.entry, stop: +r.stop, initial_stop: +r.initial_stop, tp: +r.tp, lots: +r.lots, risk_amount: +r.risk_amount, tick_size: +r.tick_size, tick_value: +r.tick_value,
         commission: +r.commission || 0, spread: +r.spread || 0, opened_at: sec(r.opened_at), last_checked_at: sec(r.last_checked_at) };
-      const { trade: t, events } = manage(tr, bars, now);
+      const sigMode = r.mode === "SIGNAL_ONLY";
+      const { trade: t, events } = manage(tr, bars, now, sigMode ? { beAtR: 0 } : {});
       const upd = { stop: t.stop, be_moved: t.be_moved, last_checked_at: new Date(t.last_checked_at * 1000).toISOString(), bars_source: bars.at(-1)?.source || null };
       if (t.status === "CLOSED") Object.assign(upd, { status: "CLOSED", closed_at: new Date(t.closed_at * 1000).toISOString(), close_price: t.close_price, close_reason: t.close_reason, pnl: t.pnl, r_multiple: t.r_multiple });
       const { error: ue } = await db.from("intel_trades").update(upd).eq("id", r.id).eq("status", "OPEN");
       if (ue) throw new Error("trade update: " + ue.message);
-      for (const e of events) await event(e.code === "TIME_STOP_NO_PRICE" ? "warn" : "info", e.code, e.code === "TRADE_CLOSED" ? `${r.side} ${r.lots} closed ${e.reason} @ ${e.price}, P&L ${e.pnl} USD` : (e.detail || e.code), { trade_id: r.id });
+      for (const e of events) await event(e.code === "TIME_STOP_NO_PRICE" ? "warn" : "info", sigMode && e.code === "TRADE_CLOSED" ? "SIGNAL_CLOSED" : e.code,
+        e.code === "TRADE_CLOSED" ? (sigMode ? `${r.side} signal closed ${e.reason} @ ${e.price}, ${t.r_multiple} R` : `${r.side} ${r.lots} closed ${e.reason} @ ${e.price}, P&L ${e.pnl} USD`) : (e.detail || e.code), { trade_id: r.id });
       if (!bars.length && now - tr.last_checked_at > 1800) await event("warn", "TRADE_NO_BARS", "no M1 candles to manage an open paper trade for 30 min", { trade_id: r.id });
       out.push({ trade_id: r.id, status: t.status, reason: t.close_reason || null, pnl: t.pnl ?? null, be: t.be_moved });
     }
@@ -313,7 +327,12 @@ async function latest(who) {
   if (who !== "admin") return { ...an, age_s: age, stale: age > 900, engine: { ...engine, spec_missing: [] }, signals_hidden: true,
     runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [],
     decision: null, signals: [], risk: [], paper: null };
-  return { ...an, age_s: age, stale: age > 900, engine, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
+  // Phase 3: SIGNAL_ONLY outcomes in R (admin only)
+  const { data: st } = await db.from("intel_trades").select("id,signal_id,side,entry,stop,tp,status,opened_at,closed_at,close_price,close_reason,r_multiple,pnl,risk_amount")
+    .eq("mode", "SIGNAL_ONLY").order("opened_at", { ascending: false }).limit(500);
+  const sigRows = (st || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), r_multiple: t.r_multiple === null ? null : Number(t.r_multiple), closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null }));
+  const signal_track = { performance: metrics(sigRows, {}), open: sigRows.filter((t) => t.status === "OPEN"), recent: (st || []).slice(0, 20) };
+  return { ...an, age_s: age, stale: age > 900, engine, signal_track, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
     paper: { ...paperStats(trs || [], Number(c.intel_paper_balance) || 0), trades: (trs || []).slice(0, 20),
       performance: metrics((trs || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), r_multiple: t.r_multiple === null ? null : Number(t.r_multiple),
         closed_at: t.closed_at ? Math.floor(Date.parse(t.closed_at) / 1000) : null })), { startBalance: Number(c.intel_paper_balance) || 0 }) } };

@@ -119,7 +119,7 @@ test('paper spec comes only from owner settings; SiftingIO quote needs bid, ask,
 
 // AI Desk v2 · SIGNAL_ONLY: no contract specs, account or lot size involved
 const sigRun = (o = {}) => R.assessSignal({ signal: signal(o.signal), quote: o.quote === undefined ? quote() : o.quote,
-  state: o.state === undefined ? { activeKeys: [] } : o.state, config: { mode: 'SIGNAL_ONLY', ...(o.config || {}) }, now: NOW });
+  state: o.state === undefined ? { activeKeys: [], openSignals: 0 } : o.state, config: { mode: 'SIGNAL_ONLY', ...(o.config || {}) }, now: NOW });
 
 test('SIGNAL_ONLY: approved without specs, account or lot size', () => {
   const x = sigRun({ quote: { bid: 4200.0, ask: 4200.3, time: NOW - 2 } });   // no lossTickValue needed
@@ -138,7 +138,7 @@ test('SIGNAL_ONLY: RR below 2 after spread, wide spread, price past stop, duplic
   assert.ok(sigRun({ signal: { tp: 4215 } }).failed.includes('RR_AFTER_SPREAD'));
   assert.ok(sigRun({ quote: { bid: 4200, ask: 4204, time: NOW - 2 } }).failed.includes('SPREAD'));
   assert.ok(sigRun({ quote: { bid: 4189, ask: 4189.3, time: NOW - 2 } }).failed.includes('PRICE_IN_RANGE'));
-  assert.deepEqual(sigRun({ state: { activeKeys: ['XAUUSD|BUY|CRT|H1|1'] } }).failed, ['DUPLICATE']);
+  assert.deepEqual(sigRun({ state: { activeKeys: ['XAUUSD|BUY|CRT|H1|1'], openSignals: 0 } }).failed, ['DUPLICATE']);
   assert.ok(sigRun({ state: null }).failed.includes('DUPLICATE'));
   assert.ok(sigRun({ config: { killSwitch: true } }).failed.includes('KILL_SWITCH'));
   assert.ok(sigRun({ signal: { valid_until: NOW - 1 } }).failed.includes('SIGNAL'));
@@ -147,4 +147,9 @@ test('SIGNAL_ONLY: RR below 2 after spread, wide spread, price past stop, duplic
 test('SIGNAL_ONLY: SELL fills at the bid', () => {
   const x = sigRun({ signal: { side: 'SELL', stop: 4210, tp: 4170 } });
   assert.equal(x.status, 'APPROVED', JSON.stringify(x.failed)); assert.equal(x.exec.entry, 4200);
+});
+
+test('SIGNAL_ONLY: only one active tracked signal at a time', () => {
+  assert.deepEqual(sigRun({ state: { activeKeys: [], openSignals: 1 } }).failed, ['OPEN_SIGNALS']);
+  assert.ok(sigRun({ state: { activeKeys: [] } }).failed.includes('OPEN_SIGNALS'));     // count unknown → rejected
 });
