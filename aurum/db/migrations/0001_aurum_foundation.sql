@@ -152,7 +152,7 @@ create index if not exists trading_signals_recent on aurum.trading_signals (crea
 create index if not exists trading_signals_open on aurum.trading_signals (status) where status in ('PENDING', 'ACTIVE', 'PARTIAL_TP');
 
 -- the original parameters can never change; only status / close fields move
-create or replace function aurum.signals_immutable() returns trigger language plpgsql as $$
+create or replace function aurum.signals_immutable() returns trigger language plpgsql set search_path = '' as $$
 begin
   if (new.instrument, new.direction, new.timeframe, new.entry_low, new.entry_high, new.stop_loss, new.take_profit,
       new.strategy, new.setup_score, new.risk_reward, new.evidence, new.invalidation, new.created_at, new.expires_at,
