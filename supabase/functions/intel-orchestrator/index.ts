@@ -116,7 +116,8 @@ async function store(a, snap, review, reviewRuns, t0) {
 async function decision(analysisId, a, snap, now) {
   try {
     const { intel_trading_mode: mode } = await cfg(["intel_trading_mode"]);
-    const d = decide(snap, a, now, (mode || "PAPER_TRADING") === "PAPER_TRADING" ? { gates: { executable: false } } : {});
+    // PAPER_TRADING and SIGNAL_ONLY: the risk engine checks the live bid / ask itself (QUOTE / SPREAD), so the MT5-only gate is not used
+    const d = decide(snap, a, now, ["PAPER_TRADING", "SIGNAL_ONLY"].includes(mode || "PAPER_TRADING") ? { gates: { executable: false } } : {});
     const { data: row, error } = await db.from("intel_decisions").insert({ analysis_id: analysisId, symbol: SYMBOL, decision: d.decision, setup_decision: d.setup_decision, side: d.side,
       score: d.score, grade: d.grade, reason: d.reason, gates: d.gates, sides: d.sides, plan: d.plan }).select("id").single();
     if (error) throw new Error("decision insert: " + error.message);
@@ -284,7 +285,7 @@ async function session({ force = false } = {}) {
     reviewer_runs: reviewRuns.map((u) => ({ status: u.status, ms: u.ms, tokens: [u.tin, u.tout], cost: u.cost ?? null, error: u.error, usage_keys: u.usage_keys })), ms: Date.now() - t0 };
 }
 
-async function latest() {
+async function latest(who) {
   const { data: an } = await db.from("market_analyses").select("*").eq("symbol", SYMBOL).order("at", { ascending: false }).limit(1).maybeSingle();
   if (!an) return { status: "NO_ANALYSIS" };
   const [{ data: runs }, { data: findings }] = await Promise.all([
@@ -308,6 +309,10 @@ async function latest() {
   const engine = { mode: o.mode, kill_switch: o.killSwitch, live_enabled: false, risk_pct: o.riskPct, max_risk_pct: o.maxRiskPct, daily_loss_pct: o.dailyLossPct,
     max_positions: o.maxPositions, min_rr: o.minRR, max_consec_losses: o.maxConsecLosses, spec_ready: missing.length === 0, spec_missing: missing, events: ev || [] };
   const age = Math.round((Date.now() - Date.parse(an.at)) / 1000);
+  // before a strategy passes the live gate, BUY / SELL ideas are for the owner (admin) only: members see the analysis, not the signals
+  if (who !== "admin") return { ...an, age_s: age, stale: age > 900, engine: { ...engine, spec_missing: [] }, signals_hidden: true,
+    runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [],
+    decision: null, signals: [], risk: [], paper: null };
   return { ...an, age_s: age, stale: age > 900, engine, runs: (() => { let k = 0; return (runs || []).map((r) => (r.kind === "llm" ? { ...r, agent: `AROM reviewer ${++k}` } : r)); })(), findings: findings || [], decision: dec || null, signals: sig || [], risk: rk || [],
     paper: { ...paperStats(trs || [], Number(c.intel_paper_balance) || 0), trades: (trs || []).slice(0, 20),
       performance: metrics((trs || []).map((t) => ({ ...t, pnl: t.pnl === null ? null : Number(t.pnl), r_multiple: t.r_multiple === null ? null : Number(t.r_multiple),
@@ -321,7 +326,8 @@ async function allowed(req) {
   const { data: { user } } = await uc.auth.getUser();
   if (!user) return null;
   const { data: p } = await db.from("profiles").select("is_admin,ultra_until").eq("id", user.id).maybeSingle();
-  return p && (p.is_admin === true || (p.ultra_until && new Date(p.ultra_until) > new Date())) ? "member" : null;
+  if (p && p.is_admin === true) return "admin";
+  return p && p.ultra_until && new Date(p.ultra_until) > new Date() ? "member" : null;
 }
 
 Deno.serve(async (req) => {
@@ -331,7 +337,7 @@ Deno.serve(async (req) => {
   try {
     if (url.searchParams.get("run")) { if (who !== "cron") return json({ error: "cron_only" }, 403); return json(await session()); }
     if (url.searchParams.get("test") === "review") { if (who !== "cron") return json({ error: "cron_only" }, 403); return json(await session({ force: true })); }
-    if (url.searchParams.get("latest")) return json(await latest());
+    if (url.searchParams.get("latest")) return json(await latest(who === "cron" ? "admin" : who));
     return json({ error: "unknown_action" }, 400);
   } catch (e) {
     await event("error", "ORCHESTRATOR_CRASH", String(e?.message || e).slice(0, 300)).catch(() => {});
