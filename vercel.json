@@ -75,7 +75,7 @@
       ]
     },
     {
-      "source": "/aurum/(.*)",
+      "source": "/aurum(/.*)?",
       "headers": [
         {
           "key": "X-Content-Type-Options",
