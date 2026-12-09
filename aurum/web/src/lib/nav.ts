@@ -2,20 +2,19 @@
 // A section whose phase is not done shows what is planned, never placeholder numbers.
 export type Section = { slug: string; label: string; phase: number; summary: string; planned: string[] };
 
-export const CURRENT_PHASE = 2;
+export const CURRENT_PHASE = 3;
 
 export const SECTIONS: Section[] = [
-  { slug: "", label: "Dashboard", phase: 1, summary: "XAUUSD market data, your account, plan and system status.",
-    planned: ["D1 / H4 / H1 / M15 bias (Phase 3)",
-              "Engine status, agent activity and latest decision (Phase 4)", "Active signals, news and signal performance (Phase 5)"] },
+  { slug: "", label: "Dashboard", phase: 1, summary: "XAUUSD market data, multi-timeframe structure, your account, plan and system status.",
+    planned: ["Engine status, agent activity and latest decision (Phase 4)", "Active signals, news and signal performance (Phase 5)"] },
   { slug: "engine", label: "AI Engine", phase: 4, summary: "Nine agents analyse gold; the chief agent decides BUY, SELL, WAIT or DATA_UNAVAILABLE.",
     planned: ["Status of each agent", "Analysis progress", "Findings, supporting and contradicting evidence", "Final decision and decision history"] },
   { slug: "signals", label: "Signal Center", phase: 5, summary: "Every signal with its full lifecycle, from PENDING to TP / SL / EXPIRED.",
     planned: ["Active and historical signals", "BUY / SELL / WAIT filters", "Signal details and evidence", "Transparent performance"] },
   { slug: "analysis", label: "Market Analysis", phase: 3, summary: "Interactive XAUUSD chart with structure and liquidity drawn on it.",
-    planned: ["Candles on M5 / M15 / H1 / H4 / D1", "EMA 20 / 50 / 200", "FVG, order blocks, liquidity levels", "BOS / CHoCH markers"] },
-  { slug: "liquidity", label: "Liquidity Scanner", phase: 3, summary: "Buy-side and sell-side liquidity, sweeps and inducement across timeframes.",
-    planned: ["Equal highs / lows and session extremes", "Recent sweeps", "Premium / discount zones"] },
+    planned: ["AI Engine evidence drawn on the chart (Phase 4)", "Signal entry, stop and targets on the chart (Phase 5)"] },
+  { slug: "liquidity", label: "Liquidity Scanner", phase: 3, summary: "Buy-side and sell-side liquidity and sweeps on each timeframe.",
+    planned: ["Inducement detection (Phase 4)", "Alerts when a level is swept (Phase 5)"] },
   { slug: "news", label: "News Intelligence", phase: 5, summary: "CPI, NFP, FOMC, PCE and Fed decisions, with the trading restrictions they cause.",
     planned: ["Economic calendar with impact", "News lock windows", "USD strength context"] },
   { slug: "strategy-lab", label: "Strategy Lab", phase: 6, summary: "Pick a strategy, set its parameters and compare it with others.",

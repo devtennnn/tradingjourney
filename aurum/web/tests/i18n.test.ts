@@ -20,3 +20,8 @@ test("placeholders are filled and footer keeps the disclaimer", () => {
   assert.ok(translate("km", "lastClose", { tf: "M5" }).includes("M5"));
   assert.ok(translate("km", "footer").includes("មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ"));
 });
+
+test("Phase 3 keeps the no-signal notice in both languages", () => {
+  assert.ok(translate("en", "analysisOnly").includes("No BUY / SELL signal"));
+  assert.ok(translate("km", "analysisOnly").includes("BUY / SELL"));
+});

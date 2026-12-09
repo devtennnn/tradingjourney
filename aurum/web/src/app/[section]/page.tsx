@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { MarketAnalysis, SignInGate } from "@/components/analysis";
+import { LiquidityScanner } from "@/components/liquidity";
 import { Planned, SectionHeader } from "@/components/planned";
 import { SECTIONS, sectionBySlug } from "@/lib/nav";
 
@@ -18,6 +20,8 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   return (
     <div className="space-y-5">
       <SectionHeader s={s} />
+      {s.slug === "analysis" && <SignInGate><MarketAnalysis /></SignInGate>}
+      {s.slug === "liquidity" && <SignInGate><LiquidityScanner /></SignInGate>}
       <Planned s={s} />
     </div>
   );
