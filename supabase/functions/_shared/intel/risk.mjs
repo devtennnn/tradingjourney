@@ -158,7 +158,7 @@ export function assess({ signal, account, spec, quote, state, config, now }) {
  * What is still required: kill switch off, an open PENDING_RISK signal, a fresh real bid / ask, the price still between stop and target,
  * reward : risk after the spread >= minRR, a spread no larger than maxSpreadRiskFrac of the stop distance,
  * and no other active (RISK_APPROVED) signal with the same setup key.
- *   state {activeKeys[]} (dedupe keys of signals already approved and still open)
+ *   state {activeKeys[], openSignals} (dedupe keys of signals still active, and how many tracked signals are open)
  * -> { status: APPROVED | REJECTED, failed, checks, exec, size: null, mode: "SIGNAL_ONLY" }
  */
 export function assessSignal({ signal, quote, state, config, now }) {
@@ -176,6 +176,8 @@ export function assessSignal({ signal, quote, state, config, now }) {
   else if (!fin(quote.time) || now - quote.time > o.quoteMaxAgeS) qErr = `quote older than ${o.quoteMaxAgeS} s`;
   add("QUOTE", !qErr, qErr || `bid ${quote.bid} / ask ${quote.ask}`);
   const keys = state && Array.isArray(state.activeKeys) ? state.activeKeys : null;
+  const openN = state && Number.isFinite(state.openSignals) ? state.openSignals : null;
+  add("OPEN_SIGNALS", openN !== null && openN < o.maxPositions, openN === null ? "tracked signals unavailable" : `${openN} active (max ${o.maxPositions})`);
   add("DUPLICATE", !!keys && !keys.includes(sig.dedupe_key), !keys ? "active signals unavailable" : keys.includes(sig.dedupe_key) ? "this setup already has an active signal" : "none");
   let exec = null;
   if (sigOk && !qErr) {

@@ -58,3 +58,23 @@ test('stored candles: one series, latest feed source wins per time; stats', () =
   const st = P.paperStats([{ status: 'CLOSED', pnl: 150, r_multiple: 3 }, { status: 'CLOSED', pnl: -50, r_multiple: -1 }, { status: 'OPEN' }], 10000);
   assert.equal(st.balance, 10100); assert.equal(st.win_rate, 50); assert.equal(st.avg_r, 1); assert.equal(st.open, 1); assert.match(st.note, /30/);
 });
+
+// AI Desk v2 Phase 3 · SIGNAL_ONLY outcome tracking in R (no money)
+const sres = (o = {}) => ({ status: 'APPROVED', size: null, exec: { entry: 4200.3, stop: 4190.3, tp: 4230.3, spread: 0.3 }, ...o });
+const strack = () => P.openSignalTrack({ signal: { id: 's9', side: 'BUY', dedupe_key: 'k9' }, res: sres(), symbol: 'XAUUSD', now: T0 }).trade;
+
+test('signal track: opens from the approved price, 1 unit, risk = stop distance', () => {
+  const t = strack();
+  assert.equal(t.mode, 'SIGNAL_ONLY'); assert.equal(t.status, 'OPEN'); assert.equal(t.entry, 4200.3); assert.equal(t.risk_amount, 10);
+  assert.ok(P.openSignalTrack({ signal: sig, res: { status: 'REJECTED' }, symbol: 'XAUUSD', now: T0 }).error);
+  assert.ok(P.openSignalTrack({ signal: sig, res: sres({ exec: { entry: 4200, stop: 4200, tp: 4230 } }), symbol: 'XAUUSD', now: T0 }).error);
+});
+
+test('signal track: target = +3 R, stop = −1 R, no break-even move', () => {
+  const win = P.manage(strack(), [bar(0, 4200.5, 4210, 4199, 4209), bar(1, 4209, 4230.5, 4208, 4229)], T0 + 300, { beAtR: 0 }).trade;
+  assert.equal(win.close_reason, 'TARGET'); assert.equal(win.r_multiple, 3);
+  // +1R then back to the stop: with beAtR 0 it is a full −1R loss, not break-even
+  const back = P.manage(strack(), [bar(0, 4200.5, 4212, 4200, 4211), bar(1, 4211, 4211, 4189, 4190)], T0 + 300, { beAtR: 0 });
+  assert.equal(back.trade.close_reason, 'STOP'); assert.equal(back.trade.r_multiple, -1);
+  assert.ok(!back.events.some((e) => e.code === 'STOP_TO_BREAKEVEN'));
+});
