@@ -88,6 +88,41 @@
       "permanent": true
     },
     {
+      "source": "/analysis",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/intelligence",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/ib",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/ib-partners",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/km/analysis",
+      "destination": "/km/",
+      "permanent": false
+    },
+    {
+      "source": "/km/ib",
+      "destination": "/km/",
+      "permanent": false
+    },
+    {
+      "source": "/km/ib-partners",
+      "destination": "/km/",
+      "permanent": false
+    },
+    {
       "source": "/tiktok",
       "destination": "https://www.tiktok.com/@aromx.trade",
       "permanent": false
