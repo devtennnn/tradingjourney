@@ -17,7 +17,7 @@ import { createClient } from "jsr:@supabase/supabase-js@2";
 import { orchestrate, reviewInput, validateReview, engineBias, REVIEW_SYS } from "../_shared/intel/agents.mjs";
 import { chat } from "../_shared/intel/llm.mjs";
 import { decide, signalUpdate } from "../_shared/intel/score.mjs";
-import { assess, riskConfig, tradeState, paperSpec, quoteFromMarket } from "../_shared/intel/risk.mjs";
+import { assess, assessSignal, riskConfig, tradeState, paperSpec, quoteFromMarket } from "../_shared/intel/risk.mjs";
 import { openTrade, manage, pickBars, paperStats } from "../_shared/intel/paper.mjs";
 import { metrics } from "../_shared/intel/performance.mjs";
 
@@ -165,7 +165,8 @@ async function riskStep(now) {
       "intel_max_consec_losses", "intel_commission_per_lot", "intel_paper_balance", "intel_contract_size", "intel_tick_size", "intel_volume_min", "intel_volume_max",
       "intel_volume_step", "intel_stops_level", "intel_leverage"]);
     const o = riskConfig(c);
-    if (o.mode === "ANALYSIS_ONLY" || o.mode === "SIGNAL_ONLY") return { skipped: `${o.mode}: signals are not sized` };
+    if (o.mode === "ANALYSIS_ONLY") return { skipped: "ANALYSIS_ONLY: no signals are published" };
+    if (o.mode === "SIGNAL_ONLY") return await signalOnlyStep(pend, o, now);
     const { spec, leverage, tickValue } = paperSpec(c, now);
     const [ans, { data: trades, error: te }] = await Promise.all([
       marketQuote(SYMBOL).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
@@ -204,6 +205,30 @@ async function riskStep(now) {
     await event("error", "RISK_FAILED", String(e?.message || e).slice(0, 300), null);
     return { error: "risk_failed" };
   }
+}
+
+// AI Desk v2: SIGNAL_ONLY publishes BUY / SELL ideas without sizing (no lot, margin, contract specification or account needed).
+async function signalOnlyStep(pend, o, now) {
+  const [ans, { data: act, error: ae }] = await Promise.all([
+    marketQuote(SYMBOL).catch((e) => ({ error: String(e?.message || e).slice(0, 120) })),
+    db.from("intel_signals").select("dedupe_key").eq("symbol", SYMBOL).eq("status", "RISK_APPROVED"),
+  ]);
+  const { quote, error: qe } = quoteFromMarket(ans, null);
+  const st = ae ? null : { activeKeys: (act || []).map((r) => r.dedupe_key).filter(Boolean) };
+  const out = [];
+  for (const x of pend) {
+    const signal = { ...x, stop: Number(x.stop), tp: Number(x.tp), valid_until: Math.floor(Date.parse(x.valid_until) / 1000) };
+    const res = assessSignal({ signal, quote, state: st, config: o, now });
+    const { error: ie } = await db.from("intel_risk_assessments").insert({ signal_id: x.id, mode: o.mode, status: res.status, failed: res.failed, checks: res.checks, size: null, exec: res.exec,
+      inputs: { quote, quote_error: qe || null, active_signals: st ? st.activeKeys.length : null } });
+    if (ie) throw new Error("assessment insert: " + ie.message);
+    const ok = res.status === "APPROVED";
+    const note = ok ? `signal approved: ${x.side} entry ${res.exec.entry}, stop ${res.exec.stop}, target ${res.exec.tp}, RR ${res.exec.rr} after spread ${res.exec.spread}` : `signal rejected: ${res.failed.join(", ")}`;
+    await db.from("intel_signals").update({ status: ok ? "RISK_APPROVED" : "RISK_REJECTED", closed_note: note.slice(0, 300), updated_at: new Date().toISOString() }).eq("id", x.id).eq("status", "PENDING_RISK");
+    if (ok && st) st.activeKeys.push(x.dedupe_key);
+    out.push({ signal_id: x.id, status: res.status, failed: res.failed, rr: res.exec?.rr ?? null });
+  }
+  return { mode: o.mode, assessed: out };
 }
 
 // Phase 9: manage open paper trades on the closed M1 candles intel-data stores (no extra provider calls).

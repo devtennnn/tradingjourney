@@ -116,3 +116,35 @@ test('paper spec comes only from owner settings; SiftingIO quote needs bid, ask,
   assert.match(R.quoteFromMarket({ ok: true, quote: { bid: 1, ask: 2, timestamp: iso }, meta: { served_stale: true, reason: 'rate_limited' } }, 1).error, /stale/);
   assert.match(R.quoteFromMarket({ error: '502 rate_limited' }, 1).error, /market-data/);
 });
+
+// AI Desk v2 · SIGNAL_ONLY: no contract specs, account or lot size involved
+const sigRun = (o = {}) => R.assessSignal({ signal: signal(o.signal), quote: o.quote === undefined ? quote() : o.quote,
+  state: o.state === undefined ? { activeKeys: [] } : o.state, config: { mode: 'SIGNAL_ONLY', ...(o.config || {}) }, now: NOW });
+
+test('SIGNAL_ONLY: approved without specs, account or lot size', () => {
+  const x = sigRun({ quote: { bid: 4200.0, ask: 4200.3, time: NOW - 2 } });   // no lossTickValue needed
+  assert.equal(x.status, 'APPROVED', JSON.stringify(x.checks.filter((c) => !c.pass)));
+  assert.equal(x.size, null); assert.equal(x.mode, 'SIGNAL_ONLY');
+  assert.equal(x.exec.entry, 4200.3); assert.equal(x.exec.rr, 3);
+  for (const c of ['SPECS', 'SIZE', 'MARGIN', 'DAILY_LOSS', 'ACCOUNT_DATA']) assert.ok(!x.checks.some((k) => k.code === c), c);
+});
+
+test('SIGNAL_ONLY: no quote or stale quote → rejected', () => {
+  assert.deepEqual(failed(sigRun({ quote: null })), ['PRICE_IN_RANGE', 'QUOTE', 'RR_AFTER_SPREAD', 'SPREAD']);
+  assert.ok(sigRun({ quote: { bid: 4200, ask: 4200.3, time: NOW - 300 } }).failed.includes('QUOTE'));
+});
+
+test('SIGNAL_ONLY: RR below 2 after spread, wide spread, price past stop, duplicate, kill switch', () => {
+  assert.ok(sigRun({ signal: { tp: 4215 } }).failed.includes('RR_AFTER_SPREAD'));
+  assert.ok(sigRun({ quote: { bid: 4200, ask: 4204, time: NOW - 2 } }).failed.includes('SPREAD'));
+  assert.ok(sigRun({ quote: { bid: 4189, ask: 4189.3, time: NOW - 2 } }).failed.includes('PRICE_IN_RANGE'));
+  assert.deepEqual(sigRun({ state: { activeKeys: ['XAUUSD|BUY|CRT|H1|1'] } }).failed, ['DUPLICATE']);
+  assert.ok(sigRun({ state: null }).failed.includes('DUPLICATE'));
+  assert.ok(sigRun({ config: { killSwitch: true } }).failed.includes('KILL_SWITCH'));
+  assert.ok(sigRun({ signal: { valid_until: NOW - 1 } }).failed.includes('SIGNAL'));
+});
+
+test('SIGNAL_ONLY: SELL fills at the bid', () => {
+  const x = sigRun({ signal: { side: 'SELL', stop: 4210, tp: 4170 } });
+  assert.equal(x.status, 'APPROVED', JSON.stringify(x.failed)); assert.equal(x.exec.entry, 4200);
+});
