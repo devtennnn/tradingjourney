@@ -57,13 +57,15 @@ async function collect() {
   if (cal.error) await maybeEvent("warn", "CALENDAR_FEED_FAILED", "economic calendar feed failed", { error: cal.error, fallback: cal.source });
 
   // store closed candles (the last 120 of each timeframe; older ones were stored by earlier runs) and H4 built from H1
+  // one stable label per feed: the spot shift value changes every run, so it is not part of the stored key (it made one bar repeat hundreds of times)
+  const stable = (src) => String(src || "candles").replace(/ \((?:gold-api\.com|SiftingIO)[^)]*\)/, "");
   const rows = [];
   for (const n of names) for (const b of (feed[n].candles || []).slice(-120)) {
     if (!(b.l <= b.h && b.h >= Math.max(b.o, b.c) && b.l <= Math.min(b.o, b.c) && b.l > 0)) continue;   // invalid bars are reported, never stored
-    rows.push({ symbol: SYMBOL, tf: TF[n], t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: feed[n].source });
+    rows.push({ symbol: SYMBOL, tf: TF[n], t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: stable(feed[n].source) });
   }
   if (feed.H1.source) for (const b of aggregate(feed.H1.candles.slice(-200), TF.H1, TF.H4).slice(-30))
-    rows.push({ symbol: SYMBOL, tf: TF.H4, t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: feed.H1.source + " (H4 from H1)" });
+    rows.push({ symbol: SYMBOL, tf: TF.H4, t: iso(b.t), o: b.o, h: b.h, l: b.l, c: b.c, v: b.v ?? null, source: stable(feed.H1.source) + " (H4 from H1)" });
   const up = rows.length ? await db.from("market_candles").upsert(rows, { onConflict: "symbol,tf,source,t", ignoreDuplicates: true }) : { error: null };
 
   // one sampled broker tick per run, compared with the previous one

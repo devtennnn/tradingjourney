@@ -152,6 +152,44 @@ export function assess({ signal, account, spec, quote, state, config, now }) {
   return { status: failed.length ? "REJECTED" : "APPROVED", failed, checks, size: failed.length ? null : size, sized_preview: size, exec, mode: o.mode };
 }
 
+/**
+ * SIGNAL_ONLY mode (AI Desk v2): the desk publishes BUY / SELL ideas and places no trade, so nothing is sized.
+ * No contract specification, account figures, lot size, margin or daily-loss check is involved here.
+ * What is still required: kill switch off, an open PENDING_RISK signal, a fresh real bid / ask, the price still between stop and target,
+ * reward : risk after the spread >= minRR, a spread no larger than maxSpreadRiskFrac of the stop distance,
+ * and no other active (RISK_APPROVED) signal with the same setup key.
+ *   state {activeKeys[]} (dedupe keys of signals already approved and still open)
+ * -> { status: APPROVED | REJECTED, failed, checks, exec, size: null, mode: "SIGNAL_ONLY" }
+ */
+export function assessSignal({ signal, quote, state, config, now }) {
+  const o = { ...RISK_DEFAULT, ...(config || {}) };
+  const checks = [];
+  const add = (code, pass, detail) => checks.push({ code, pass: !!pass, detail });
+  const sig = signal || {};
+  const stop = num(sig.stop), tp = num(sig.tp);
+  add("KILL_SWITCH", !o.killSwitch, o.killSwitch ? "kill switch is on: no new signals" : "off");
+  const sigOk = (sig.side === "BUY" || sig.side === "SELL") && sig.status === "PENDING_RISK" && fin(stop) && fin(tp) && fin(sig.valid_until) && now < sig.valid_until;
+  add("SIGNAL", sigOk, sigOk ? `${sig.side} pending risk` : "signal is not an open PENDING_RISK BUY / SELL with stop, target and validity");
+  let qErr = null;
+  if (!quote) qErr = "no live quote";
+  else if (!(num(quote.bid) > 0) || !(num(quote.ask) > 0) || num(quote.ask) < num(quote.bid)) qErr = "quote has no valid bid / ask";
+  else if (!fin(quote.time) || now - quote.time > o.quoteMaxAgeS) qErr = `quote older than ${o.quoteMaxAgeS} s`;
+  add("QUOTE", !qErr, qErr || `bid ${quote.bid} / ask ${quote.ask}`);
+  const keys = state && Array.isArray(state.activeKeys) ? state.activeKeys : null;
+  add("DUPLICATE", !!keys && !keys.includes(sig.dedupe_key), !keys ? "active signals unavailable" : keys.includes(sig.dedupe_key) ? "this setup already has an active signal" : "none");
+  let exec = null;
+  if (sigOk && !qErr) {
+    const x = executable(sig.side, quote, stop, tp);
+    exec = { entry: x.entry, stop, tp, risk: rp(x.risk), reward: rp(x.reward), spread: rp(x.spread), rr: fin(x.rr) ? r2(x.rr) : null };
+    const live = x.risk > 0 && x.reward > 0;
+    add("PRICE_IN_RANGE", live, live ? "price between stop and target" : "the executable price is already beyond the stop or the target");
+    add("RR_AFTER_SPREAD", live && x.rr >= o.minRR, live ? `${r2(x.rr)} (min ${o.minRR})` : "n/a");
+    add("SPREAD", live && x.spread <= o.maxSpreadRiskFrac * x.risk, live ? `spread ${rp(x.spread)} = ${Math.round((x.spread / x.risk) * 100)}% of the stop distance (max ${Math.round(o.maxSpreadRiskFrac * 100)}%)` : "n/a");
+  } else for (const c of ["PRICE_IN_RANGE", "RR_AFTER_SPREAD", "SPREAD"]) add(c, false, "not evaluated: an earlier input is missing");
+  const failed = checks.filter((c) => !c.pass).map((c) => c.code);
+  return { status: failed.length ? "REJECTED" : "APPROVED", failed, checks, size: null, exec, mode: "SIGNAL_ONLY" };
+}
+
 /** Config from ai_bot_config strings (unknown keys ignored, bad numbers fall back to the default). */
 export function riskConfig(c = {}) {
   const n = (k, d) => (fin(c[k]) ? num(c[k]) : d);
