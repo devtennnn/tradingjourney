@@ -100,7 +100,9 @@ const L = {
   noTrades:'No closed paper trades yet: there is nothing to measure.',tradesT:'Paper trades',opened:'Opened',exit:'Exit',
   events:'Engine warnings',when:'When',comp:'Part',code:'Code',noEv:'No recent warnings.',
   riskCfg:'Risk limits',perTrade:'Risk per trade',daily:'Daily loss limit',maxPos:'Max positions',minRR:'Minimum R:R',consec:'Pause after losses',
-  sampleNote:'Sample size'},
+  sampleNote:'Sample size',
+  nowT:'Signal now',nowWait:'WAIT: no trade idea right now',validTill:'Valid until',why:'Why',adminOnly:'Admin only · test period',
+  hidT:'Signals are in a test period',hidP:'BUY / SELL ideas are shown to the owner only while they are tested (backtest + 4 weeks). They open to members only after they pass. The analysis below is live.'},
  km:{navJournal:'កំណត់ហេតុ',navDesk:'AI Desk',navIntel:'AROM Intelligence',navEngine:'Engine',navPricing:'តម្លៃ',
   sub:'អ្វីដែលម៉ាស៊ីនមាសឃើញឥឡូវនេះ៖ ការវិភាគចុងក្រោយ ការសម្រេចចិត្ត និងហេតុផល ការត្រួតពិនិត្យហានិភ័យ និងគណនី paper (ក្លែងធ្វើ)។ ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ 5 នាទី។ WAIT គឺជាចម្លើយធម្មតា។',
   legal:'AROM Engine ជាឧបករណ៍សម្រាប់ការសិក្សា។ មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុ ហើយមិនមែនជាសេវា signal ទេ។ លទ្ធផល paper ជាការប៉ាន់ស្មានក្លែងធ្វើ (fill តាម quote, stop ពិនិត្យលើ candle 1 នាទី) មិនមែនជាលទ្ធផលជួញដូរពិតទេ។ គ្មាន order ណាត្រូវបានផ្ញើទៅ broker ទេ។ ទីផ្សារមានហានិភ័យខាតបង់។',
@@ -117,7 +119,9 @@ const L = {
   noTrades:'មិនទាន់មាន paper trade បានបិទទេ៖ គ្មានអ្វីត្រូវវាស់ទេ។',tradesT:'Paper trades',opened:'បើក',exit:'ចេញ',
   events:'ការព្រមានរបស់ Engine',when:'ពេល',comp:'ផ្នែក',code:'Code',noEv:'គ្មានការព្រមានថ្មីៗទេ។',
   riskCfg:'ដែនកំណត់ហានិភ័យ',perTrade:'ហានិភ័យក្នុងមួយ trade',daily:'ដែនកំណត់ខាតប្រចាំថ្ងៃ',maxPos:'Position អតិបរមា',minRR:'R:R អប្បបរមា',consec:'ផ្អាកក្រោយខាត',
-  sampleNote:'ទំហំគំរូ'}
+  sampleNote:'ទំហំគំរូ',
+  nowT:'Signal ឥឡូវ',nowWait:'WAIT៖ មិនទាន់មានឱកាស trade ទេ',validTill:'មានសុពលភាពដល់',why:'ហេតុផល',adminOnly:'សម្រាប់ admin ប៉ុណ្ណោះ · ដំណាក់កាលសាកល្បង',
+  hidT:'Signal កំពុងស្ថិតក្នុងដំណាក់កាលសាកល្បង',hidP:'BUY / SELL បង្ហាញតែម្ចាស់ប៉ុណ្ណោះ ក្នុងពេលសាកល្បង (backtest + 4 សប្តាហ៍)។ វានឹងបើកឲ្យសមាជិកតែក្រោយពេលវាឆ្លងការសាកល្បងប៉ុណ្ណោះ។ ការវិភាគខាងក្រោមគឺផ្ទាល់។'}
 };
 const t = k => (L[S.lang][k] ?? L.en[k] ?? k);
 const fill = (s, o) => s.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -142,7 +146,7 @@ function render(){
   let h = '';
   // status tiles
   h += `<div class="tiles">
-    <div class="tile"><small>${esc(t('mode'))}</small><b>${chip(E.mode || '—', E.mode === 'PAPER_TRADING' ? 'blue' : 'na')}</b></div>
+    <div class="tile"><small>${esc(t('mode'))}</small><b>${chip(E.mode || '—', E.mode === 'PAPER_TRADING' || E.mode === 'SIGNAL_ONLY' ? 'blue' : 'na')}</b></div>
     <div class="tile"><small>${esc(t('kill'))}</small><b>${E.kill_switch ? chip(t('on'), 'bad') : chip(t('off'), 'ok')}</b></div>
     <div class="tile"><small>${esc(t('live'))}</small><b>${chip(t('disabled'), 'na')}</b></div>
     <div class="tile"><small>${esc(t('lastRun'))}</small><b>${esc(dur(D.age_s))} ${esc(t('ago'))}</b> ${D.stale ? chip(t('stale'), 'bad') : ''}</div>
@@ -150,7 +154,20 @@ function render(){
     <div class="tile"><small>${esc(t('data'))}</small><b>${chip(D.data_status || '—', stCls(D.data_status))}</b></div>
     <div class="tile"><small>${esc(t('news'))}</small><b>${chip(D.news_state || '—', stCls(D.news_state))}</b></div>
   </div>`;
-  if(E.spec_ready === false) h += `<div class="warn">${esc(fill(t('specMiss'), {k:(E.spec_missing || []).join(', ')}))}</div>`;
+  if(E.mode === 'PAPER_TRADING' && E.spec_ready === false) h += `<div class="warn">${esc(fill(t('specMiss'), {k:(E.spec_missing || []).join(', ')}))}</div>`;
+  // signal now: the newest risk-approved idea that is still valid, else the current decision (admin only; members get signals_hidden)
+  if(D.signals_hidden) h += `<div class="card"><h2>${esc(t('hidT'))}</h2><p class="meta" style="margin:0">${esc(t('hidP'))}</p></div>`;
+  else {
+    const nowS = Date.now(), act = (D.signals || []).find(s => s.status === 'RISK_APPROVED' && Date.parse(s.valid_until) > nowS);
+    if(act){
+      const buy = act.side === 'BUY';
+      h += `<div class="card"><h2>${esc(t('nowT'))} <span class="meta">· ${esc(t('adminOnly'))}</span></h2>
+        <p style="margin:0 0 10px;font-size:28px;font-weight:800;color:${buy ? 'var(--green)' : 'var(--red)'}">${buy ? 'BUY' : 'SELL'} XAUUSD ${chip(String(act.grade || '').replace('A_PLUS', 'A+'), 'ok')}</p>
+        ${kv([[t('entry'), n2(act.entry)], [t('stop'), n2(act.stop)], [t('tp'), n2(act.tp)], [t('rr'), n2(act.rr)], [t('validTill'), esc(ts(act.valid_until))]])}
+        <p class="meta" style="margin:10px 0 0">${esc(t('why'))}: ${esc(act.reason || '')}</p></div>`;
+    } else h += `<div class="card"><h2>${esc(t('nowT'))} <span class="meta">· ${esc(t('adminOnly'))}</span></h2>
+        <p style="margin:0 0 6px;font-size:22px;font-weight:800">${chip('WAIT', 'mid')} ${esc(t('nowWait'))}</p><p class="meta" style="margin:0">${esc(dec?.reason || '')}</p></div>`;
+  }
   // decision
   if(dec){
     const gates = (dec.gates || []).map(g => `<div class="gate-row">${chip(g.pass ? 'PASS' : 'FAIL', g.pass ? 'ok' : 'bad')}<div><code>${esc(g.code)}</code> <span class="meta">${esc(g.kind || '')}</span><p>${esc(g.detail || '')}</p></div></div>`).join('');
@@ -171,10 +188,11 @@ function render(){
   const blk = (D.blocking || []).map(b => `<div class="kv"><span>${esc(b.agent)}</span><b style="font-weight:500">${esc(b.reason || '')}</b></div>`).join('');
   h += `<div class="g2"><div class="card"><h2>${esc(t('agents'))}</h2>${table([t('agent'), t('status'), t('findings'), t('ms')], runs)}</div>
     <div class="card"><h2>${esc(t('agree'))}</h2><p style="margin:0 0 12px;line-height:2">${agTxt || esc(t('none'))}</p><h2>${esc(t('blocking'))}</h2>${blk || `<p class="empty">${esc(t('none'))}</p>`}</div></div>`;
+  if(!D.signals_hidden){
   // signals + risk
   const sig = (D.signals || []).map(s => `<tr><td>${esc(ts(s.created_at))}</td><td>${chip(s.side, s.side === 'BUY' ? 'ok' : 'bad')}</td><td>${esc(s.grade || '')} ${esc(s.score ?? '')}</td><td>${chip(s.status, stCls(s.status))}</td><td class="n">${n2(s.entry)}</td><td class="n">${n2(s.stop)}</td><td class="n">${n2(s.tp)}</td><td class="n">${n2(s.rr)}</td><td class="meta">${esc(s.closed_note || s.reason || '')}</td></tr>`);
   h += `<div class="card"><h2>${esc(t('signals'))}</h2>${sig.length ? table([t('created'), t('side'), t('score'), t('status'), t('entry'), t('stop'), t('tp'), t('rr'), t('reason')], sig) : `<p class="empty">${esc(t('noSig'))}</p>`}</div>`;
-  const rk = (D.risk || []).map(r => `<tr><td>${esc(ts(r.at))}</td><td>${chip(r.status, stCls(r.status))}</td><td class="n">${esc(r.size?.lots ?? '—')}</td><td>${esc((r.failed || []).join(', ') || '—')}</td></tr>`);
+  const rk = (D.risk || []).map(r => `<tr><td>${esc(ts(r.at))}</td><td>${chip(r.status, stCls(r.status))}</td><td class="n">${r.size?.lots != null ? esc(r.size.lots) : 'R:R ' + n2(r.exec?.rr)}</td><td>${esc((r.failed || []).join(', ') || '—')}</td></tr>`);
   h += `<div class="g2"><div class="card"><h2>${esc(t('risk'))}</h2>${rk.length ? table([t('when'), t('status'), t('lots'), t('failedChecks')], rk) : `<p class="empty">${esc(t('noRisk'))}</p>`}</div>
     <div class="card"><h2>${esc(t('riskCfg'))}</h2>${kv([[t('perTrade'), pct(E.risk_pct) + ' (max ' + pct(E.max_risk_pct) + ')'], [t('daily'), pct(E.daily_loss_pct)], [t('maxPos'), esc(E.max_positions ?? '—')], [t('minRR'), esc(E.min_rr ?? '—')], [t('consec'), esc(E.max_consec_losses ?? '—')]])}</div></div>`;
   // paper account + performance
@@ -190,6 +208,7 @@ function render(){
   } else h += `<div class="card"><h2>${esc(t('perf'))}</h2><p class="empty">${esc(t('noTrades'))}</p></div>`;
   const tr = (P.trades || []).map(x => `<tr><td>${esc(ts(x.opened_at))}</td><td>${chip(x.side, x.side === 'BUY' ? 'ok' : 'bad')}</td><td class="n">${esc(x.lots)}</td><td class="n">${n2(x.entry)}</td><td class="n">${n2(x.stop)}${x.be_moved ? ' <span class="meta">BE</span>' : ''}</td><td class="n">${n2(x.tp)}</td><td>${chip(x.status === 'OPEN' ? 'OPEN' : (x.close_reason || x.status), stCls(x.status === 'OPEN' ? 'OPEN' : x.close_reason))}</td><td class="n">${x.close_price == null ? '—' : n2(x.close_price)}</td><td class="n">${money(x.pnl)}</td><td class="n">${rr(x.r_multiple)}</td></tr>`);
   if(tr.length) h += `<div class="card"><h2>${esc(t('tradesT'))}</h2>${table([t('opened'), t('side'), t('lots'), t('entry'), t('stop'), t('tp'), t('status'), t('exit'), 'P&L', 'R'], tr)}</div>`;
+  }
   const ev = (E.events || []).map(e => `<tr><td>${esc(ts(e.at))}</td><td>${esc(e.component)}</td><td>${chip(e.level, e.level === 'warn' ? 'mid' : 'bad')}</td><td>${esc(e.code)}</td></tr>`);
   h += `<div class="card"><h2>${esc(t('events'))}</h2>${ev.length ? table([t('when'), t('comp'), t('status'), t('code')], ev) : `<p class="empty">${esc(t('noEv'))}</p>`}</div>`;
   out.innerHTML = h;
