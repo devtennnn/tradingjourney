@@ -1,7 +1,7 @@
 """Supabase Auth verification. AURUM shares the AROM TRADE login: the browser sends the Supabase access token,
 the API verifies its signature, issuer, audience and expiry before trusting anything in it."""
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from functools import lru_cache
 
 import httpx
@@ -21,6 +21,7 @@ class CurrentUser:
     id: str
     email: str | None
     role: str
+    token: str = field(default="", repr=False)   # the member's own access token, for calls made on their behalf
 
 
 @lru_cache
@@ -86,4 +87,4 @@ def current_user(creds: HTTPAuthorizationCredentials | None = Depends(_bearer),
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid or expired session", headers={"WWW-Authenticate": "Bearer"})
     if c.get("role") != "authenticated":
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "Invalid session")
-    return CurrentUser(id=c["sub"], email=c.get("email"), role=c["role"])
+    return CurrentUser(id=c["sub"], email=c.get("email"), role=c["role"], token=creds.credentials)

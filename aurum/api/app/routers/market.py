@@ -16,8 +16,11 @@ router = APIRouter(prefix="/v1/market", tags=["market"])
 @lru_cache
 def market_service() -> MarketDataService:
     s = get_settings()
-    return MarketDataService([AromCandlesProvider(s.arom_candles_url), StoreProvider(get_engine)],
-                             tick_reader=lambda: latest_tick(get_engine), cache_s=s.market_cache_s)
+    providers = [AromCandlesProvider(s.arom_candles_url)]
+    if get_engine() is not None:                 # the stored-candle fallback needs the database role
+        providers.append(StoreProvider(get_engine))
+    return MarketDataService(providers, tick_reader=(lambda: latest_tick(get_engine)) if get_engine() else None,
+                             cache_s=s.market_cache_s)
 
 
 @router.get("/snapshot")
