@@ -7,7 +7,7 @@ when its tests pass and its feature works end to end.
 |---|---|---|
 | 1 | Architecture, folder structure, `aurum` schema, FastAPI foundation (auth, plans, rate limit, health, decision contract), Next.js shell with the 11 sections, Docker | **Done (2026-12-09)**: see "Phase 1 delivered" |
 | 2 | Market data service: provider adapters, candle normalisation, gap, duplicate, stale and timestamp checks, real-time / delayed / historical labels, `/v1/market/*`, market card on the Dashboard, English / Khmer UI | **Code done (2026-12-09), not deployed**: see "Phase 2 delivered" |
-| 3 | Deterministic analysis: swings, BOS / CHoCH / MSS, regime, liquidity, sweeps, FVG, order and breaker blocks, premium / discount, displacement, EMA 20/50/200, RSI, ATR, sessions; multi-timeframe D1→M5; Market Analysis chart + Liquidity Scanner | Done (served from aromx.trade/aurum after merge) |
+| 3 | Deterministic analysis: swings, BOS / CHoCH / MSS, regime, liquidity, sweeps, FVG, order and breaker blocks, premium / discount, displacement, EMA 20/50/200, RSI, ATR, sessions; multi-timeframe D1→M5; Market Analysis chart + Liquidity Scanner | Done (code only; not on the website) |
 | 4 | 9 agents + chief decision agent, hard rules, weighted score, decision history, AI Engine page; LLM provider abstraction used only for explanations | Not started |
 | 5 | Signals (lifecycle, immutable snapshots, outcome tracking), risk intelligence (position size from member broker specs, daily loss / drawdown / open-risk limits), news intelligence, in-app + Telegram notifications, journal link, Performance | Not started |
 | 6 | Strategy Lab + backtesting (no look-ahead, spread / slippage / commission, out-of-sample, walk-forward) | Not started |
@@ -94,14 +94,9 @@ desktop (English) and phone (Khmer) using output from the real engine.
 
 ## Not done / open items
 
-- **Hosting (one site):** AURUM is part of aromx.trade, with no separate Vercel project.
-  - Pages: `aromx.trade/aurum`, built as static files into `aurum-app/` by `aurum/web/scripts/build-site.sh`.
-    Re-run that script after any change in `aurum/web` and commit `aurum-app/`.
-  - API: one Python function, `api/aurum.py`, at `aromx.trade/api/aurum/...`. The code lives in `api/_aurum`,
-    which Vercel never serves as files; the tests stay in `aurum/api/tests`.
-  - No secret is needed: the API uses the public Supabase URL and publishable key and the member's own token.
-  - The project now has 12 functions, which is the Hobby plan limit. A new function needs a plan change or a merge
-    of existing functions.
+- **Not on the website (owner decision, 2026-12-09):** AURUM was removed from aromx.trade. `/aurum` and
+  `/api/aurum` no longer exist; the code stays in `aurum/` (excluded from the site by `.vercelignore`) and the
+  tests still run locally. Putting it back online needs the owner's decision.
 - **No broker feed:** price is derived from XAUT, spread is unknown. Analysis must stay in DATA_UNAVAILABLE / WAIT
   until a broker quote source exists or the owner accepts the derived feed.
 
