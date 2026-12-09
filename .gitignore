@@ -2,3 +2,5 @@ aws/arom-api-lambda.zip
 aws/.build/
 setup/*.csv
 *.backup.csv
+__pycache__/
+aurum/web/out/
