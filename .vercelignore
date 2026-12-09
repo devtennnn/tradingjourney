@@ -14,5 +14,6 @@ amplify.yml
 !icons/**
 !logo/**
 
-# AURUM ENGINE source: built and served separately (aurum/docs/DEPLOY-VPS.md)
+# AURUM ENGINE: source and tests stay private. The site serves the built pages (aurum-app/ at /aurum) and the API
+# (api/aurum.py with its code in api/_aurum, never served as files). Rebuild pages: aurum/web/scripts/build-site.sh
 aurum/

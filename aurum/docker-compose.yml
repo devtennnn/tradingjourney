@@ -2,7 +2,7 @@
 # Redis is included now so Phase 2 workers can start without changing the stack; the Phase 1 API does not need it.
 services:
   api:
-    build: ./api
+    build: { context: .., dockerfile: aurum/api/Dockerfile }
     env_file: .env
     restart: unless-stopped
     ports: ["127.0.0.1:8000:8000"]

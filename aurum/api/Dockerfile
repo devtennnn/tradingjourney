@@ -1,9 +1,10 @@
+# Build from the repository root: docker build -f aurum/api/Dockerfile .
 FROM python:3.13-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /app
-COPY requirements.txt .
+COPY aurum/api/requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
-COPY app ./app
+COPY api/_aurum/app ./app
 RUN useradd --uid 10001 --no-create-home aurum
 USER aurum
 EXPOSE 8000
