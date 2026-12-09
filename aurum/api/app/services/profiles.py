@@ -1,5 +1,6 @@
 """Reads the member's plan from public.profiles (the same row aromx.trade uses) and the admin-editable limits from
 aurum.plan_entitlements. Falls back to the code defaults when the table row is missing."""
+import httpx
 from sqlalchemy import text
 from sqlalchemy.engine import Connection
 
@@ -33,4 +34,22 @@ def usage_today(conn: Connection, user_id: str) -> dict[str, int]:
     return {r["kind"]: r["n"] for r in rows}
 
 
-__all__ = ["load_profile", "load_entitlements", "usage_today", "DEFAULTS"]
+PROFILE_COLS = "id,is_admin,is_premium,premium_until,elite_until,ultra_until"
+
+
+def load_profile_as_member(supabase_url: str, apikey: str, user_id: str, token: str) -> dict | None:
+    """No database role configured: read the member's own profile row through Supabase REST with their own token.
+    Row Level Security ("read own profile") guarantees they can only ever get their own row."""
+    try:
+        r = httpx.get(supabase_url.rstrip("/") + "/rest/v1/profiles", timeout=5,
+                      params={"select": PROFILE_COLS, "id": "eq." + user_id},
+                      headers={"apikey": apikey, "Authorization": "Bearer " + token, "Accept": "application/json"})
+    except httpx.HTTPError:
+        return None
+    if r.status_code != 200:
+        return None
+    rows = r.json()
+    return rows[0] if rows and rows[0].get("id") == user_id else None
+
+
+__all__ = ["load_profile_as_member", "load_profile", "load_entitlements", "usage_today", "DEFAULTS"]

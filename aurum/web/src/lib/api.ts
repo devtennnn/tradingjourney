@@ -12,6 +12,15 @@ export type Me = { id: string; email: string | null; is_admin: boolean; plan: st
 export type Health = { service: string; version: string; time: string; status: "ok" | "degraded";
                        checks: Record<string, string>; not_built_yet: string[] };
 
+export type Quality = "VERIFIED" | "DEGRADED" | "STALE" | "UNAVAILABLE";
+export type FrameStatus = { status: Quality; freshness: "REALTIME" | "DELAYED" | "HISTORICAL" | null; last_candle_open: number | null;
+  last_candle_close: number | null; lag_s: number | null; candles: number; source: string | null; provider: string | null;
+  derived: boolean; built_from: string | null; issues: string[]; provider_errors: string[] };
+export type Snapshot = { instrument: string; as_of: number; market_open: boolean; sessions: string[];
+  price: { value: number; kind: string; timeframe: string; at: number; source: string; derived: boolean; status: Quality; freshness: string | null } | null;
+  quote: { bid: number; ask: number; spread: number; at: number; source: string | null } | null;
+  spread_status: "OK" | "UNAVAILABLE"; data_quality: Quality; analysis_ready: boolean; timeframes: Record<string, FrameStatus> };
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -40,3 +49,4 @@ async function call<T>(path: string, auth: boolean): Promise<T> {
 
 export const getHealth = () => call<Health>("/health", false);
 export const getMe = () => call<Me>("/v1/me", true);
+export const getSnapshot = () => call<Snapshot>("/v1/market/snapshot", true);

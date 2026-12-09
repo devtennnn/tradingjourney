@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
-import { Planned } from "@/components/planned";
-import { Badge } from "@/components/ui/badge";
+import { Planned, SectionHeader } from "@/components/planned";
 import { SECTIONS, sectionBySlug } from "@/lib/nav";
 
 export const dynamicParams = false;
@@ -18,10 +17,7 @@ export default async function SectionPage({ params }: { params: Promise<{ sectio
   if (!s) notFound();
   return (
     <div className="space-y-5">
-      <div>
-        <div className="flex items-center gap-2"><h1 className="text-2xl font-extrabold text-white sm:text-3xl">{s.label}</h1><Badge>Phase {s.phase}</Badge></div>
-        <p className="mt-1 text-sm text-secondary">{s.summary}</p>
-      </div>
+      <SectionHeader s={s} />
       <Planned s={s} />
     </div>
   );

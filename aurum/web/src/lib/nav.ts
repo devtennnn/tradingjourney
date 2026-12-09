@@ -2,11 +2,11 @@
 // A section whose phase is not done shows what is planned, never placeholder numbers.
 export type Section = { slug: string; label: string; phase: number; summary: string; planned: string[] };
 
-export const CURRENT_PHASE = 1;
+export const CURRENT_PHASE = 2;
 
 export const SECTIONS: Section[] = [
-  { slug: "", label: "Dashboard", phase: 1, summary: "Your account, plan and system status.",
-    planned: ["XAUUSD live price, market status, data source and freshness (Phase 2)", "D1 / H4 / H1 / M15 bias (Phase 3)",
+  { slug: "", label: "Dashboard", phase: 1, summary: "XAUUSD market data, your account, plan and system status.",
+    planned: ["D1 / H4 / H1 / M15 bias (Phase 3)",
               "Engine status, agent activity and latest decision (Phase 4)", "Active signals, news and signal performance (Phase 5)"] },
   { slug: "engine", label: "AI Engine", phase: 4, summary: "Nine agents analyse gold; the chief agent decides BUY, SELL, WAIT or DATA_UNAVAILABLE.",
     planned: ["Status of each agent", "Analysis progress", "Findings, supporting and contradicting evidence", "Final decision and decision history"] },
