@@ -3,7 +3,8 @@
 // risk engine (risk.mjs) → paper fill and management (paper.mjs) → metrics (performance.mjs). Only bars closed before each moment are used.
 // Not replayed: news (gate off), the live quote (bid / ask = M1 close ± --spread / 2), the AI reviewer (it never changes decisions anyway).
 //   node tools/intel/backtest.js <m1.csv: unix_s,o,h,l,c> [--step 15] [--spread 0.3] [--balance 10000] [--contract 100] [--tick 0.01]
-//        [--leverage 100] [--fee 0] [--from 2026-06-01] [--to 2026-12-03] [--grid aPlus=80,85,90;minRR=2,2.5,3] [--out report.json]
+//        [--leverage 100] [--fee 0] [--from 2026-06-01] [--to 2026-12-03] [--grid aPlus=80,85,90;minRR=2,2.5,3] [--out report.json] [--signal]
+//   --signal  replay the live SIGNAL_ONLY path (AI Desk v2): assessSignal (no lots), openSignalTrack, no break-even move, results in R only.
 const fs = require('fs');
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
 
@@ -23,6 +24,7 @@ function closedCME(t) {
   const PP = await import('../../supabase/functions/_shared/intel/paper.mjs');
   const M = await import('../../supabase/functions/_shared/intel/performance.mjs');
 
+  const SIG = process.argv.includes('--signal');
   const file = process.argv[2], symbol = 'XAUUSD', step = +arg('step', 15) * 60, spread = +arg('spread', 0.3), bal0 = +arg('balance', 10000);
   const spec = { tickSize: +arg('tick', 0.01), contractSize: +arg('contract', 100), minVolume: 0.01, maxVolume: 50, volumeStep: 0.01, stopsLevel: 0, point: +arg('tick', 0.01) };
   const tickValue = spec.tickSize * spec.contractSize, leverage = +arg('leverage', 100), fee = +arg('fee', 0);
@@ -46,7 +48,7 @@ function closedCME(t) {
     // 1) manage open trades on the bars closed since the last check
     for (const k in st) {
       const s = st[k]; if (!s.open) continue;
-      const { trade } = PP.manage(s.open, between(s.open.last_checked_at - 60, now), now);
+      const { trade } = PP.manage(s.open, between(s.open.last_checked_at - 60, now), now, SIG ? { beAtR: 0 } : {});
       if (trade.status === 'CLOSED') { s.trades.push(trade); s.open = null; } else s.open = trade;
     }
     const feed = { M1: { source: 'csv', candles: upto(m1, 60, now) }, M5: { source: 'csv', candles: upto(M5, 300, now) }, M15: { source: 'csv', candles: upto(M15, 900, now) }, H1: { source: 'csv', candles: upto(H1, 3600, now) } };
@@ -66,6 +68,13 @@ function closedCME(t) {
       const g = d.signal;
       if (!g || g.status !== 'PENDING_RISK' || s.used.has(g.dedupe_key)) continue;
       s.used.add(g.dedupe_key); s.assessed++;
+      if (SIG) {   // live SIGNAL_ONLY path: quote / range / RR after spread / spread / one active signal / duplicate
+        const res = R.assessSignal({ signal: { ...g, status: 'PENDING_RISK' }, quote, state: { activeKeys: s.open ? [s.open.dedupe_key] : [], openSignals: s.open ? 1 : 0 }, config: { minRR: sets[k].minRR }, now });
+        if (res.status !== 'APPROVED') { for (const f of res.failed) s.rejected[f] = (s.rejected[f] || 0) + 1; continue; }
+        const ot = PP.openSignalTrack({ signal: { id: g.dedupe_key, side: g.side, dedupe_key: g.dedupe_key }, res, symbol, now });
+        if (ot.trade) s.open = { ...ot.trade, source: `${g.source.kind} ${g.source.tf}`, score: g.score };
+        continue;
+      }
       const ts = R.tradeState([...s.trades, ...(s.open ? [s.open] : [])], now);
       const balance = bal0 + ts.realizedTotal;
       const res = R.assess({ signal: { ...g, status: 'PENDING_RISK' }, account: { balance, equity: balance, freeMargin: balance, leverage, currency: 'USD', source: 'backtest' },
@@ -84,7 +93,8 @@ function closedCME(t) {
     data: { file, bars_used: m1.length, from: new Date(start * 1000).toISOString(), to: new Date(end * 1000).toISOString(), months, step_min: step / 60, moments, skipped_closed_or_stale: skipped },
     assumptions: { feed: 'the M1 file as given (XAUT/USDT is a token, not spot gold: levels differ by a premium; R results are less affected than prices)',
       quote: `bid / ask = last M1 close ∓ ${spread / 2} (fixed spread ${spread})`, news: 'not replayed (gate off)', spec: { ...spec, tickValue, leverage, commission_per_lot: fee },
-      balance_start: bal0, risk: '0.5 % per trade, 1 % cap, 2 % daily loss, 1 position, 3-loss lock (Phase 8 defaults)', management: 'Phase 9: stop first on ambiguous bars, gap at open, break-even after +1R, 24 h time stop',
+      balance_start: bal0, risk: '0.5 % per trade, 1 % cap, 2 % daily loss, 1 position, 3-loss lock (Phase 8 defaults)', management: SIG ? 'SIGNAL_ONLY: entry at the approved price, stop first on ambiguous bars, gap at open, NO break-even move, 24 h time stop; results in R only'
+        : 'Phase 9: stop first on ambiguous bars, gap at open, break-even after +1R, 24 h time stop', mode: SIG ? 'SIGNAL_ONLY' : 'PAPER_TRADING',
       entry_timing: `decisions every ${step / 60} min (live runs every 5 min)` },
     default_set: { name: DEF, ...sets[DEF], metrics: M.metrics(st[DEF].trades, { startBalance: bal0 }), signals_assessed: st[DEF].assessed, risk_rejections: st[DEF].rejected, open_at_end: !!st[DEF].open },
     in_sample_grid: Object.fromEntries(Object.entries(st).map(([k, s]) => { const m = M.metrics(s.trades); return [k, { trades: m.trades, win_rate: m.win_rate, expectancy_r: m.expectancy_r ?? null, total_r: m.total_r ?? null, max_drawdown_r: m.max_drawdown_r ?? null }]; })),
