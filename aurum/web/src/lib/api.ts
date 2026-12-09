@@ -50,3 +50,36 @@ async function call<T>(path: string, auth: boolean): Promise<T> {
 export const getHealth = () => call<Health>("/health", false);
 export const getMe = () => call<Me>("/v1/me", true);
 export const getSnapshot = () => call<Snapshot>("/v1/market/snapshot", true);
+
+// ---------- Phase 3 analysis ----------
+export type Trend = "BULLISH" | "BEARISH" | "NEUTRAL";
+export type Break = { kind: "BOS" | "CHOCH" | "MSS"; counter_trend: boolean; displacement: boolean; direction: "bullish" | "bearish";
+  scope: "internal" | "external"; level: number; swing_time: number; break_time: number; confirmed_at: number; close: number };
+export type PremiumDiscount = { source: string; available: boolean; reason?: string; range_high?: { price: number }; range_low?: { price: number };
+  equilibrium?: number; current_price?: number; position_pct?: number; zone?: string; range_broken?: boolean };
+export type Regime = { regime: "TRENDING_UP" | "TRENDING_DOWN" | "RANGING" | "TRANSITION"; volatility: string; atr_percentile: number | null; ema_stack: string };
+export type TfSummary = { timeframe: string; status: "OK" | "INSUFFICIENT" | "MISSING"; candles: number; reason?: string;
+  data_quality?: Quality; last_close?: number; last_price?: number; trend?: { external: Trend; internal: Trend }; regime?: Regime;
+  indicators?: { ema20: number | null; ema50: number | null; ema200: number | null; rsi14: number | null; atr14: number | null };
+  premium_discount?: PremiumDiscount; last_break?: Break | null; active_fvgs?: number; active_order_blocks?: number; recent_sweeps?: Sweep[] };
+export type Mtf = { by_timeframe: Record<string, Trend>; alignment: string; htf_bias: string; ltf_bias: string; note: string };
+export type AnalysisHead = { instrument: string; as_of: number; data_status: string; stage: string; disclaimer: string;
+  reference_source: string | null; missing: { timeframe: string; reason: string | null }[]; mtf: Mtf };
+export type MtfResponse = AnalysisHead & { timeframes: Record<string, TfSummary> };
+export type Level = { name: string; side: "BSL" | "SSL"; price: number; from?: number; to?: number; created_at?: number; scope?: string;
+  status: string; touched_at?: number | null; forming?: boolean };
+export type EqualLevel = { type: "EQH" | "EQL"; side: "BSL" | "SSL"; price: number; zone_top: number; zone_bottom: number; created_at: number; status: string };
+export type Sweep = { sweep_type: string; level: { name: string; side: "BSL" | "SSL"; price: number; scope?: string }; sweep_extreme: number;
+  sweep_time: number; confirmation_price: number | null; confirmed_at: number | null; status: "confirmed" | "pending" | "failed" };
+export type Fvg = { type: "bullish" | "bearish"; upper: number; lower: number; candle1_time: number; created_at: number; status: string;
+  filled_pct: number; displacement: boolean; invalidated_at: number | null };
+export type Zone = { direction: "bullish" | "bearish"; top: number; bottom: number; candle_time?: number; from_order_block?: number;
+  created_at: number; status: string; invalidated_at: number | null };
+export type TfDetail = TfSummary & {
+  breaks: Break[]; sweeps: Sweep[]; fair_value_gaps: Fvg[]; order_blocks: Zone[]; breaker_blocks: Zone[];
+  liquidity: { reference_levels: Level[]; swing_levels: Level[]; equal_highs: EqualLevel[]; equal_lows: EqualLevel[] };
+  chart?: { candles: [number, number, number, number, number][]; ema20: (number | null)[]; ema50: (number | null)[]; ema200: (number | null)[] } };
+export type TfResponse = AnalysisHead & { detail: TfDetail };
+
+export const getMtf = () => call<MtfResponse>("/v1/analysis/mtf", true);
+export const getTimeframe = (tf: string, chart = 300) => call<TfResponse>(`/v1/analysis/timeframe?tf=${tf}&chart=${chart}`, true);

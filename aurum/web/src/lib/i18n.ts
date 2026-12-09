@@ -28,6 +28,20 @@ const EN = {
   settings: "Settings", settingsIntro: "Your plan comes from your AROM TRADE account and is checked on the server.",
   loginTitle: "Sign in", loginIntro: "Use your AROM TRADE account. There is no separate AURUM account.",
   email: "Email", password: "Password", signingIn: "Signing in…",
+  // Phase 3
+  analysisOnly: "Market structure analysis only. No BUY / SELL signal, entry, stop or target is produced.",
+  mtfTitle: "Multi-timeframe structure", trend: "Trend", external: "External", internal: "Internal", regime: "Regime",
+  volatility: "Volatility", lastBreak: "Last break", noBreak: "No break yet", alignment: "Alignment", htfBias: "Higher TF bias",
+  ltfBias: "Lower TF bias", missingTf: "Not enough data", pdZone: "Premium / discount", eq: "Equilibrium", range: "Dealing range",
+  notAvailable: "Not available", layers: "Layers", ema: "EMA 20/50/200", fvg: "FVG", ob: "Order blocks", breakers: "Breakers",
+  liqLevels: "Liquidity", structure: "BOS / CHoCH", chartNote: "Closed candles only. Zones start at the candle that formed them; a zone stops where a candle closed through it.",
+  indicators: "Indicators", activeFvg: "Active FVGs", activeOb: "Active order blocks", recentSweeps: "Recent sweeps",
+  loading: "Loading…", dataStatus: "Data status", refLevels: "Reference levels", swingLevels: "Untouched swing liquidity",
+  equalHL: "Equal highs / lows", sweeps: "Sweeps", level: "Level", side: "Side", when: "When", none: "None",
+  sweepNote: "A sweep is a reversal candidate, never a signal. Confirmed = a candle closed back inside within 3 candles.",
+  buySide: "Buy-side (above)", sellSide: "Sell-side (below)", distance: "Distance", forming: "forming",
+  signInAnalysis: "Sign in to see the analysis.",
+  mtfNote: "Trend per timeframe from external (5/5) structure. Timeframes are never forced to agree.",
 };
 type Dict = typeof EN;
 
@@ -55,6 +69,19 @@ const KM: Dict = {
   settings: "ការកំណត់", settingsIntro: "គម្រោងរបស់អ្នកមកពីគណនី AROM TRADE ហើយត្រូវបានពិនិត្យនៅលើ server។",
   loginTitle: "ចូលគណនី", loginIntro: "ប្រើគណនី AROM TRADE របស់អ្នក។ មិនមានគណនី AURUM ដាច់ដោយឡែកទេ។",
   email: "អ៊ីមែល", password: "ពាក្យសម្ងាត់", signingIn: "កំពុងចូល…",
+  analysisOnly: "នេះគ្រាន់តែជាការវិភាគរចនាសម្ព័ន្ធទីផ្សារ។ មិនមានសញ្ញា BUY / SELL, entry, stop ឬ target ទេ។",
+  mtfTitle: "រចនាសម្ព័ន្ធតាម timeframe", trend: "និន្នាការ", external: "ធំ (External)", internal: "តូច (Internal)", regime: "ស្ថានភាពទីផ្សារ",
+  volatility: "ភាពប្រែប្រួល", lastBreak: "Break ចុងក្រោយ", noBreak: "មិនទាន់មាន break", alignment: "ភាពស្របគ្នា", htfBias: "ទិស TF ធំ",
+  ltfBias: "ទិស TF តូច", missingTf: "ទិន្នន័យមិនគ្រប់", pdZone: "Premium / discount", eq: "Equilibrium", range: "Dealing range",
+  notAvailable: "មិនមាន", layers: "ស្រទាប់", ema: "EMA 20/50/200", fvg: "FVG", ob: "Order block", breakers: "Breaker",
+  liqLevels: "Liquidity", structure: "BOS / CHoCH", chartNote: "បង្ហាញតែទៀនដែលបានបិទ។ តំបន់ចាប់ផ្តើមពីទៀនដែលបង្កើតវា ហើយបញ្ចប់ពេលមានទៀនបិទឆ្លងកាត់វា។",
+  indicators: "Indicator", activeFvg: "FVG សកម្ម", activeOb: "Order block សកម្ម", recentSweeps: "Sweep ថ្មីៗ",
+  loading: "កំពុងទាញ…", dataStatus: "ស្ថានភាពទិន្នន័យ", refLevels: "កម្រិតយោង", swingLevels: "Swing liquidity មិនទាន់ប៉ះ",
+  equalHL: "Equal high / low", sweeps: "Sweep", level: "កម្រិត", side: "ខាង", when: "ពេល", none: "គ្មាន",
+  sweepNote: "Sweep គ្រាន់តែជាឱកាសបង្វិលទិស មិនមែនជាសញ្ញាទេ។ Confirmed = មានទៀនបិទត្រឡប់ចូលវិញក្នុង 3 ទៀន។",
+  buySide: "Buy-side (ខាងលើ)", sellSide: "Sell-side (ខាងក្រោម)", distance: "ចម្ងាយ", forming: "កំពុងបង្កើត",
+  signInAnalysis: "ចូលគណនី ដើម្បីមើលការវិភាគ។",
+  mtfNote: "និន្នាការ timeframe នីមួយៗ គិតពីរចនាសម្ព័ន្ធធំ (5/5)។ យើងមិនបង្ខំឲ្យ timeframe ទាំងអស់ស្របគ្នាទេ។",
 };
 
 export const DICTS: Record<Lang, Dict> = { en: EN, km: KM };
@@ -62,17 +89,16 @@ export type Key = keyof Dict;
 
 // Section texts (label stays the product name in both languages where traders use the English term)
 export const SECTION_KM: Record<string, { label: string; summary: string; planned: string[] }> = {
-  "": { label: "ផ្ទាំងគ្រប់គ្រង", summary: "ទិន្នន័យទីផ្សារ XAUUSD គណនី គម្រោង និងស្ថានភាពប្រព័ន្ធរបស់អ្នក។",
-        planned: ["ទិសដៅ D1 / H4 / H1 / M15 (ដំណាក់កាល 3)",
-                  "ស្ថានភាពម៉ាស៊ីន សកម្មភាព agent និងការសម្រេចចុងក្រោយ (ដំណាក់កាល 4)", "សញ្ញាសកម្ម ព័ត៌មាន និងលទ្ធផលសញ្ញា (ដំណាក់កាល 5)"] },
+  "": { label: "ផ្ទាំងគ្រប់គ្រង", summary: "ទិន្នន័យទីផ្សារ XAUUSD រចនាសម្ព័ន្ធតាម timeframe គណនី គម្រោង និងស្ថានភាពប្រព័ន្ធរបស់អ្នក។",
+        planned: ["ស្ថានភាពម៉ាស៊ីន សកម្មភាព agent និងការសម្រេចចុងក្រោយ (ដំណាក់កាល 4)", "សញ្ញាសកម្ម ព័ត៌មាន និងលទ្ធផលសញ្ញា (ដំណាក់កាល 5)"] },
   engine: { label: "AI Engine", summary: "Agent ទាំង 9 វិភាគមាស ហើយ agent មេសម្រេច BUY, SELL, WAIT ឬ DATA_UNAVAILABLE។",
             planned: ["ស្ថានភាព agent នីមួយៗ", "ដំណើរការវិភាគ", "ការរកឃើញ ភស្តុតាងគាំទ្រ និងភស្តុតាងផ្ទុយ", "ការសម្រេចចុងក្រោយ និងប្រវត្តិ"] },
   signals: { label: "មជ្ឈមណ្ឌលសញ្ញា", summary: "សញ្ញាទាំងអស់ជាមួយវដ្តជីវិតពេញលេញ ចាប់ពី PENDING ដល់ TP / SL / EXPIRED។",
              planned: ["សញ្ញាសកម្ម និងប្រវត្តិ", "តម្រង BUY / SELL / WAIT", "ព័ត៌មានលម្អិត និងភស្តុតាង", "លទ្ធផលដែលមើលឃើញច្បាស់"] },
   analysis: { label: "ការវិភាគទីផ្សារ", summary: "ក្រាហ្វ XAUUSD អន្តរកម្ម ដែលគូររចនាសម្ព័ន្ធ និង liquidity។",
-              planned: ["ទៀន M5 / M15 / H1 / H4 / D1", "EMA 20 / 50 / 200", "FVG, order block, កម្រិត liquidity", "សញ្ញា BOS / CHoCH"] },
-  liquidity: { label: "ស្កេន Liquidity", summary: "Liquidity ខាង buy និង sell, sweep និង inducement តាម timeframe។",
-               planned: ["Equal high / low និងចំណុចខ្ពស់ទាបនៃ session", "Sweep ថ្មីៗ", "តំបន់ premium / discount"] },
+              planned: ["ភស្តុតាងរបស់ AI Engine គូរលើក្រាហ្វ (ដំណាក់កាល 4)", "Entry, stop និង target របស់សញ្ញាលើក្រាហ្វ (ដំណាក់កាល 5)"] },
+  liquidity: { label: "ស្កេន Liquidity", summary: "Liquidity ខាង buy និង sell និង sweep លើ timeframe នីមួយៗ។",
+               planned: ["ការរកឃើញ inducement (ដំណាក់កាល 4)", "ជូនដំណឹងពេលកម្រិតមួយត្រូវ sweep (ដំណាក់កាល 5)"] },
   news: { label: "ព័ត៌មានទីផ្សារ", summary: "CPI, NFP, FOMC, PCE និងការសម្រេចរបស់ Fed ព្រមទាំងការហាមបើក trade ដែលពួកវាបង្កឡើង។",
           planned: ["ប្រតិទិនសេដ្ឋកិច្ចតាមកម្រិតផលប៉ះពាល់", "ពេលហាម trade ជុំវិញព័ត៌មាន", "បរិបទកម្លាំង USD"] },
   "strategy-lab": { label: "Strategy Lab", summary: "ជ្រើស strategy កំណត់ parameter ហើយប្រៀបធៀបជាមួយ strategy ផ្សេង។",
