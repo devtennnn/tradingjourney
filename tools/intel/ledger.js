@@ -53,7 +53,7 @@ function closedCME(t) {
       const quote = { bid: last.c - spread / 2, ask: last.c + spread / 2, time: now };
       const signal = { id: key, side: act, dedupe_key: key, status: 'PENDING_RISK', entry: plan.entry, stop: plan.stop, tp: plan.tp, rr: plan.rr, valid_until: plan.valid_until };
       const res = R.assessSignal({ signal, quote, state: { activeKeys: [], openSignals: 0 }, config: { minRR: 2 }, now });
-      const row = { t: now, side: act, score: sc.score, other: other.score, src: plan.source.kind, tf: plan.source.tf, rr: plan.rr,
+      const row = { t: now, side: act, entry: plan.entry, stop: plan.stop, tp: plan.tp, score: sc.score, other: other.score, src: plan.source.kind, tf: plan.source.tf, rr: plan.rr,
         risk_atr: atr15 ? +(plan.risk / atr15).toFixed(2) : null, h4: T.H4?.trend ?? null, h1: T.H1?.trend ?? null, m15: T.M15?.trend ?? null,
         vol: T.M15?.indicators?.volatility?.regime ?? null, pd: sc.components.poi.pd ?? null,
         pts: Object.fromEntries(Object.entries(sc.components).map(([k, c]) => [k, c.pts])), approved: res.status === 'APPROVED', failed: res.failed };
