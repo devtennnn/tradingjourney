@@ -6860,11 +6860,6 @@ function getSummaryTrades(){
   return l;
 }
 
-function sumUserName(){
-  if(typeof currentUser === 'undefined' || !currentUser) return 'Demo account';
-  const P = typeof Prof !== 'undefined' ? Prof : {};
-  return P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '');
-}
 // Custom card background: the member's own picture, scaled to the card and kept in this browser only
 const SUMBG_KEY = 'aromSumBg_v1';
 let sumBgImg = null;
@@ -6882,6 +6877,31 @@ function sumBgSet(file){
       const im2 = new Image(); im2.onload = () => { sumBgImg = im2; drawSummaryCanvas(); }; im2.src = url; };
     im.src = fr.result; };
   fr.readAsDataURL(file);
+}
+// QR on the card = the member's referral link, so a friend who scans and joins counts toward their Elite reward
+let sumRef = null, sumRefBusy = false;
+function sumQrUrl(){ return sumRef ? 'https://aromx.trade/?ref=' + sumRef : 'https://aromx.trade/'; }
+async function sumRefLoad(){
+  if(sumRef || sumRefBusy || typeof currentUser === 'undefined' || !currentUser || !supabaseClient) return;
+  if(typeof REF !== 'undefined' && REF.data && REF.data.code){ sumRef = REF.data.code; return; }
+  sumRefBusy = true;
+  try{ const {data} = await supabaseClient.rpc('my_referral'); if(data && data.code){ sumRef = String(data.code); drawSummaryCanvas(); } }catch(e){}
+  sumRefBusy = false;
+}
+function sumDrawQr(ctx, x, y, size, F){
+  if(typeof qrcode !== 'function') return;
+  let q; try{ q = qrcode(0, 'M'); q.addData(sumQrUrl()); q.make(); }catch(e){ return; }
+  const n = q.getModuleCount(), pad = 14, cell = (size - 2 * pad) / n;
+  ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, size, size, 16) : ctx.rect(x, y, size, size); ctx.fill();
+  ctx.fillStyle = '#07101c';
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+  ctx.restore();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 10; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = F(800, 15);
+  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '3px';
+  ctx.fillText(sumRef ? 'SCAN TO JOIN ME' : 'SCAN TO JOIN', x + size / 2 + 1.5, y + size + 30);
+  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+  ctx.restore();
 }
 function sumUserName(){
   if(typeof currentUser === 'undefined' || !currentUser) return 'Demo account';
@@ -6938,10 +6958,12 @@ function drawSummaryCanvas(){
   else sp('NET P&L', P, 250, 5);
   ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
   const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
-  let fs = 190; ctx.font = F(900, fs); while(ctx.measureText(netTxt).width > W * .62 && fs > 90){ fs -= 6; ctx.font = F(900, fs); }
+  let fs = 190; ctx.font = F(900, fs); while(ctx.measureText(netTxt).width > W - 2 * P - 260 && fs > 90){ fs -= 6; ctx.font = F(900, fs); }
   ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 250 + fs * .92); ctx.filter = 'none';
   ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 250 + fs * .92 + 70);
 
+  // QR (referral link) on the right
+  sumDrawQr(ctx, W - P - 200, 200, 200, F); sumRefLoad();
   // divider + 4 stats
   const dy = H - 250; ctx.shadowBlur = 0;
   ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(P, dy); ctx.lineTo(W - P, dy); ctx.stroke();
@@ -7010,7 +7032,7 @@ $('downloadSummaryPngBtn').onclick = () => {
 
 $('copySummaryBtn').onclick = () => {
   const l = getSummaryTrades(), c = calc(l), un = sumUserName(), tx = summaryTrade;
-  const txt = tx ? `AROM TRADE · ${tx.symbol} ${tx.direction === 'Sell' ? 'SELL' : 'BUY'}${un ? ' · ' + un : ''}\nDate: ${tx.date}\nP&L: ${moneyT(tx.pl)}\nResult: ${tx.result}${tx.rmultiple == null ? '' : ' · ' + tx.rmultiple.toFixed(2) + 'R'}${tx.setup ? '\nSetup: ' + tx.setup : ''}\naromx.trade` : `AROM TRADE · TRADING JOURNEY${un ? ' · ' + un : ''}\nNet P/L: ${moneyT(c.net)}\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nAvg RR: ${c.avgR==null?'—':c.avgR.toFixed(2)+'R'}\naromx.trade`;
+  const txt = tx ? `AROM TRADE · ${tx.symbol} ${tx.direction === 'Sell' ? 'SELL' : 'BUY'}${un ? ' · ' + un : ''}\nDate: ${tx.date}\nP&L: ${moneyT(tx.pl)}\nResult: ${tx.result}${tx.rmultiple == null ? '' : ' · ' + tx.rmultiple.toFixed(2) + 'R'}${tx.setup ? '\nSetup: ' + tx.setup : ''}\n${sumQrUrl()}` : `AROM TRADE · TRADING JOURNEY${un ? ' · ' + un : ''}\nNet P/L: ${moneyT(c.net)}\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nAvg RR: ${c.avgR==null?'—':c.avgR.toFixed(2)+'R'}\n${sumQrUrl()}`;
   const ta = document.createElement('textarea');
   ta.value = txt;
   ta.style.position = 'fixed';
