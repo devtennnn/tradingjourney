@@ -4722,7 +4722,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
       </div>
     </div>
     <div class="summary-canvas-wrap">
-      <canvas id="summaryCanvas" width="1080" height="1350"></canvas>
+      <canvas id="summaryCanvas" width="1080" height="1080"></canvas>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn secondary" id="copySummaryBtn">
@@ -6850,106 +6850,75 @@ function getSummaryTrades(){
   return l;
 }
 
+function sumUserName(){
+  if(typeof currentUser === 'undefined' || !currentUser) return 'Demo account';
+  const P = typeof Prof !== 'undefined' ? Prof : {};
+  return P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '');
+}
 function drawSummaryCanvas(){
   const cv = $('summaryCanvas');
   if(!cv) return;
   const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height, P = 64;
+  const W = cv.width, H = cv.height, P = 72;
   const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
   const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
   const UP = '#2bf08a', DN = '#f05b78', FG = '#eef3f8', MU = '#8fa3b8', LINE = 'rgba(255,255,255,.08)';
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
-  const priv = (fn) => { ctx.filter = PRIV ? 'blur(10px)' : 'none'; fn(); ctx.filter = 'none'; };
 
-  // background: deep navy with a soft green glow top-left and gold glow bottom-right
+  // background
   ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(140, 120, 0, 140, 120, 760); g.addColorStop(0, 'rgba(43,240,138,.16)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(W - 80, H - 60, 0, W - 80, H - 60, 700); g.addColorStop(0, 'rgba(242,193,78,.12)'); g.addColorStop(1, 'rgba(242,193,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  let g = ctx.createRadialGradient(160, 140, 0, 160, 140, 760); g.addColorStop(0, 'rgba(43,240,138,.17)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  g = ctx.createRadialGradient(W - 80, H - 60, 0, W - 80, H - 60, 640); g.addColorStop(0, 'rgba(242,193,78,.11)'); g.addColorStop(1, 'rgba(242,193,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
   ctx.strokeStyle = 'rgba(43,240,138,.22)'; ctx.lineWidth = 2; rr(20, 20, W - 40, H - 40, 28); ctx.stroke();
 
   // header
-  if(summaryLogoImg && summaryLogoImg.complete && summaryLogoImg.naturalWidth > 0){ try{ ctx.drawImage(summaryLogoImg, P, 62, 56, 56); }catch(e){} }
+  if(summaryLogoImg && summaryLogoImg.complete && summaryLogoImg.naturalWidth > 0){ try{ ctx.drawImage(summaryLogoImg, P, 66, 56, 56); }catch(e){} }
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = FG; ctx.font = F(800, 30); ctx.fillText('AROM', P + 72, 92);
-  const aw = ctx.measureText('AROM ').width; ctx.fillStyle = UP; ctx.fillText('TRADE', P + 72 + aw, 92);
-  ctx.fillStyle = MU; ctx.font = F(700, 14); ctx.fillText('TRADING JOURNEY', P + 72, 116);
+  ctx.fillStyle = FG; ctx.font = F(800, 30); ctx.fillText('AROM', P + 72, 96);
+  const aw = ctx.measureText('AROM ').width; ctx.fillStyle = UP; ctx.fillText('TRADE', P + 72 + aw, 96);
+  ctx.fillStyle = MU; ctx.font = F(700, 14); ctx.fillText('TRADING JOURNEY', P + 72, 120);
   const pLabel = summaryPeriod === 'month' ? 'THIS MONTH' : summaryPeriod === '7d' ? 'LAST 7 DAYS' : 'ALL TIME';
-  const accLabel = (S.account === 'all' ? (ACCOUNTS.length === 1 ? 'ACCOUNT' : 'ALL ACCOUNTS') : String(S.account).toUpperCase());
   ctx.font = F(800, 15); const pw = ctx.measureText(pLabel).width + 36;
-  rr(W - P - pw, 66, pw, 36, 18); ctx.fillStyle = 'rgba(43,240,138,.14)'; ctx.fill(); ctx.strokeStyle = 'rgba(43,240,138,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = UP; ctx.textAlign = 'center'; ctx.fillText(pLabel, W - P - pw / 2, 90);
-  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(600, 14);
+  rr(W - P - pw, 70, pw, 36, 18); ctx.fillStyle = 'rgba(43,240,138,.14)'; ctx.fill(); ctx.strokeStyle = 'rgba(43,240,138,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
+  ctx.fillStyle = UP; ctx.textAlign = 'center'; ctx.fillText(pLabel, W - P - pw / 2, 94);
   const range = seq.length ? (seq[0].date === seq[seq.length - 1].date ? seq[0].date : seq[0].date + ' → ' + seq[seq.length - 1].date) : today();
-  ctx.fillText(accLabel + ' · ' + range, W - P, 126);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(600, 14); ctx.fillText(range, W - P, 130);
 
-  // hero: net P/L
-  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 15); ctx.fillText('NET P/L', P, 196);
-  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG; ctx.font = F(900, 96);
-  priv(() => ctx.fillText((c.net > 0 ? '+' : '') + money(c.net), P - 4, 292));
-  ctx.font = F(700, 17); ctx.fillStyle = UP; const gpT = 'Gross profit ' + moneyT(c.gp); ctx.fillText(gpT, P, 332);
-  ctx.fillStyle = DN; ctx.fillText('Gross loss ' + moneyT(-c.gl), P + ctx.measureText(gpT).width + 28, 332);
-  // win-rate ring (right of hero)
-  { const cx = W - P - 92, cy = 250, R = 82, wr = Math.max(0, Math.min(100, c.wr));
-    ctx.lineWidth = 16; ctx.lineCap = 'round'; ctx.strokeStyle = 'rgba(240,91,120,.35)'; ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); ctx.stroke();
-    if(wr > 0){ ctx.strokeStyle = UP; ctx.beginPath(); ctx.arc(cx, cy, R, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * wr / 100); ctx.stroke(); }
-    ctx.lineCap = 'butt'; ctx.textAlign = 'center'; ctx.fillStyle = FG; ctx.font = F(900, 36); ctx.fillText(c.wr.toFixed(0) + '%', cx, cy + 8);
-    ctx.fillStyle = MU; ctx.font = F(700, 13); ctx.fillText('WIN RATE', cx, cy + 32); ctx.fillText(`${c.winsN}W · ${c.lossN}L` + (c.be ? ` · ${c.be}BE` : ''), cx, cy + R + 38); }
+  // NET P/L + username
+  ctx.textAlign = 'center';
+  ctx.fillStyle = MU; ctx.font = F(800, 20); ctx.fillText('NET P/L', W / 2, 262);
+  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
+  const netTxt = (c.net > 0 ? '+' : '') + money(c.net); let fs = 132; ctx.font = F(900, fs);
+  while(ctx.measureText(netTxt).width > W - 2 * P && fs > 60){ fs -= 4; ctx.font = F(900, fs); }
+  ctx.filter = PRIV ? 'blur(12px)' : 'none'; ctx.fillText(netTxt, W / 2, 392); ctx.filter = 'none';
+  const un = sumUserName();
+  if(un){ ctx.font = F(700, 28); const uw = ctx.measureText(un).width + 48;
+    rr(W / 2 - uw / 2, 428, uw, 54, 27); ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = FG; ctx.fillText(un, W / 2, 465); }
 
-  // equity curve
-  const ex = P, ey = 380, ew = W - 2 * P, eh = 300;
-  rr(ex, ey, ew, eh, 22); ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 14); ctx.fillText('EQUITY CURVE', ex + 24, ey + 36);
-  ctx.textAlign = 'right'; ctx.fillText(`${c.n} trades`, ex + ew - 24, ey + 36);
-  const eq = [0]; seq.forEach(x => eq.push(eq[eq.length - 1] + (+x.pl || 0)));
-  if(eq.length > 1){
-    const lo = Math.min(...eq), hi = Math.max(...eq), span = (hi - lo) || 1, px0 = ex + 24, pw2 = ew - 48, py0 = ey + 60, ph = eh - 84;
-    const X = i => px0 + i / (eq.length - 1) * pw2, Y = v => py0 + (hi - v) / span * ph;
-    const zy = Y(0); ctx.strokeStyle = 'rgba(255,255,255,.18)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(px0, zy); ctx.lineTo(px0 + pw2, zy); ctx.stroke(); ctx.setLineDash([]);
-    const col = eq[eq.length - 1] >= 0 ? UP : DN, rgb = eq[eq.length - 1] >= 0 ? '43,240,138' : '240,91,120';
-    ctx.beginPath(); eq.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v)));
-    ctx.lineTo(X(eq.length - 1), py0 + ph); ctx.lineTo(X(0), py0 + ph); ctx.closePath();
-    const fg2 = ctx.createLinearGradient(0, py0, 0, py0 + ph); fg2.addColorStop(0, `rgba(${rgb},.32)`); fg2.addColorStop(1, `rgba(${rgb},0)`); ctx.fillStyle = fg2; ctx.fill();
-    ctx.beginPath(); eq.forEach((v, i) => i ? ctx.lineTo(X(i), Y(v)) : ctx.moveTo(X(i), Y(v))); ctx.strokeStyle = col; ctx.lineWidth = 4; ctx.lineJoin = 'round'; ctx.stroke();
-    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(eq.length - 1), Y(eq[eq.length - 1]), 7, 0, Math.PI * 2); ctx.fill();
-  } else { ctx.textAlign = 'center'; ctx.fillStyle = MU; ctx.font = F(600, 18); ctx.fillText('No trades in this period yet', ex + ew / 2, ey + eh / 2 + 10); }
-
-  // 8 stat tiles
-  const ratio = c.avgW != null && c.avgL ? (c.avgW / c.avgL) : null;
+  // 3 stat tiles
   const tiles = [
-    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf != null && c.pf >= 1 ? UP : c.pf != null ? DN : FG],
-    ['AVG R', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R', c.avgR == null ? FG : c.avgR >= 0 ? UP : DN],
-    ['EXPECTANCY / TRADE', c.exp == null ? '—' : moneyT(c.exp), c.exp == null ? FG : c.exp >= 0 ? UP : DN, true],
-    ['MAX DRAWDOWN', c.n ? moneyT(-c.dd) : '—', c.dd ? DN : FG, true],
-    ['AVG WIN', c.avgW == null ? '—' : moneyT(c.avgW), UP, true],
-    ['AVG LOSS', c.avgL == null ? '—' : moneyT(-c.avgL), DN, true],
-    ['WIN / LOSS SIZE', ratio == null ? '—' : ratio.toFixed(2) + '×', ratio == null ? FG : ratio >= 1 ? UP : DN],
-    ['DISCIPLINE', c.disc == null ? '—' : Math.round(c.disc) + '%', c.disc == null ? FG : c.disc >= 70 ? UP : '#f2c14e']
+    ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—', c.n ? (c.wr >= 50 ? UP : FG) : FG, `${c.winsN}W · ${c.lossN}L`],
+    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf == null ? FG : c.pf >= 1 ? UP : DN, `${c.n} trade${c.n === 1 ? '' : 's'}`],
+    ['AVG RR', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R', c.avgR == null ? FG : c.avgR >= 0 ? UP : DN, 'per trade']
   ];
-  const gap = 16, tw = (W - 2 * P - 3 * gap) / 4, th = 132, ty0 = 712;
-  tiles.forEach(([lbl, val, col, isMoney], i) => {
-    const x = P + (i % 4) * (tw + gap), y = ty0 + Math.floor(i / 4) * (th + gap);
-    rr(x, y, tw, th, 18); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 13); ctx.fillText(lbl, x + 20, y + 38);
-    ctx.fillStyle = col; let fs = 36; ctx.font = F(800, fs); while(ctx.measureText(val).width > tw - 40 && fs > 18){ fs -= 2; ctx.font = F(800, fs); }
-    const draw = () => ctx.fillText(val, x + 20, y + 96); isMoney ? priv(draw) : draw();
+  const gap = 20, tw = (W - 2 * P - 2 * gap) / 3, th = 250, ty = 560;
+  tiles.forEach(([lbl, val, col, sub], i) => {
+    const x = P + i * (tw + gap);
+    rr(x, ty, tw, th, 24); ctx.fillStyle = 'rgba(255,255,255,.045)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = col; ctx.globalAlpha = .9; ctx.fillRect(x + tw / 2 - 28, ty, 56, 4); ctx.globalAlpha = 1;
+    ctx.textAlign = 'center'; ctx.fillStyle = MU; ctx.font = F(800, 17); ctx.fillText(lbl, x + tw / 2, ty + 62);
+    ctx.fillStyle = col; let f2 = 64; ctx.font = F(900, f2); while(ctx.measureText(val).width > tw - 36 && f2 > 28){ f2 -= 2; ctx.font = F(900, f2); }
+    ctx.fillText(val, x + tw / 2, ty + 152);
+    ctx.fillStyle = MU; ctx.font = F(600, 17); ctx.fillText(sub, x + tw / 2, ty + 204);
   });
 
-  // best / worst / streak strip
-  const sbY = ty0 + 2 * th + 2 * gap + 8, sy = sbY + 46;
-  rr(P, sbY, W - 2 * P, 112, 18); ctx.fillStyle = 'rgba(255,255,255,.025)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
-  const sk = c.streak ? `${c.streak} ${c.kind > 0 ? 'win' : 'loss'}${c.streak > 1 ? (c.kind > 0 ? 's' : 'es') : ''} in a row` : '—';
-  const strip = [['BEST TRADE', c.n ? moneyT(c.best) : '—', UP, true], ['WORST TRADE', c.n ? moneyT(c.worst) : '—', DN, true], ['CURRENT STREAK', sk, c.kind > 0 ? UP : c.kind < 0 ? DN : FG]];
-  const sw = (W - 2 * P - 48) / 3;
-  strip.forEach(([lbl, val, col, isMoney], i) => { const x = P + 24 + i * sw;
-    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 13); ctx.fillText(lbl, x, sy);
-    ctx.fillStyle = col; ctx.font = F(800, 24); const d = () => ctx.fillText(val, x, sy + 34); isMoney ? priv(d) : d(); });
-
   // footer
-  ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P, H - 110); ctx.lineTo(W - P, H - 110); ctx.stroke();
-  ctx.textAlign = 'left'; ctx.fillStyle = '#8af7c2'; ctx.font = F(600, 17);
-  ctx.fillText('Discipline over emotion. Respect the market, master yourself.', P, H - 70);
-  ctx.textAlign = 'right'; ctx.fillStyle = FG; ctx.font = F(800, 17); ctx.fillText('aromx.trade', W - P, H - 70);
-  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(600, 12); ctx.fillText('Personal trading journal · not financial advice', P, H - 46);
+  ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P, H - 120); ctx.lineTo(W - P, H - 120); ctx.stroke();
+  ctx.textAlign = 'left'; ctx.fillStyle = '#8af7c2'; ctx.font = F(600, 18);
+  ctx.fillText('Discipline over emotion.', P, H - 78);
+  ctx.textAlign = 'right'; ctx.fillStyle = FG; ctx.font = F(800, 18); ctx.fillText('aromx.trade', W - P, H - 78);
+  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(600, 13); ctx.fillText('Personal trading journal · not financial advice', P, H - 52);
 }
 
 $('summaryCardBtn').onclick = () => {
@@ -6982,8 +6951,8 @@ $('downloadSummaryPngBtn').onclick = () => {
 };
 
 $('copySummaryBtn').onclick = () => {
-  const l = getSummaryTrades(), c = calc(l);
-  const txt = `AROM TRADE TRADING JOURNEY — EXECUTIVE SNAPSHOT\nNet P/L: ${moneyT(c.net)}  (Gross Profit ${moneyT(c.gp)} − Gross Loss ${moneyT(c.gl)})\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nAvg R: ${c.avgR==null?'—':c.avgR.toFixed(2)+'R'}\nExpectancy / trade: ${c.exp==null?'—':moneyT(c.exp)}\nMax Drawdown: ${c.n?moneyT(-c.dd):'—'}\nAvg Win / Avg Loss: ${c.avgW==null?'—':moneyT(c.avgW)} / ${c.avgL==null?'—':moneyT(-c.avgL)}\nBest / Worst Trade: ${c.n?moneyT(c.best):'—'} / ${c.n?moneyT(c.worst):'—'}\nDiscipline Score: ${c.disc==null?'—':Math.round(c.disc)+'%'}\n“Discipline over emotion.” · aromx.trade`;
+  const l = getSummaryTrades(), c = calc(l), un = sumUserName();
+  const txt = `AROM TRADE · TRADING JOURNEY${un ? ' · ' + un : ''}\nNet P/L: ${moneyT(c.net)}\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nAvg RR: ${c.avgR==null?'—':c.avgR.toFixed(2)+'R'}\naromx.trade`;
   const ta = document.createElement('textarea');
   ta.value = txt;
   ta.style.position = 'fixed';
