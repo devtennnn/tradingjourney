@@ -1840,6 +1840,7 @@ tbody tr:hover{background:#ffffff05}
   padding:12px;display:grid;place-items:center;margin-top:10px;
 }
 .summary-canvas-wrap canvas{max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:10px;display:block}
+.sum-bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.sum-bg-row .hint{flex:1;min-width:180px}
 
 .footer{
   margin-top:26px;padding-top:16px;border-top:1px solid var(--line);
@@ -4708,7 +4709,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 <!-- 4) Executive Summary Card Modal (with Canvas PNG Download) -->
 <div class="modal-backdrop" id="summaryCardModal">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:660px">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:880px">
     <div class="modal-head">
       <h2 data-i18n="summaryTitle">Executive Performance Snapshot</h2>
       <button type="button" class="icon-btn" id="closeSummary" aria-label="Close"><svg class="svg-ico sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
@@ -4721,8 +4722,14 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
         <button type="button" data-sp="7d" data-i18n="sp7D">Last 7 Days</button>
       </div>
     </div>
+    <div class="sum-bg-row">
+      <label class="btn secondary small" for="sumBgFile"><span data-i18n="sumBg">Custom background</span></label>
+      <input type="file" id="sumBgFile" accept="image/*" hidden>
+      <button type="button" class="btn secondary small" id="sumBgClear" data-i18n="sumBgClear">Default background</button>
+      <span class="hint" data-i18n="sumBgHint">Your picture stays on this device only.</span>
+    </div>
     <div class="summary-canvas-wrap">
-      <canvas id="summaryCanvas" width="1080" height="1080"></canvas>
+      <canvas id="summaryCanvas" width="1600" height="900"></canvas>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn secondary" id="copySummaryBtn">
@@ -5384,7 +5391,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",sumBg:"Custom background",sumBgClear:"Default background",sumBgHint:"Your picture stays on this device only.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -5457,7 +5464,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -6855,70 +6862,100 @@ function sumUserName(){
   const P = typeof Prof !== 'undefined' ? Prof : {};
   return P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '');
 }
+// Custom card background: the member's own picture, scaled to the card and kept in this browser only
+const SUMBG_KEY = 'aromSumBg_v1';
+let sumBgImg = null;
+function sumBgLoad(){ let u = null; try{ u = localStorage.getItem(SUMBG_KEY); }catch(e){}
+  if(!u){ sumBgImg = null; return; } const im = new Image(); im.onload = () => { sumBgImg = im; drawSummaryCanvas(); }; im.src = u; }
+function sumBgSet(file){
+  if(!file || !/^image\//.test(file.type)) return;
+  const fr = new FileReader();
+  fr.onload = () => { const im = new Image(); im.onload = () => {
+      const W = 1600, H = 900, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+      g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      const url = c.toDataURL('image/jpeg', .86);
+      try{ localStorage.setItem(SUMBG_KEY, url); }catch(e){ try{ toast(t('sumBgBig'), true); }catch(_){} }
+      const im2 = new Image(); im2.onload = () => { sumBgImg = im2; drawSummaryCanvas(); }; im2.src = url; };
+    im.src = fr.result; };
+  fr.readAsDataURL(file);
+}
+function sumUserName(){
+  if(typeof currentUser === 'undefined' || !currentUser) return 'Demo account';
+  const P = typeof Prof !== 'undefined' ? Prof : {};
+  return P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '');
+}
 function drawSummaryCanvas(){
   const cv = $('summaryCanvas');
   if(!cv) return;
   const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height, P = 72;
-  const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
+  const W = cv.width, H = cv.height, P = 70;
+  const l = getSummaryTrades(), c = calc(l);
   const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
-  const UP = '#2bf08a', DN = '#f05b78', FG = '#eef3f8', MU = '#8fa3b8', LINE = 'rgba(255,255,255,.08)';
+  const UP = '#4ff0a0', DN = '#ff6b86', FG = '#ffffff', MU = 'rgba(255,255,255,.72)';
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
 
-  // background
-  ctx.fillStyle = '#070b14'; ctx.fillRect(0, 0, W, H);
-  let g = ctx.createRadialGradient(160, 140, 0, 160, 140, 760); g.addColorStop(0, 'rgba(43,240,138,.17)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  g = ctx.createRadialGradient(W - 80, H - 60, 0, W - 80, H - 60, 640); g.addColorStop(0, 'rgba(242,193,78,.11)'); g.addColorStop(1, 'rgba(242,193,78,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  ctx.strokeStyle = 'rgba(43,240,138,.22)'; ctx.lineWidth = 2; rr(20, 20, W - 40, H - 40, 28); ctx.stroke();
+  // background: the member's picture, or the AROM default
+  ctx.clearRect(0, 0, W, H);
+  if(sumBgImg){ ctx.drawImage(sumBgImg, 0, 0, W, H); }
+  else {
+    let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#04130d'); g.addColorStop(.55, '#07101c'); g.addColorStop(1, '#151208'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .78, H * .3, 0, W * .78, H * .3, 620); g.addColorStop(0, 'rgba(43,240,138,.28)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // faint candles on the right as texture
+    let seed = 11, px = 4200; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.globalAlpha = .22;
+    for(let i = 0; i < 46; i++){ const o = px, cl = o + (rnd() - .46) * 60; px = cl; const hi = Math.max(o, cl) + rnd() * 25, lo = Math.min(o, cl) - rnd() * 25;
+      const x = 820 + i * 16, Y = v => 560 - (v - 4200) * .9; ctx.fillStyle = ctx.strokeStyle = cl >= o ? '#2bf08a' : '#f05b78';
+      ctx.fillRect(x + 4, Y(lo) - (Y(lo) - Y(hi)), 1.5, Y(lo) - Y(hi)); ctx.fillRect(x, Math.min(Y(o), Y(cl)), 10, Math.max(2, Math.abs(Y(o) - Y(cl)))); }
+    ctx.globalAlpha = 1;
+  }
+  // readability: dark from the left and the bottom, like a film poster
+  let sh = ctx.createLinearGradient(0, 0, W * .75, 0); sh.addColorStop(0, 'rgba(0,0,0,.72)'); sh.addColorStop(.6, 'rgba(0,0,0,.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  sh = ctx.createLinearGradient(0, H * .55, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.78)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  sh = ctx.createLinearGradient(0, 0, 0, 170); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, 170);
+  // thin frame
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; rr(30, 30, W - 60, H - 60, 22); ctx.stroke();
 
-  // header
-  if(summaryLogoImg && summaryLogoImg.complete && summaryLogoImg.naturalWidth > 0){ try{ ctx.drawImage(summaryLogoImg, P, 66, 56, 56); }catch(e){} }
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 14;
+  // brand + date
   ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = FG; ctx.font = F(800, 30); ctx.fillText('AROM', P + 72, 96);
-  const aw = ctx.measureText('AROM ').width; ctx.fillStyle = UP; ctx.fillText('TRADE', P + 72 + aw, 96);
-  ctx.fillStyle = MU; ctx.font = F(700, 14); ctx.fillText('TRADING JOURNEY', P + 72, 120);
+  ctx.fillStyle = FG; ctx.font = F(900, 46); ctx.fillText('AROM', P, 118);
+  const aw = ctx.measureText('AROM ').width; ctx.fillStyle = UP; ctx.fillText('TRADE', P + aw, 118);
   const pLabel = summaryPeriod === 'month' ? 'THIS MONTH' : summaryPeriod === '7d' ? 'LAST 7 DAYS' : 'ALL TIME';
-  ctx.font = F(800, 15); const pw = ctx.measureText(pLabel).width + 36;
-  rr(W - P - pw, 70, pw, 36, 18); ctx.fillStyle = 'rgba(43,240,138,.14)'; ctx.fill(); ctx.strokeStyle = 'rgba(43,240,138,.5)'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = UP; ctx.textAlign = 'center'; ctx.fillText(pLabel, W - P - pw / 2, 94);
-  const range = seq.length ? (seq[0].date === seq[seq.length - 1].date ? seq[0].date : seq[0].date + ' → ' + seq[seq.length - 1].date) : today();
-  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(600, 14); ctx.fillText(range, W - P, 130);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(700, 22); ctx.fillText(today(), W - P, 104);
+  ctx.font = F(800, 15); ctx.fillStyle = UP; sp(pLabel, W - P, 132, 3);
 
-  // NET P/L + username
-  ctx.textAlign = 'center';
-  ctx.fillStyle = MU; ctx.font = F(800, 20); ctx.fillText('NET P/L', W / 2, 262);
+  // NET P&L + username
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 20); sp('NET P&L', P, 250, 5);
   ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
-  const netTxt = (c.net > 0 ? '+' : '') + money(c.net); let fs = 132; ctx.font = F(900, fs);
-  while(ctx.measureText(netTxt).width > W - 2 * P && fs > 60){ fs -= 4; ctx.font = F(900, fs); }
-  ctx.filter = PRIV ? 'blur(12px)' : 'none'; ctx.fillText(netTxt, W / 2, 392); ctx.filter = 'none';
-  const un = sumUserName();
-  if(un){ ctx.font = F(700, 28); const uw = ctx.measureText(un).width + 48;
-    rr(W / 2 - uw / 2, 428, uw, 54, 27); ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = FG; ctx.fillText(un, W / 2, 465); }
+  const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
+  let fs = 190; ctx.font = F(900, fs); while(ctx.measureText(netTxt).width > W * .62 && fs > 90){ fs -= 6; ctx.font = F(900, fs); }
+  ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 250 + fs * .92); ctx.filter = 'none';
+  ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 250 + fs * .92 + 70);
 
-  // 3 stat tiles
-  const tiles = [
-    ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—', c.n ? (c.wr >= 50 ? UP : FG) : FG, `${c.winsN}W · ${c.lossN}L`],
-    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf == null ? FG : c.pf >= 1 ? UP : DN, `${c.n} trade${c.n === 1 ? '' : 's'}`],
-    ['AVG RR', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R', c.avgR == null ? FG : c.avgR >= 0 ? UP : DN, 'per trade']
+  // divider + 4 stats
+  const dy = H - 250; ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(P, dy); ctx.lineTo(W - P, dy); ctx.stroke();
+  ctx.shadowBlur = 12;
+  const stats = [
+    ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—'],
+    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2)],
+    ['TRADES', String(c.n)],
+    ['AVG RR', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R']
   ];
-  const gap = 20, tw = (W - 2 * P - 2 * gap) / 3, th = 250, ty = 560;
-  tiles.forEach(([lbl, val, col, sub], i) => {
-    const x = P + i * (tw + gap);
-    rr(x, ty, tw, th, 24); ctx.fillStyle = 'rgba(255,255,255,.045)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.fillStyle = col; ctx.globalAlpha = .9; ctx.fillRect(x + tw / 2 - 28, ty, 56, 4); ctx.globalAlpha = 1;
-    ctx.textAlign = 'center'; ctx.fillStyle = MU; ctx.font = F(800, 17); ctx.fillText(lbl, x + tw / 2, ty + 62);
-    ctx.fillStyle = col; let f2 = 64; ctx.font = F(900, f2); while(ctx.measureText(val).width > tw - 36 && f2 > 28){ f2 -= 2; ctx.font = F(900, f2); }
-    ctx.fillText(val, x + tw / 2, ty + 152);
-    ctx.fillStyle = MU; ctx.font = F(600, 17); ctx.fillText(sub, x + tw / 2, ty + 204);
-  });
+  const cw = (W - 2 * P) / 4;
+  stats.forEach(([lbl, val], i) => { const x = P + i * cw;
+    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(800, 17); sp(lbl, x, dy + 56, 4);
+    ctx.fillStyle = FG; ctx.font = F(900, 58); ctx.fillText(val, x, dy + 124); });
 
-  // footer
-  ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(P, H - 120); ctx.lineTo(W - P, H - 120); ctx.stroke();
-  ctx.textAlign = 'left'; ctx.fillStyle = '#8af7c2'; ctx.font = F(600, 18);
-  ctx.fillText('Discipline over emotion.', P, H - 78);
-  ctx.textAlign = 'right'; ctx.fillStyle = FG; ctx.font = F(800, 18); ctx.fillText('aromx.trade', W - P, H - 78);
-  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(600, 13); ctx.fillText('Personal trading journal · not financial advice', P, H - 52);
+  // footer line
+  const yr = typeof currentUser !== 'undefined' && currentUser && currentUser.created_at ? new Date(currentUser.created_at).getFullYear() : new Date().getFullYear();
+  const plan = typeof planNow === 'function' ? planNow().toUpperCase() : 'FREE';
+  ctx.fillStyle = MU; ctx.font = F(800, 16);
+  ctx.textAlign = 'left'; sp('AROMX.TRADE', P, H - 66, 4);
+  ctx.textAlign = 'right'; sp(`MEMBER SINCE ${yr}  ·  ${plan}`, W - P, H - 66, 4);
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
 }
 
 $('summaryCardBtn').onclick = () => {
@@ -6933,6 +6970,9 @@ $('summaryPeriodSeg').onclick = e => {
   drawSummaryCanvas();
 };
 $('closeSummary').onclick = () => close('summaryCardModal');
+$('sumBgFile').onchange = e => { sumBgSet(e.target.files && e.target.files[0]); e.target.value = ''; };
+$('sumBgClear').onclick = () => { try{ localStorage.removeItem(SUMBG_KEY); }catch(e){} sumBgImg = null; drawSummaryCanvas(); };
+sumBgLoad();
 
 $('downloadSummaryPngBtn').onclick = () => {
   drawSummaryCanvas();
