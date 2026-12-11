@@ -4372,13 +4372,6 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 
 <!-- Trade History Table -->
-<section class="pg-main panel section" id="brokerPanel">
-  <div class="panel-head">
-    <div><div class="panel-title"><span data-i18n="bkTitle">ការភ្ជាប់ឈ្មួញកណ្តាល</span> <span class="ai-chip">MT5 / MT4</span></div><div class="panel-sub" data-i18n="bkSub">MT5 / MT4៖ សមតុល្យ ការជួញដូរកំពុងបើក ការជួញដូរបានបិទ និងលទ្ធផល ធ្វើសមកាលកម្មចូលកំណត់ហេតុដោយស្វ័យប្រវត្តិ</div></div>
-    <div class="sg-tools"><button type="button" class="btn small" id="bkAdd" data-i18n="bkAdd" hidden>ភ្ជាប់គណនី</button></div>
-  </div>
-  <div id="bkBody"></div>
-</section>
 <header class="pg-intro jr"><h2 id="jrIntroH" data-i18n="jrIntroH">កំណត់ហេតុជួញដូររបស់អ្នក</h2><p data-i18n="jrIntroP">កត់ត្រាការជួញដូរនីមួយៗជាមួយរូបភាពក្រាហ្វ ហើយមើលថាអ្វីដែលដំណើរការល្អ៖ អត្រាឈ្នះ កត្តាចំណេញ R និងវគ្គជួញដូរល្អបំផុតរបស់អ្នក។ ឥតគិតថ្លៃ ឯកជន និងរក្សាទុកក្នុង cloud។</p></header>
 <section class="pg-main pg-jr panel section" id="secJournal">
   <div class="toolbar">
@@ -6941,7 +6934,6 @@ function sumUi(){
   $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
   $('sumMonthNav').hidden = one || th !== 'calendar';
   $('sumBgRow').hidden = false;   // every card style takes a custom picture (paid plans)
-  sumVerLoad();
   const ok = sumBgOk(); $('sumBgLockIc').hidden = ok; $('sumBgClear').hidden = !ok;
   $('sumBgHintTx').textContent = t(ok ? 'sumBgHint' : 'sumBgLock');
   $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
@@ -6949,26 +6941,6 @@ function sumUi(){
 }
 const SUM_SERIF = px => `italic 400 ${px}px "Instrument Serif", Georgia, "Times New Roman", serif`, SUM_MINT = '#8af7c2';
 let sumSerifAsk = false;
-/* Broker-verified badge: the server confirms each trade still matches the deal it was imported from (MetaApi / broker sync) */
-const sumVer = new Set(); let sumVerAt = 0;
-async function sumVerLoad(){
-  if(typeof currentUser === 'undefined' || !currentUser || !supabaseClient || Date.now() - sumVerAt < 60000) return;
-  const synced = (typeof BK !== 'undefined' && BK.accounts.length) || trades.some(x => x.setup === 'Broker sync');
-  if(!synced) return; sumVerAt = Date.now();
-  try{ const r = await bkCall({action:'verify', ids: trades.map(x => String(x.id))}); sumVer.clear(); (r.verified || []).forEach(id => sumVer.add(String(id))); drawSummaryCanvas(); }catch(e){ sumVerAt = 0; }
-}
-const sumIsVer = l => !!l.length && l.every(x => sumVer.has(String(x.id)));
-function sumVerTag(ctx, x, yMid, px){
-  const T = '✓ BROKER-VERIFIED';
-  ctx.save(); ctx.shadowBlur = 0; ctx.textAlign = 'left'; ctx.font = `800 ${px}px Inter, "Kantumruy Pro", sans-serif`;
-  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '2px';
-  const w = ctx.measureText(T).width + px * 1.6, h = px * 2;
-  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, yMid - h / 2, w, h, h / 2) : ctx.rect(x, yMid - h / 2, w, h);
-  ctx.fillStyle = 'rgba(43,240,138,.16)'; ctx.fill(); ctx.strokeStyle = 'rgba(43,240,138,.85)'; ctx.lineWidth = 1.5; ctx.stroke();
-  ctx.fillStyle = '#4ff0a0'; ctx.fillText(T, x + px * .8, yMid + px * .36);
-  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
-  ctx.restore(); return w;
-}
 function drawSummaryCanvas(){
   const cv = $('summaryCanvas'); if(!cv) return;
   if(!sumSerifAsk && document.fonts && document.fonts.load){ sumSerifAsk = true;
@@ -7007,8 +6979,7 @@ function sumDrawCal(cv){
   const acc = (S.account === 'all' ? 'ALL ACCOUNTS' : String(S.account).toUpperCase());
   ctx.textAlign = 'left'; ctx.fillStyle = UP; ctx.beginPath(); ctx.arc(P + 5, 126, 5, 0, Math.PI * 2); ctx.fill();
   ctx.font = M(800, 16); sp('JOURNAL', P + 22, 132, 4);
-  ctx.fillStyle = MU; ctx.font = M(600, 16); const tagL = '·  MONTHLY  ·  ' + SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + sumCalY + '  ·  ' + acc;
-  sp(tagL, P + 132, 132, 3); if(sumIsVer(l)) sumVerTag(ctx, P + 132 + ctx.measureText(tagL).width + tagL.length * 3 + 18, 126, 13);
+  ctx.fillStyle = MU; ctx.font = M(600, 16); sp('·  MONTHLY  ·  ' + SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + sumCalY + '  ·  ' + acc, P + 132, 132, 3);
   // month + P/L
   ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(132); ctx.fillText(SUM_MON[sumCalM] + '.', P - 4, 262);
   ctx.fillStyle = MU; ctx.font = M(600, 19); sp(sumCalY + '  ·  ' + sumUserName(), P, 300, 4);
@@ -7091,7 +7062,6 @@ function sumDrawDash(cv){
   const ty = 150, th = 280; card(P, ty, W - 2 * P, th);
   const nw = 470; ctx.save(); rr(P, ty, nw, th, 22); ctx.clip(); const gg = ctx.createLinearGradient(P, ty, P + nw, ty + th); gg.addColorStop(0, c.net >= 0 ? 'rgba(43,240,138,.14)' : 'rgba(240,91,120,.14)'); gg.addColorStop(1, 'rgba(10,20,36,0)'); ctx.fillStyle = gg; ctx.fillRect(P, ty, nw, th); ctx.restore();
   ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 15); sp('NET P&L', P + 40, ty + 62, 2);
-  if(sumIsVer(l)) sumVerTag(ctx, P + 40 + ctx.measureText('NET P&L').width + 7 * 2 + 14, ty + 57, 12);
   ctx.fillStyle = c.net >= 0 ? UP : DN; let fs = 88; const nt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
   ctx.font = SUM_SERIF(fs); while(ctx.measureText(nt).width > nw - 80 && fs > 40){ fs -= 2; ctx.font = SUM_SERIF(fs); } blur(() => ctx.fillText(nt, P + 40, ty + 152));
   const chip = (txt, x) => { ctx.font = F(700, 14); const w = ctx.measureText(txt).width + 26; rr(x, ty + 190, w, 34, 17); ctx.fillStyle = '#0c1828'; ctx.fill(); ctx.strokeStyle = LINE; ctx.stroke(); ctx.fillStyle = FG; ctx.fillText(txt, x + 13, ty + 212); return w; };
@@ -7175,8 +7145,8 @@ function sumDrawPoster(cv){
   if(tr){ const buy = tr.direction !== 'Sell', tag = (tr.symbol || '—') + '  ·  ' + (buy ? 'BUY' : 'SELL');
     ctx.font = F(900, 22); const tw = ctx.measureText(tag).width + 40; ctx.shadowBlur = 0;
     rr(P, 186, tw, 46, 23); ctx.fillStyle = buy ? 'rgba(43,240,138,.22)' : 'rgba(240,91,120,.24)'; ctx.fill(); ctx.strokeStyle = buy ? UP : DN; ctx.lineWidth = 2; ctx.stroke();
-    ctx.fillStyle = FG; ctx.fillText(tag, P + 20, 217); ctx.shadowBlur = 14; if(sumIsVer(l)) sumVerTag(ctx, P + tw + 14, 209, 15); }
-  else { sp('NET P&L', P, 250, 5); ctx.font = F(800, 20); if(sumIsVer(l)) sumVerTag(ctx, P + ctx.measureText('NET P&L').width + 7 * 5 + 18, 243, 14); }
+    ctx.fillStyle = FG; ctx.fillText(tag, P + 20, 217); ctx.shadowBlur = 14; }
+  else sp('NET P&L', P, 250, 5);
   ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
   const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
   let fs = 220; ctx.font = SUM_SERIF(fs); while(ctx.measureText(netTxt).width > W - 2 * P - 260 && fs > 110){ fs -= 6; ctx.font = SUM_SERIF(fs); }
@@ -14219,7 +14189,7 @@ function bkRender(){
   const box = $('bkBody'), add = $('bkAdd'); if(!box) return;
   if(typeof currentUser === 'undefined' || !currentUser){ add.hidden = true; box.innerHTML = `<div class="bk-empty">${esc(t('bkSignin'))}</div>`; return; }
   const ultra = bkUltra();
-  add.hidden = !ultra || BK.accounts.some(a => a.source === 'metaapi') || !!BK.token;   // cloud only, 1 account (MetaApi bills per account)
+  add.hidden = !ultra || BK.accounts.length >= 3 || !!BK.token;
   if(!ultra && !BK.accounts.length){ box.innerHTML = `<div class="bk-lock"><h3>${esc(t('bkLockT'))}</h3><p class="bk-empty" style="margin:0 0 10px">${esc(t('bkLockP'))}</p><a class="btn small" href="/pricing">${esc(t('bkLockB'))}</a></div>`; return; }
   add.hidden = add.hidden || BK.pick || BK.form;
   const of = $('bkForm'), keep = of ? Object.fromEntries(['platform','login','server','password','label'].map(n => [n, of.elements[n].value])) : null, foc = of && document.activeElement && of.contains(document.activeElement) ? document.activeElement.name : null;
@@ -14263,7 +14233,7 @@ async function bkCreate(){
 }
 function bkWire(){
   if(bkWire.done || !$('bkBody')) return; bkWire.done = true;
-  $('bkAdd').addEventListener('click', () => { BK.pick = false; BK.form = true; BK.ferr = ''; bkRender(); const i = $('bkForm') && $('bkForm').elements.login; if(i) i.focus(); });
+  $('bkAdd').addEventListener('click', () => { BK.pick = true; BK.form = false; BK.ferr = ''; bkRender(); });
   $('bkBody').addEventListener('submit', e => { if(e.target.id !== 'bkForm') return; e.preventDefault(); if(!BK.busy) bkConnectPhone(e.target); });
   $('bkBody').addEventListener('click', async e => {
     const b = e.target.closest('[data-bk]'); if(!b || b.tagName === 'INPUT') return;
