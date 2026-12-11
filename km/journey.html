@@ -1839,7 +1839,8 @@ tbody tr:hover{background:#ffffff05}
   background:#0b0b0e;border:1px solid var(--line);border-radius:14px;
   padding:12px;display:grid;place-items:center;margin-top:10px;
 }
-.summary-canvas-wrap canvas{max-width:100%;height:auto;border-radius:10px;display:block}
+.summary-canvas-wrap canvas{max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:10px;display:block}
+.sum-bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}.sum-bg-row .hint{flex:1;min-width:180px}
 
 .footer{
   margin-top:26px;padding-top:16px;border-top:1px solid var(--line);
@@ -4708,10 +4709,18 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 <!-- 4) Executive Summary Card Modal (with Canvas PNG Download) -->
 <div class="modal-backdrop" id="summaryCardModal">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:660px">
+  <div class="modal" role="dialog" aria-modal="true" style="max-width:880px">
     <div class="modal-head">
       <h2 data-i18n="summaryTitle">កាតសង្ខេបប្រតិបត្តិការ</h2>
       <button type="button" class="icon-btn" id="closeSummary" aria-label="Close"><svg class="svg-ico sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+    </div>
+    <div class="sum-bg-row" id="sumThemeRow">
+      <span class="hint" data-i18n="sumTheme">រចនាកាត៖</span>
+      <div class="seg" id="sumThemeSeg"><button type="button" data-th="poster" data-i18n="sumThPoster">Poster</button><button type="button" data-th="calendar" data-i18n="sumThCal">ប្រតិទិន</button><button type="button" data-th="dash" data-i18n="sumThDash">Dashboard</button></div>
+    </div>
+    <div class="sum-bg-row" id="sumMonthNav" hidden>
+      <span class="hint" data-i18n="sumMonth">ខែ៖</span>
+      <div class="seg"><button type="button" id="sumMPrev" aria-label="Previous month">‹</button><button type="button" id="sumMonthLbl" class="on" disabled>—</button><button type="button" id="sumMNext" aria-label="Next month">›</button></div>
     </div>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
       <span class="hint" data-i18n="summarySelectPeriod">ជ្រើសរើសរយៈពេល៖</span>
@@ -4721,8 +4730,14 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
         <button type="button" data-sp="7d" data-i18n="sp7D">7 ថ្ងៃចុងក្រោយ</button>
       </div>
     </div>
+    <div class="sum-bg-row" id="sumBgRow">
+      <label class="btn secondary small" for="sumBgFile"><span data-i18n="sumBg">ប្តូររូបផ្ទៃខាងក្រោយ</span></label>
+      <input type="file" id="sumBgFile" accept="image/*" hidden>
+      <button type="button" class="btn secondary small" id="sumBgClear" data-i18n="sumBgClear">ផ្ទៃខាងក្រោយដើម</button>
+      <span class="hint" data-i18n="sumBgHint">រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។</span>
+    </div>
     <div class="summary-canvas-wrap">
-      <canvas id="summaryCanvas" width="1080" height="620"></canvas>
+      <canvas id="summaryCanvas" width="1600" height="900"></canvas>
     </div>
     <div class="modal-actions">
       <button type="button" class="btn secondary" id="copySummaryBtn">
@@ -5384,7 +5399,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgHint:"Your picture stays on this device only.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -5457,7 +5472,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -5493,7 +5508,7 @@ function langGo(to){
   const np = to === 'km' ? '/km' + (p === '/' ? '/' : p) : (p.replace(/^\/km/, '') || '/');
   location.href = np + location.search + location.hash; return true;
 }
-let range = 'all', summaryPeriod = 'all', shown = 25;
+let range = 'all', summaryPeriod = 'all', shown = 25, summaryTrade = null;   // summaryTrade: one position shown on the card instead of the period summary
 let calY = new Date().getFullYear(), calM = new Date().getMonth();
 let resultTouched = false, hoverIdx = -1, pts = [];
 let summaryLogoImg = new Image();
@@ -6297,6 +6312,7 @@ function renderTrades(l){
       <td>${chartCell}</td>
       <td>
         <div class="actions">
+          <button type="button" class="icon-btn" data-act="card" data-id="${esc(x.id)}" title="${esc(t('tradeCard'))}" aria-label="${esc(t('tradeCard'))}"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg></button>
           <button type="button" class="icon-btn" data-act="edit" data-id="${esc(x.id)}" title="${esc(t('edit'))}">${editSvg}</button>
           <button type="button" class="icon-btn" data-act="del" data-id="${esc(x.id)}" title="${esc(t('del'))}" aria-label="${esc(t('del'))}">${delSvg}</button>
         </div>
@@ -6667,6 +6683,8 @@ $('tradeForm').onsubmit = async e => {
 $('tradesBody').addEventListener('click', async e => {
   const b = e.target.closest('button[data-act]');
   if(!b) return;
+  if(b.dataset.act === 'card'){ const tx = view().find(y => y.id === b.dataset.id); if(!tx) return;
+    summaryTrade = tx; sumMode(); drawSummaryCanvas(); try{ document.fonts && document.fonts.ready.then(drawSummaryCanvas); }catch(_){} $('summaryCardModal').classList.add('show'); return; }
   const x = trades.find(y => y.id===b.dataset.id);
   if(!x) return;
   if(b.dataset.act === 'viewimg'){
@@ -6850,113 +6868,324 @@ function getSummaryTrades(){
   return l;
 }
 
+// Custom card background: the member's own picture, scaled to the card and kept in this browser only
+const SUMBG_KEY = 'aromSumBg_v1';
+let sumBgImg = null;
+function sumBgLoad(){ let u = null; try{ u = localStorage.getItem(SUMBG_KEY); }catch(e){}
+  if(!u){ sumBgImg = null; return; } const im = new Image(); im.onload = () => { sumBgImg = im; drawSummaryCanvas(); }; im.src = u; }
+function sumBgSet(file){
+  if(!file || !/^image\//.test(file.type)) return;
+  const fr = new FileReader();
+  fr.onload = () => { const im = new Image(); im.onload = () => {
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), W = Math.round(im.naturalWidth * k), H = Math.round(im.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0, W, H);
+      const url = c.toDataURL('image/jpeg', .86);
+      try{ localStorage.setItem(SUMBG_KEY, url); }catch(e){ try{ toast(t('sumBgBig'), true); }catch(_){} }
+      const im2 = new Image(); im2.onload = () => { sumBgImg = im2; drawSummaryCanvas(); }; im2.src = url; };
+    im.src = fr.result; };
+  fr.readAsDataURL(file);
+}
+// draw the custom picture to fill the card (crop the overflow, keep the centre)
+function sumBgCover(ctx, W, H){
+  const im = sumBgImg; if(!im) return false;
+  const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); return true;
+}
+// QR on the card = the member's referral link, so a friend who scans and joins counts toward their Elite reward
+let sumRef = null, sumRefBusy = false;
+function sumQrUrl(){ return sumRef ? 'https://aromx.trade/?ref=' + sumRef : 'https://aromx.trade/'; }
+async function sumRefLoad(){
+  if(sumRef || sumRefBusy || typeof currentUser === 'undefined' || !currentUser || !supabaseClient) return;
+  if(typeof REF !== 'undefined' && REF.data && REF.data.code){ sumRef = REF.data.code; return; }
+  sumRefBusy = true;
+  try{ const {data} = await supabaseClient.rpc('my_referral'); if(data && data.code){ sumRef = String(data.code); drawSummaryCanvas(); } }catch(e){}
+  sumRefBusy = false;
+}
+function sumDrawQr(ctx, x, y, size, F){
+  if(typeof qrcode !== 'function') return;
+  let q; try{ q = qrcode(0, 'M'); q.addData(sumQrUrl()); q.make(); }catch(e){ return; }
+  const n = q.getModuleCount(), pad = 14, cell = (size - 2 * pad) / n;
+  ctx.save(); ctx.shadowBlur = 0; ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, size, size, 16) : ctx.rect(x, y, size, size); ctx.fill();
+  ctx.fillStyle = '#07101c';
+  for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+  ctx.restore();
+  ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 10; ctx.textAlign = 'center'; ctx.fillStyle = '#ffffff'; ctx.font = F(800, 15);
+  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '3px';
+  ctx.fillText(sumRef ? 'SCAN TO JOIN ME' : 'SCAN TO JOIN', x + size / 2 + 1.5, y + size + 30);
+  if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';
+  ctx.restore();
+}
+function sumUserName(){
+  if(typeof currentUser === 'undefined' || !currentUser) return 'Demo account';
+  const P = typeof Prof !== 'undefined' ? Prof : {};
+  return P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '');
+}
+/* Summary card themes: poster (picture background), calendar (one month, dark), dashboard (light). One trade always uses the poster. */
+let sumTheme = (() => { try{ const v = localStorage.getItem('aromSumTheme'); return ['poster','calendar','dash'].includes(v) ? v : 'poster'; }catch(e){ return 'poster'; } })();
+let sumCalY = new Date().getFullYear(), sumCalM = new Date().getMonth();
+const SUM_MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function sumUi(){
+  const one = !!summaryTrade, th = one ? 'poster' : sumTheme;
+  $('sumThemeRow').hidden = one;
+  $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
+  $('sumMonthNav').hidden = one || th !== 'calendar';
+  $('sumBgRow').hidden = false;   // every card style takes a custom picture
+  $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
+  document.querySelectorAll('#sumThemeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === sumTheme));
+}
+const SUM_SERIF = px => `italic 400 ${px}px "Instrument Serif", Georgia, "Times New Roman", serif`, SUM_MINT = '#8af7c2';
+let sumSerifAsk = false;
 function drawSummaryCanvas(){
-  const cv = $('summaryCanvas');
-  if(!cv) return;
-  const ctx = cv.getContext('2d');
-  const W = cv.width, H = cv.height;
-  const l = getSummaryTrades(), c = calc(l);
-
-  // Background
-  const bgGrad = ctx.createLinearGradient(0,0,W,H);
-  bgGrad.addColorStop(0,'#16140d');
-  bgGrad.addColorStop(0.5,'#0b101d');
-  bgGrad.addColorStop(1,'#18150c');
-  ctx.fillStyle = bgGrad;
-  ctx.fillRect(0,0,W,H);
-
-  // Outer Gold Frame
-  ctx.strokeStyle = '#2c7a53';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(24,24,W-48,H-48);
-
-  ctx.strokeStyle = 'rgba(43,240,138,0.18)';
-  ctx.lineWidth = 1;
-  ctx.strokeRect(34,34,W-68,H-68);
-
-  // Logo & Brand Header
-  if(summaryLogoImg && summaryLogoImg.complete && summaryLogoImg.naturalWidth > 0){
-    try{ ctx.drawImage(summaryLogoImg, 64, 58, 52, 52); }catch(e){}
-  }
-  ctx.fillStyle = '#eef3f8';
-  ctx.font = '800 26px Inter, sans-serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('AROM TRADE', 130, 84);
-  ctx.fillStyle = '#2bf08a';
-  ctx.font = '700 12px Inter, sans-serif';
-  ctx.fillText('EXECUTIVE TRADING PERFORMANCE', 130, 104);
-
-  // Period Badge
-  const pLabel = summaryPeriod==='month' ? 'THIS MONTH' : summaryPeriod==='7d' ? 'LAST 7 DAYS' : 'ALL TIME';
-  const accLabel = (S.account==='all' ? (ACCOUNTS.length === 1 ? 'ACCOUNT' : 'ALL ACCOUNTS') : S.account.toUpperCase()) + ' · ' + pLabel;
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#8af7c2';
-  ctx.font = '700 14px Inter, sans-serif';
-  ctx.fillText(accLabel, W - 64, 82);
-  ctx.fillStyle = '#8fa3b8';
-  ctx.font = '500 13px Inter, sans-serif';
-  ctx.fillText(today(), W - 64, 104);
-
-  // Main Net P/L Hero
-  ctx.textAlign = 'left';
-  ctx.fillStyle = '#8fa3b8';
-  ctx.font = '700 13px Inter, sans-serif';
-  ctx.fillText('NET REALIZED P/L', 64, 175);
-
-  ctx.fillStyle = c.net > 0 ? '#2dce89' : c.net < 0 ? '#f05b78' : '#eef3f8';
-  ctx.font = '900 74px Inter, sans-serif';
-  ctx.filter = PRIV ? 'blur(10px)' : 'none'; ctx.fillText(money(c.net), 64, 252); ctx.filter = 'none';
-  // Live gross split: Gross Profit − Gross Loss = Net
-  ctx.font = '700 15px Inter, sans-serif';
-  ctx.fillStyle = '#2dce89';
-  const gpTxt = 'Gross Profit ' + moneyT(c.gp);
-  ctx.fillText(gpTxt, 64, 282);
-  const gx = 64 + ctx.measureText(gpTxt).width + 22;
-  ctx.fillStyle = '#f05b78';
-  ctx.fillText('Gross Loss ' + moneyT(-c.gl), gx, 282);
-
-  // 4 Stat Boxes
-  const boxes = [
-    {label:'WIN RATE', val: c.wr.toFixed(1)+'%', sub:`${c.winsN}W / ${c.lossN}L`},
-    {label:'PROFIT FACTOR', val: c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2), sub:`${c.n} Total Trades`},
-    {label:'AVG R-MULTIPLE', val: c.avgR==null?'—':c.avgR.toFixed(2)+'R', sub:`Best: ${moneyT(Math.max(0,c.best))}`},
-    {label:'DISCIPLINE SCORE', val: c.disc==null?'—':Math.round(c.disc)+'%', sub:'Plan Execution'}
-  ];
-  const bxW = (W - 128 - 45) / 4;
-  boxes.forEach((b, idx) => {
-    const x = 64 + idx * (bxW + 15);
-    const y = 300;
-    ctx.fillStyle = '#141419';
-    ctx.fillRect(x, y, bxW, 135);
-    ctx.strokeStyle = '#2d2b28';
-    ctx.lineWidth = 1.5;
-    ctx.strokeRect(x, y, bxW, 135);
-
-    ctx.fillStyle = '#8fa3b8';
-    ctx.font = '700 11px Inter, sans-serif';
-    ctx.fillText(b.label, x + 20, y + 34);
-
-    ctx.fillStyle = '#eef3f8';
-    ctx.font = '800 32px Inter, sans-serif';
-    ctx.fillText(b.val, x + 20, y + 80);
-
-    ctx.fillStyle = '#2bf08a';
-    ctx.font = '600 12px Inter, sans-serif';
-    ctx.fillText(b.sub, x + 20, y + 112);
+  const cv = $('summaryCanvas'); if(!cv) return;
+  if(!sumSerifAsk && document.fonts && document.fonts.load){ sumSerifAsk = true;
+    document.fonts.load(SUM_SERIF(40)).then(() => drawSummaryCanvas()).catch(() => {}); }
+  const th = summaryTrade ? 'poster' : sumTheme;
+  const size = th === 'calendar' ? [1200, 1500] : [1600, 900];
+  if(cv.width !== size[0] || cv.height !== size[1]){ cv.width = size[0]; cv.height = size[1]; }
+  if(th === 'calendar') sumDrawCal(cv); else if(th === 'dash') sumDrawDash(cv); else sumDrawPoster(cv);
+}
+const sumShort = v => { const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; return sg + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? (a / 1e3).toFixed(1) + 'K' : a >= 1e3 ? (a / 1e3).toFixed(2) + 'K' : a.toFixed(a % 1 ? 2 : 0)); };
+function sumDrawCal(cv){
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, P = 56;
+  const M = (w, px) => `${w} ${px}px ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace`, F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
+  const UP = '#22d36b', DN = '#ef5b6b', FG = '#f2f4f7', MU = '#8b939e', DIM = '#4b525c', LINE = 'rgba(255,255,255,.09)';
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
+  const blur = fn => { ctx.filter = PRIV ? 'blur(9px)' : 'none'; fn(); ctx.filter = 'none'; };
+  const ym = sumCalY + '-' + String(sumCalM + 1).padStart(2, '0');
+  const l = view().filter(x => x.date.startsWith(ym)), c = calc(l);
+  const day = {}; l.forEach(x => { const d = +x.date.slice(8, 10); (day[d] = day[d] || {pl:0, n:0}); day[d].pl += +x.pl || 0; day[d].n++; });
+  let best = null; Object.keys(day).forEach(d => { if(!best || day[d].pl > day[best].pl) best = d; });
+  // background with a faint grid
+  ctx.fillStyle = '#0d0f12'; ctx.fillRect(0, 0, W, H);
+  const hasBg = sumBgCover(ctx, W, H);
+  if(hasBg){ ctx.fillStyle = 'rgba(10,12,15,.38)'; ctx.fillRect(0, 0, W, H);   // light wash: the picture stays visible
+    let sh = ctx.createLinearGradient(0, 0, 0, 330); sh.addColorStop(0, 'rgba(10,12,15,.55)'); sh.addColorStop(1, 'rgba(10,12,15,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, 330);
+    sh = ctx.createLinearGradient(0, H - 260, 0, H); sh.addColorStop(0, 'rgba(10,12,15,0)'); sh.addColorStop(1, 'rgba(10,12,15,.65)'); ctx.fillStyle = sh; ctx.fillRect(0, H - 260, W, 260); }
+  const BOX = hasBg ? 'rgba(8,10,14,.58)' : 'rgba(255,255,255,.02)';   // boxes get a dark glass only where text sits
+  ctx.strokeStyle = 'rgba(255,255,255,.025)'; ctx.lineWidth = 1;
+  for(let x = 0; x < W; x += 40){ ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
+  for(let y = 0; y < H; y += 40){ ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
+  // header
+  ctx.fillStyle = UP; ctx.beginPath(); ctx.arc(P + 5, 62, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = M(800, 17); sp('AROM TRADE', P + 22, 68, 4);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = M(600, 16); sp('AROMX.TRADE', W - P, 68, 4);
+  const acc = (S.account === 'all' ? 'ALL ACCOUNTS' : String(S.account).toUpperCase());
+  ctx.textAlign = 'left'; ctx.fillStyle = UP; ctx.beginPath(); ctx.arc(P + 5, 126, 5, 0, Math.PI * 2); ctx.fill();
+  ctx.font = M(800, 16); sp('JOURNAL', P + 22, 132, 4);
+  ctx.fillStyle = MU; ctx.font = M(600, 16); sp('·  MONTHLY  ·  ' + SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + sumCalY + '  ·  ' + acc, P + 132, 132, 3);
+  // month + P/L
+  ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(132); ctx.fillText(SUM_MON[sumCalM] + '.', P - 4, 262);
+  ctx.fillStyle = MU; ctx.font = M(600, 19); sp(sumCalY + '  ·  ' + sumUserName(), P, 300, 4);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = M(600, 16); sp('MONTHLY P/L', W - P, 168, 4);
+  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG; ctx.font = SUM_SERIF(96);
+  blur(() => ctx.fillText((c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}), W - P, 280));
+  // 4 stat boxes
+  const stats = [['TRADES', String(c.n), FG], ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—', FG], ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf != null && c.pf >= 1 ? UP : c.pf != null ? DN : FG],
+    ['BEST DAY', best ? sumShort(day[best].pl) : '—', best && day[best].pl > 0 ? UP : FG, best ? SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + best : '', true]];
+  const g = 16, bw = (W - 2 * P - 3 * g) / 4, by = 330, bh = 120;
+  stats.forEach(([lb, v, col, sub, money], i) => { const x = P + i * (bw + g);
+    rr(x, by, bw, bh, 12); ctx.fillStyle = BOX; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = M(600, 15); sp(lb, x + 22, by + 40, 3);
+    ctx.fillStyle = col; ctx.font = M(800, 34); const d = () => ctx.fillText(v, x + 22, by + 92); money ? blur(d) : d();
+    if(sub){ const vw = ctx.measureText(v).width; ctx.fillStyle = MU; ctx.font = M(600, 13); sp(sub, x + 30 + vw, by + 92, 2); } });
+  // calendar (Mon-Fri + weekly column)
+  const first = new Date(sumCalY, sumCalM, 1), dim = new Date(sumCalY, sumCalM + 1, 0).getDate();
+  const off = (first.getDay() + 6) % 7;          // Monday = 0
+  // drop a leading/trailing week whose Mon–Fri are all outside the month and that has no trades
+  const wkRows = [];
+  for(let w = 0; w < Math.ceil((off + dim) / 7); w++){ let keep = false;
+    for(let k = 0; k < 7; k++){ const dn = w * 7 + k - off + 1; if(dn < 1 || dn > dim) continue; if(k < 5 || day[dn]) keep = true; }
+    if(keep) wkRows.push(w); }
+  const weeks = wkRows.length;
+  const cy0 = 510, gx = 10, wkW = 180, cw = (W - 2 * P - wkW - 5 * gx) / 5, cyEnd = H - 210, ch = Math.min(124, (cyEnd - cy0 - 30 - (weeks - 1) * gx) / weeks);
+  ['MON','TUE','WED','THU','FRI'].forEach((d, i) => { ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = M(600, 15); sp(d, P + i * (cw + gx) + 4, cy0, 4); });
+  ctx.textAlign = 'right'; ctx.fillStyle = UP; ctx.font = M(800, 15); sp('WEEKLY P/L', W - P - 6, cy0, 3);
+  wkRows.forEach((w, ri) => {
+    const y = cy0 + 24 + ri * (ch + gx); let wpl = 0, ww = 0, wl = 0, any = false;
+    for(let k = 0; k < 7; k++){ const dn = w * 7 + k - off + 1; if(dn < 1 || dn > dim) continue; const dd = day[dn];
+      if(dd){ any = true; wpl += dd.pl; if(dd.pl > 0) ww++; else if(dd.pl < 0) wl++; }
+      if(k > 4) continue;   // weekend P/L still counts in the week total
+      const x = P + k * (cw + gx); const pos = dd && dd.pl > 0, neg = dd && dd.pl < 0;
+      rr(x, y, cw, ch, 10); if(hasBg){ ctx.fillStyle = 'rgba(8,10,14,.58)'; ctx.fill(); }
+      ctx.fillStyle = pos ? 'rgba(34,211,107,.14)' : neg ? 'rgba(239,91,107,.16)' : 'rgba(255,255,255,.015)'; ctx.fill();
+      ctx.strokeStyle = pos ? 'rgba(34,211,107,.6)' : neg ? 'rgba(239,91,107,.6)' : LINE; ctx.lineWidth = 1.5; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.fillStyle = pos ? UP : neg ? DN : DIM; ctx.font = M(700, 16); ctx.fillText(String(dn), x + 12, y + 28);
+      if(dd){ ctx.fillStyle = pos ? UP : neg ? DN : FG; ctx.font = M(800, 22); blur(() => ctx.fillText(sumShort(dd.pl), x + 12, y + ch - 34));
+        ctx.fillStyle = MU; ctx.font = M(500, 13); ctx.fillText(dd.n + (dd.n === 1 ? ' trade' : ' trades'), x + 12, y + ch - 13); }
+    }
+    const x = W - P - wkW; rr(x, y, wkW, ch, 10); ctx.fillStyle = BOX; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.textAlign = 'right'; ctx.fillStyle = wpl > 0 ? UP : wpl < 0 ? DN : UP; ctx.font = M(800, 24); blur(() => ctx.fillText(any ? sumShort(wpl) : '$0.00', x + wkW - 14, y + 38));
+    if(any){ ctx.fillStyle = MU; ctx.font = M(500, 13); ctx.fillText(ww + 'W / ' + wl + 'L', x + wkW - 14, y + ch - 13); }
   });
+  // footer: line + QR
+  ctx.textAlign = 'left'; ctx.font = F(700, 28); ctx.fillStyle = FG; const a1 = 'Every trade journaled. '; ctx.fillText(a1, P, H - 120);
+  const a1w = ctx.measureText(a1).width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(38); ctx.fillText('Discipline over emotion.', P + a1w, H - 120);
+  ctx.fillStyle = DIM; ctx.font = M(500, 13); ctx.fillText('Personal trading journal. Past results do not guarantee future results. Not financial advice.', P, H - 78);
+  ctx.fillText('© ' + new Date().getFullYear() + ' AROM TRADE · aromx.trade', P, H - 56);
+  sumQrBox(ctx, W - P - 120, H - 186, 120, M, FG, MU);
+}
+function sumQrBox(ctx, x, y, size, FN, fg, mu){
+  if(typeof qrcode !== 'function') return; let q; try{ q = qrcode(0, 'M'); q.addData(sumQrUrl()); q.make(); }catch(e){ return; }
+  const n = q.getModuleCount(), pad = 10, cell = (size - 2 * pad) / n;
+  ctx.save(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, size, size, 10) : ctx.rect(x, y, size, size); ctx.fill();
+  ctx.fillStyle = '#0d0f12'; for(let r = 0; r < n; r++) for(let c = 0; c < n; c++) if(q.isDark(r, c)) ctx.fillRect(x + pad + c * cell, y + pad + r * cell, Math.ceil(cell), Math.ceil(cell));
+  ctx.textAlign = 'center'; ctx.fillStyle = mu; ctx.font = FN(700, 12); ctx.fillText(sumRef ? 'SCAN TO JOIN ME' : 'SCAN TO JOIN', x + size / 2, y + size + 22); ctx.restore();
+  sumRefLoad();
+}
+function sumDrawDash(cv){
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, P = 56;
+  const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
+  const UP = '#2bf08a', DN = '#f05b78', FG = '#eef3f8', MU = '#8fa3b8', LINE = '#1a2a3d', AC = '#2bf08a';   // site colours (dark navy + AROM green)
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
+  const blur = fn => { ctx.filter = PRIV ? 'blur(9px)' : 'none'; fn(); ctx.filter = 'none'; };
+  const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; rr(x, y, w, h, 22); ctx.fillStyle = sumBgImg ? 'rgba(10,20,36,.74)' : '#0a1424'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
+  const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
+  ctx.fillStyle = '#000412'; ctx.fillRect(0, 0, W, H);
+  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(0,4,18,.42)'; ctx.fillRect(0, 0, W, H); }   // dark wash so the header stays readable
+  { const gl = ctx.createRadialGradient(W * .82, -60, 0, W * .82, -60, 760); gl.addColorStop(0, 'rgba(43,240,138,.16)'); gl.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
+  // header
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 42); ctx.fillText('Trading ', P, 82);
+  const tjw = ctx.measureText('Trading ').width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(54); ctx.fillText('journal.', P + tjw, 82);
+  const pLabel = summaryPeriod === 'month' ? 'This month' : summaryPeriod === '7d' ? 'Last 7 days' : 'All time';
+  ctx.fillStyle = MU; ctx.font = F(500, 19); ctx.fillText(sumUserName() + '  ·  ' + pLabel + (seq.length ? '  ·  ' + seq[0].date + ' → ' + seq[seq.length - 1].date : ''), P, 116);
+  ctx.textAlign = 'right'; ctx.font = F(900, 30); ctx.fillStyle = FG; const tw2 = ctx.measureText('TRADE').width; ctx.fillStyle = UP; ctx.fillText('TRADE', W - P, 86); ctx.fillStyle = FG; ctx.fillText('AROM ', W - P - tw2, 86);
+  ctx.fillStyle = MU; ctx.font = F(600, 15); ctx.fillText('aromx.trade', W - P, 112);
+  // top panel: net P&L + 8 stats
+  const ty = 150, th = 280; card(P, ty, W - 2 * P, th);
+  const nw = 470; ctx.save(); rr(P, ty, nw, th, 22); ctx.clip(); const gg = ctx.createLinearGradient(P, ty, P + nw, ty + th); gg.addColorStop(0, c.net >= 0 ? 'rgba(43,240,138,.14)' : 'rgba(240,91,120,.14)'); gg.addColorStop(1, 'rgba(10,20,36,0)'); ctx.fillStyle = gg; ctx.fillRect(P, ty, nw, th); ctx.restore();
+  ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 15); sp('NET P&L', P + 40, ty + 62, 2);
+  ctx.fillStyle = c.net >= 0 ? UP : DN; let fs = 88; const nt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  ctx.font = SUM_SERIF(fs); while(ctx.measureText(nt).width > nw - 80 && fs > 40){ fs -= 2; ctx.font = SUM_SERIF(fs); } blur(() => ctx.fillText(nt, P + 40, ty + 152));
+  const chip = (txt, x) => { ctx.font = F(700, 14); const w = ctx.measureText(txt).width + 26; rr(x, ty + 190, w, 34, 17); ctx.fillStyle = '#0c1828'; ctx.fill(); ctx.strokeStyle = LINE; ctx.stroke(); ctx.fillStyle = FG; ctx.fillText(txt, x + 13, ty + 212); return w; };
+  let cx2 = P + 40; cx2 += chip('WINS: ' + c.winsN, cx2) + 10; chip('LOSSES: ' + c.lossN, cx2);
+  ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(P + nw + .5, ty + 24); ctx.lineTo(P + nw + .5, ty + th - 24); ctx.stroke();
+  const grid = [
+    ['TOTAL TRADES', String(c.n), FG], ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—', FG], ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf != null && c.pf >= 1 ? UP : c.pf != null ? DN : FG], ['AVG RR', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R', c.avgR == null ? FG : c.avgR >= 0 ? UP : DN],
+    ['AVG WIN', c.avgW == null ? '—' : '+' + money(c.avgW), UP, 1], ['AVG LOSS', c.avgL == null ? '—' : money(-c.avgL), DN, 1], ['BEST TRADE', c.n ? money(c.best) : '—', UP, 1], ['MAX DRAWDOWN', c.n ? money(-c.dd) : '—', DN, 1]];
+  const gx0 = P + nw, gw = (W - 2 * P - nw) / 4, gh = th / 2;
+  grid.forEach(([lb, v, col, isM], i) => { const x = gx0 + (i % 4) * gw, y = ty + Math.floor(i / 4) * gh;
+    if(i % 4) { ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(x + .5, y + 22); ctx.lineTo(x + .5, y + gh - 22); ctx.stroke(); }
+    if(i >= 4 && i % 4 === 0){ ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(gx0 + 24, y + .5); ctx.lineTo(W - P - 24, y + .5); ctx.stroke(); }
+    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 13); sp(lb, x + 30, y + 52, 1.5);
+    ctx.fillStyle = col; let f2 = 30; ctx.font = F(800, f2); while(ctx.measureText(v).width > gw - 48 && f2 > 18){ f2 -= 2; ctx.font = F(800, f2); }
+    const d = () => ctx.fillText(v, x + 30, y + 98); isM ? blur(d) : d(); });
+  // bottom: equity curve + QR
+  const by = 460, bh = H - by - 48, qW = 290; card(P, by, W - 2 * P - qW - 24, bh); card(W - P - qW, by, qW, bh);
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 26); ctx.fillText('Equity ', P + 32, by + 50);
+  { const ew0 = ctx.measureText('Equity ').width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(34); ctx.fillText('curve.', P + 32 + ew0, by + 50); }
+  ctx.fillStyle = MU; ctx.font = F(600, 13); sp('CUMULATIVE NET P&L ACROSS ' + c.n + ' TRADES', P + 32, by + 76, 1.5);
+  const eq = [0]; seq.forEach(x => eq.push(eq[eq.length - 1] + (+x.pl || 0)));
+  const ex = P + 32, ew = W - 2 * P - qW - 24 - 64, ey = by + 100, eh = bh - 130;
+  if(eq.length > 1){ const lo = Math.min(...eq), hi = Math.max(...eq), span = (hi - lo) || 1, X = i => ex + i / (eq.length - 1) * ew, Y = v => ey + (hi - v) / span * eh;
+    ctx.strokeStyle = LINE; ctx.setLineDash([4, 6]); ctx.beginPath(); ctx.moveTo(ex, Y(0)); ctx.lineTo(ex + ew, Y(0)); ctx.stroke(); ctx.setLineDash([]);
+    const path = () => { ctx.beginPath(); eq.forEach((v, i) => { if(!i) return ctx.moveTo(X(0), Y(v)); const xm = (X(i - 1) + X(i)) / 2; ctx.bezierCurveTo(xm, Y(eq[i - 1]), xm, Y(v), X(i), Y(v)); }); };
+    path(); ctx.lineTo(X(eq.length - 1), ey + eh); ctx.lineTo(X(0), ey + eh); ctx.closePath();
+    const fg = ctx.createLinearGradient(0, ey, 0, ey + eh); fg.addColorStop(0, 'rgba(43,240,138,.24)'); fg.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = fg; ctx.fill();
+    path(); ctx.strokeStyle = eq[eq.length - 1] >= 0 ? UP : DN; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(X(eq.length - 1), Y(eq[eq.length - 1]), 6, 0, Math.PI * 2); ctx.fill(); }
+  else { ctx.textAlign = 'center'; ctx.fillStyle = MU; ctx.font = F(600, 18); ctx.fillText('No trades in this period yet', ex + ew / 2, ey + eh / 2); }
+  // QR card
+  const qs = 190, qx = W - P - qW + (qW - qs) / 2, qy = by + 44;
+  if(typeof qrcode === 'function'){ try{ const q = qrcode(0, 'M'); q.addData(sumQrUrl()); q.make(); const n = q.getModuleCount(), cell = qs / n;
+    rr(qx - 14, qy - 14, qs + 28, qs + 28, 14); ctx.fillStyle = '#fff'; ctx.fill(); ctx.fillStyle = '#000412';   // QR stays dark-on-white so phones read it
+    for(let r = 0; r < n; r++) for(let k = 0; k < n; k++) if(q.isDark(r, k)) ctx.fillRect(qx + k * cell, qy + r * cell, Math.ceil(cell), Math.ceil(cell)); }catch(e){} }
+  ctx.textAlign = 'center'; ctx.fillStyle = FG; ctx.font = F(800, 18); ctx.fillText(sumRef ? 'Scan to join me' : 'Scan to join', W - P - qW / 2, qy + qs + 46);
+  ctx.fillStyle = AC; ctx.font = F(700, 15); ctx.fillText('aromx.trade', W - P - qW / 2, qy + qs + 72);
+  ctx.fillStyle = MU; ctx.font = F(500, 12); ctx.fillText('Not financial advice', W - P - qW / 2, by + bh - 22);
+  sumRefLoad();
+}
+function sumDrawPoster(cv){
+  const ctx = cv.getContext('2d');
+  const W = cv.width, H = cv.height, P = 70;
+  const tr = summaryTrade, l = tr ? [tr] : getSummaryTrades(), c = calc(l);
+  const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
+  const UP = '#4ff0a0', DN = '#ff6b86', FG = '#ffffff', MU = 'rgba(255,255,255,.72)';
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
 
-  // Footer Quote inside Canvas
-  ctx.fillStyle = '#8af7c2';
-  ctx.font = '600 15px Inter, sans-serif';
-  ctx.fillText('“The goal is not to win every trade. The goal is to master yourself, respect the market, and remain disciplined.”', 64, 515);
+  // background: the member's picture, or the AROM default
+  ctx.clearRect(0, 0, W, H);
+  if(!sumBgCover(ctx, W, H)){
+    let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#04130d'); g.addColorStop(.55, '#07101c'); g.addColorStop(1, '#151208'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .78, H * .3, 0, W * .78, H * .3, 620); g.addColorStop(0, 'rgba(43,240,138,.28)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    // faint candles on the right as texture
+    let seed = 11, px = 4200; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    ctx.globalAlpha = .22;
+    for(let i = 0; i < 46; i++){ const o = px, cl = o + (rnd() - .46) * 60; px = cl; const hi = Math.max(o, cl) + rnd() * 25, lo = Math.min(o, cl) - rnd() * 25;
+      const x = 820 + i * 16, Y = v => 560 - (v - 4200) * .9; ctx.fillStyle = ctx.strokeStyle = cl >= o ? '#2bf08a' : '#f05b78';
+      ctx.fillRect(x + 4, Y(lo) - (Y(lo) - Y(hi)), 1.5, Y(lo) - Y(hi)); ctx.fillRect(x, Math.min(Y(o), Y(cl)), 10, Math.max(2, Math.abs(Y(o) - Y(cl)))); }
+    ctx.globalAlpha = 1;
+  }
+  // readability: dark from the left and the bottom, like a film poster
+  let sh = ctx.createLinearGradient(0, 0, W * .75, 0); sh.addColorStop(0, 'rgba(0,0,0,.72)'); sh.addColorStop(.6, 'rgba(0,0,0,.28)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  sh = ctx.createLinearGradient(0, H * .55, 0, H); sh.addColorStop(0, 'rgba(0,0,0,0)'); sh.addColorStop(1, 'rgba(0,0,0,.78)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, H);
+  sh = ctx.createLinearGradient(0, 0, 0, 170); sh.addColorStop(0, 'rgba(0,0,0,.45)'); sh.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, 170);
+  // thin frame
+  ctx.strokeStyle = 'rgba(255,255,255,.28)'; ctx.lineWidth = 2; rr(30, 30, W - 60, H - 60, 22); ctx.stroke();
 
-  ctx.fillStyle = '#8fa3b8';
-  ctx.font = '700 12px Inter, sans-serif';
-  ctx.fillText('AROM TRADE · FEEL THE MARKET. MASTER YOURSELF. · DISCIPLINE OVER EMOTION', 64, 552);
+  ctx.shadowColor = 'rgba(0,0,0,.55)'; ctx.shadowBlur = 14;
+  // brand + date
+  ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = FG; ctx.font = F(900, 46); ctx.fillText('AROM', P, 118);
+  const aw = ctx.measureText('AROM ').width; ctx.fillStyle = UP; ctx.fillText('TRADE', P + aw, 118);
+  const pLabel = tr ? 'POSITION' : summaryPeriod === 'month' ? 'THIS MONTH' : summaryPeriod === '7d' ? 'LAST 7 DAYS' : 'ALL TIME';
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(700, 22); ctx.fillText(tr ? tr.date : today(), W - P, 104);
+  ctx.font = F(800, 15); ctx.fillStyle = UP; sp(pLabel, W - P, 132, 3);
+
+  // NET P&L + username
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 20);
+  if(tr){ const buy = tr.direction !== 'Sell', tag = (tr.symbol || '—') + '  ·  ' + (buy ? 'BUY' : 'SELL');
+    ctx.font = F(900, 22); const tw = ctx.measureText(tag).width + 40; ctx.shadowBlur = 0;
+    rr(P, 186, tw, 46, 23); ctx.fillStyle = buy ? 'rgba(43,240,138,.22)' : 'rgba(240,91,120,.24)'; ctx.fill(); ctx.strokeStyle = buy ? UP : DN; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = FG; ctx.fillText(tag, P + 20, 217); ctx.shadowBlur = 14; }
+  else sp('NET P&L', P, 250, 5);
+  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
+  const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
+  let fs = 220; ctx.font = SUM_SERIF(fs); while(ctx.measureText(netTxt).width > W - 2 * P - 260 && fs > 110){ fs -= 6; ctx.font = SUM_SERIF(fs); }
+  ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 268 + fs * .8); ctx.filter = 'none';
+  ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 268 + fs * .8 + 80);
+
+  // QR (referral link) on the right
+  sumDrawQr(ctx, W - P - 200, 200, 200, F); sumRefLoad();
+  // divider + 4 stats
+  const dy = H - 250; ctx.shadowBlur = 0;
+  ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(P, dy); ctx.lineTo(W - P, dy); ctx.stroke();
+  ctx.shadowBlur = 12;
+  const sess = tr ? (t('s_' + String(tr.session || '').replace(/ /g, '')) === 's_' + String(tr.session || '').replace(/ /g, '') ? tr.session : t('s_' + tr.session.replace(/ /g, ''))) : '';
+  const stats = tr ? [
+    ['RESULT', tr.result === 'Win' ? 'WIN' : tr.result === 'Loss' ? 'LOSS' : 'BREAKEVEN'],
+    ['R MULTIPLE', tr.rmultiple == null ? '—' : (tr.rmultiple > 0 ? '+' : '') + tr.rmultiple.toFixed(2) + 'R'],
+    ['SETUP', tr.setup || '—'],
+    ['SESSION', sess || '—']
+  ] : [
+    ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—'],
+    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2)],
+    ['TRADES', String(c.n)],
+    ['AVG RR', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R']
+  ];
+  const cw = (W - 2 * P) / 4;
+  stats.forEach(([lbl, val], i) => { const x = P + i * cw;
+    ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(800, 17); sp(lbl, x, dy + 56, 4);
+    ctx.fillStyle = tr && i === 0 ? (tr.result === 'Win' ? UP : tr.result === 'Loss' ? DN : FG) : FG;
+    let f3 = 58; ctx.font = F(900, f3); while(ctx.measureText(val).width > cw - 24 && f3 > 26){ f3 -= 2; ctx.font = F(900, f3); }
+    ctx.fillText(val, x, dy + 124); });
+
+  // footer line
+  const yr = typeof currentUser !== 'undefined' && currentUser && currentUser.created_at ? new Date(currentUser.created_at).getFullYear() : new Date().getFullYear();
+  const plan = typeof planNow === 'function' ? planNow().toUpperCase() : 'FREE';
+  ctx.fillStyle = MU; ctx.font = F(800, 16);
+  ctx.textAlign = 'left'; sp('AROMX.TRADE', P, H - 66, 4);
+  ctx.textAlign = 'right'; sp(`MEMBER SINCE ${yr}  ·  ${plan}`, W - P, H - 66, 4);
+  ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
 }
 
+function sumMode(){ sumUi(); }
 $('summaryCardBtn').onclick = () => {
-  drawSummaryCanvas();
+  summaryTrade = null; sumCalY = new Date().getFullYear(); sumCalM = new Date().getMonth(); sumMode();
+  drawSummaryCanvas(); try{ document.fonts && document.fonts.ready.then(drawSummaryCanvas); }catch(e){}
   $('summaryCardModal').classList.add('show');
 };
 $('summaryPeriodSeg').onclick = e => {
@@ -6967,6 +7196,12 @@ $('summaryPeriodSeg').onclick = e => {
   drawSummaryCanvas();
 };
 $('closeSummary').onclick = () => close('summaryCardModal');
+$('sumBgFile').onchange = e => { sumBgSet(e.target.files && e.target.files[0]); e.target.value = ''; };
+$('sumBgClear').onclick = () => { try{ localStorage.removeItem(SUMBG_KEY); }catch(e){} sumBgImg = null; drawSummaryCanvas(); };
+sumBgLoad();
+$('sumThemeSeg').onclick = e => { const b = e.target.closest('button[data-th]'); if(!b) return; sumTheme = b.dataset.th; try{ localStorage.setItem('aromSumTheme', sumTheme); }catch(_){} sumUi(); drawSummaryCanvas(); };
+$('sumMPrev').onclick = () => { if(--sumCalM < 0){ sumCalM = 11; sumCalY--; } sumUi(); drawSummaryCanvas(); };
+$('sumMNext').onclick = () => { if(++sumCalM > 11){ sumCalM = 0; sumCalY++; } sumUi(); drawSummaryCanvas(); };
 
 $('downloadSummaryPngBtn').onclick = () => {
   drawSummaryCanvas();
@@ -6975,7 +7210,7 @@ $('downloadSummaryPngBtn').onclick = () => {
     if(!blob) return;
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `devten-summary-${today()}.png`;
+    a.download = !summaryTrade && sumTheme === 'calendar' ? `arom-trade-${sumCalY}-${String(sumCalM + 1).padStart(2, '0')}.png` : summaryTrade ? `arom-trade-${summaryTrade.symbol || 'position'}-${summaryTrade.date}.png` : `arom-trade-journey-${today()}.png`;
     document.body.appendChild(a);
     a.click();
     a.remove();
@@ -6985,8 +7220,8 @@ $('downloadSummaryPngBtn').onclick = () => {
 };
 
 $('copySummaryBtn').onclick = () => {
-  const l = getSummaryTrades(), c = calc(l);
-  const txt = `AROM TRADE TRADING JOURNEY — EXECUTIVE SNAPSHOT\nNet P/L: ${moneyT(c.net)}  (Gross Profit ${moneyT(c.gp)} − Gross Loss ${moneyT(c.gl)})\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nDiscipline Score: ${c.disc==null?'—':Math.round(c.disc)+'%'}\n“Discipline over emotion.”`;
+  const l = getSummaryTrades(), c = calc(l), un = sumUserName(), tx = summaryTrade;
+  const txt = tx ? `AROM TRADE · ${tx.symbol} ${tx.direction === 'Sell' ? 'SELL' : 'BUY'}${un ? ' · ' + un : ''}\nDate: ${tx.date}\nP&L: ${moneyT(tx.pl)}\nResult: ${tx.result}${tx.rmultiple == null ? '' : ' · ' + tx.rmultiple.toFixed(2) + 'R'}${tx.setup ? '\nSetup: ' + tx.setup : ''}\n${sumQrUrl()}` : `AROM TRADE · TRADING JOURNEY${un ? ' · ' + un : ''}\nNet P/L: ${moneyT(c.net)}\nWin Rate: ${c.wr.toFixed(1)}% (${c.winsN}W / ${c.lossN}L)\nProfit Factor: ${c.pf==null?'—':c.pf===Infinity?'∞':c.pf.toFixed(2)}\nAvg RR: ${c.avgR==null?'—':c.avgR.toFixed(2)+'R'}\n${sumQrUrl()}`;
   const ta = document.createElement('textarea');
   ta.value = txt;
   ta.style.position = 'fixed';
