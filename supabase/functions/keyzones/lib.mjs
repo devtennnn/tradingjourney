@@ -54,5 +54,7 @@ export function formatPost(k, dayLabel) {
     "",
     "ℹ️ Zone ជាតំបន់យោងប៉ុណ្ណោះ មិនមែន signal ទិញ/លក់ទេ។ រង់ចាំការបញ្ជាក់នៅលើក្រាហ្វ។",
     "មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។",
+    "",
+    "📢 Join: https://t.me/aromxtrade",
   ].join("\n");
 }

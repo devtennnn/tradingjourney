@@ -31,5 +31,5 @@ test("supply above price, demand below, at most 3, no overlaps", () => {
 test("post text has the header, bias and disclaimer", () => {
   const t = formatPost(keyZones(walk(1200)), "Fri 11 Dec");
   assert.match(t, /KEYZONE · XAUUSD/); assert.match(t, /Bias:/); assert.match(t, /SUPPLY/); assert.match(t, /DEMAND/);
-  assert.match(t, /មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។/);
+  assert.match(t, /មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។/); assert.match(t, /https:\/\/t\.me\/aromxtrade$/);
 });
