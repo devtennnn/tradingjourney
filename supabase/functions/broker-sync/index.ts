@@ -68,31 +68,21 @@ async function ingest(acc, p) {
 const MA_TOKEN = () => Deno.env.get("METAAPI_TOKEN") || "";
 const MA_PROV = "https://mt-provisioning-api-v1.agiliumtrade.agiliumtrade.ai";
 const maClient = (region) => `https://mt-client-api-v1.${/^[a-z-]{2,30}$/.test(region || "") ? region : "new-york"}.agiliumtrade.ai`;
-async function ma(method, url, body, extra = {}, ms = 20_000) {
-  const r = await fetch(url, { method, headers: { "auth-token": MA_TOKEN(), "Content-Type": "application/json", Accept: "application/json", ...extra }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(ms) });
+async function ma(method, url, body, extra = {}) {
+  const r = await fetch(url, { method, headers: { "auth-token": MA_TOKEN(), "Content-Type": "application/json", Accept: "application/json", ...extra }, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(20_000) });
   const txt = await r.text(); let j = null; try { j = txt ? JSON.parse(txt) : null; } catch { /* not json */ }
   return { status: r.status, ok: r.ok, j, retry: Number(r.headers.get("retry-after")) || 0 };
 }
 const maErr = (r) => clip((r.j && (r.j.message || r.j.error)) || "MetaApi " + r.status, 160);
-// Same member + same credentials => same transaction id, so a retry (ours after a slow reply, or the member pressing
-// Connect again) resumes the MetaApi request that may already be running instead of creating a second paid account.
-async function maTx(uid, f) {
-  const d = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode([uid, f.platform, f.login, f.server, f.password].join("\u0000"))));
-  return Array.from(d.slice(0, 16), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-async function maCreate(f, name, tx) {
+async function maCreate(f, name) {
+  const tx = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
   const body = { name, type: "cloud-g2", login: f.login, password: f.password, server: f.server, platform: f.platform, magic: 0 };
-  const end = Date.now() + 110_000;   // stay inside the edge-function wall clock
-  let last = { status: 202, ok: false, j: { message: "busy" } };
-  while (Date.now() < end - 5_000) {   // 202 = MetaApi is still looking up the broker server: retry with the same transaction id
-    let r;
-    try { r = await ma("POST", MA_PROV + "/users/current/accounts", body, { "transaction-id": tx }, Math.min(45_000, end - Date.now())); }
-    catch (e) { console.error("broker-sync create retry:", String(e?.name || e).slice(0, 60)); last = { status: 504, ok: false, j: { message: "timeout" } }; continue; }
+  for (let i = 0; i < 4; i++) {   // 202 = MetaApi is still looking up the broker server: retry with the same transaction id
+    const r = await ma("POST", MA_PROV + "/users/current/accounts", body, { "transaction-id": tx });
     if (r.status !== 202) return r;
-    last = r;
     await new Promise((ok) => setTimeout(ok, Math.min(8, Math.max(2, r.retry || 3)) * 1000));
   }
-  return last;
+  return { status: 202, ok: false, j: { message: "busy" } };
 }
 
 async function pollMetaApi() {
@@ -202,14 +192,12 @@ Deno.serve(async (req) => {
       const hidden = newToken(crypto.getRandomValues(new Uint8Array(20)));   // never shown: MetaApi accounts sync from our side, not with a code
       const { data: slot, error: se } = await db.from("broker_accounts").insert({ user_id: user.id, label: f.label, platform: f.platform, login: f.login, server: f.server, token_hash: await hashToken(hidden), token_hint: "cloud", source: "metaapi", ma_state: "connecting" }).select("id").single();
       if (se || !slot) { f.password = ""; return json({ error: se && se.code === "23505" ? "too_many_phone" : "server_error", limit: MA_MAX }, se && se.code === "23505" ? 409 : 500); }
-      let r;
-      try { r = await maCreate(f, "arom-" + user.id.slice(0, 8) + "-" + f.login, await maTx(user.id, f)); }
-      catch (e) { console.error("broker-sync connect:", String(e?.message ?? e).slice(0, 120)); r = { status: 500, ok: false, j: null }; }
+      const r = await maCreate(f, "arom-" + user.id.slice(0, 8) + "-" + f.login);
       f.password = "";
       if (!r.ok || !r.j || !r.j.id) {
         await db.from("broker_accounts").delete().eq("id", slot.id);
         const m = maErr(r); console.error("broker-sync connect:", r.status, m);
-        return json({ error: /password|credential|auth/i.test(m) ? "bad_password" : /server/i.test(m) ? "bad_server" : r.status === 202 || r.status === 504 ? "metaapi_busy" : "metaapi_error" }, r.status >= 500 ? 502 : 400);
+        return json({ error: /password|credential|auth/i.test(m) ? "bad_password" : /server/i.test(m) ? "bad_server" : r.status === 202 ? "metaapi_busy" : "metaapi_error" }, r.status >= 500 ? 502 : 400);
       }
       await ma("POST", MA_PROV + "/users/current/accounts/" + encodeURIComponent(r.j.id) + "/deploy");
       const { data, error } = await db.from("broker_accounts").update({ ma_id: r.j.id, ma_state: "connecting" }).eq("id", slot.id).select(PUBLIC).single();
