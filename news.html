@@ -4731,10 +4731,10 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
       </div>
     </div>
     <div class="sum-bg-row" id="sumBgRow">
-      <label class="btn secondary small" for="sumBgFile"><span data-i18n="sumBg">Custom background</span></label>
+      <button type="button" class="btn secondary small" id="sumBgBtn"><span class="sum-lock" id="sumBgLockIc" hidden>🔒 </span><span data-i18n="sumBg">Custom background</span></button>
       <input type="file" id="sumBgFile" accept="image/*" hidden>
       <button type="button" class="btn secondary small" id="sumBgClear" data-i18n="sumBgClear">Default background</button>
-      <span class="hint" data-i18n="sumBgHint">Your picture stays on this device only.</span>
+      <span class="hint" id="sumBgHintTx" data-i18n="sumBgHint">Your picture stays on this device only.</span>
     </div>
     <div class="summary-canvas-wrap">
       <canvas id="summaryCanvas" width="1600" height="900"></canvas>
@@ -5399,7 +5399,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgHint:"Your picture stays on this device only.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgHint:"Your picture stays on this device only.",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -5472,7 +5472,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -6874,6 +6874,7 @@ let sumBgImg = null;
 function sumBgLoad(){ let u = null; try{ u = localStorage.getItem(SUMBG_KEY); }catch(e){}
   if(!u){ sumBgImg = null; return; } const im = new Image(); im.onload = () => { sumBgImg = im; drawSummaryCanvas(); }; im.src = u; }
 function sumBgSet(file){
+  if(!sumBgOk()) return;
   if(!file || !/^image\//.test(file.type)) return;
   const fr = new FileReader();
   fr.onload = () => { const im = new Image(); im.onload = () => {
@@ -6886,8 +6887,9 @@ function sumBgSet(file){
   fr.readAsDataURL(file);
 }
 // draw the custom picture to fill the card (crop the overflow, keep the centre)
+const sumBgOk = () => typeof Prem !== 'undefined' && !!Prem.active;   // custom background is a paid-plan feature
 function sumBgCover(ctx, W, H){
-  const im = sumBgImg; if(!im) return false;
+  const im = sumBgImg; if(!im || !sumBgOk()) return false;
   const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
   ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); return true;
 }
@@ -6930,7 +6932,9 @@ function sumUi(){
   $('sumThemeRow').hidden = one;
   $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
   $('sumMonthNav').hidden = one || th !== 'calendar';
-  $('sumBgRow').hidden = false;   // every card style takes a custom picture
+  $('sumBgRow').hidden = false;   // every card style takes a custom picture (paid plans)
+  const ok = sumBgOk(); $('sumBgLockIc').hidden = ok; $('sumBgClear').hidden = !ok;
+  $('sumBgHintTx').textContent = t(ok ? 'sumBgHint' : 'sumBgLock');
   $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
   document.querySelectorAll('#sumThemeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === sumTheme));
 }
@@ -7196,6 +7200,8 @@ $('summaryPeriodSeg').onclick = e => {
   drawSummaryCanvas();
 };
 $('closeSummary').onclick = () => close('summaryCardModal');
+$('sumBgBtn').onclick = () => { if(sumBgOk()) return $('sumBgFile').click();
+  close('summaryCardModal'); if(typeof openPremium === 'function') openPremium(); else location.href = '/pricing'; };
 $('sumBgFile').onchange = e => { sumBgSet(e.target.files && e.target.files[0]); e.target.value = ''; };
 $('sumBgClear').onclick = () => { try{ localStorage.removeItem(SUMBG_KEY); }catch(e){} sumBgImg = null; drawSummaryCanvas(); };
 sumBgLoad();
