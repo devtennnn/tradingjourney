@@ -4371,6 +4371,13 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 
 <!-- Trade History Table -->
+<section class="pg-main panel section" id="brokerPanel">
+  <div class="panel-head">
+    <div><div class="panel-title"><span data-i18n="bkTitle">BROKER SYNC</span> <span class="ai-chip">MT5 / MT4</span></div><div class="panel-sub" data-i18n="bkSub">MT5 / MT4: balance, open positions, closed trades and performance, synced into your journal automatically</div></div>
+    <div class="sg-tools"><button type="button" class="btn small" id="bkAdd" data-i18n="bkAdd" hidden>Connect account</button></div>
+  </div>
+  <div id="bkBody"></div>
+</section>
 <header class="pg-intro jr"><h1 id="jrIntroH" data-i18n="jrIntroH">Your trading journal</h1><p data-i18n="jrIntroP">Log every trade with its screenshot and see what is working: win rate, profit factor, R multiples and your best sessions. Free, private and synced to the cloud.</p></header>
 <section class="pg-main pg-jr panel section" id="secJournal">
   <div class="toolbar">
@@ -14211,7 +14218,7 @@ function bkRender(){
   const box = $('bkBody'), add = $('bkAdd'); if(!box) return;
   if(typeof currentUser === 'undefined' || !currentUser){ add.hidden = true; box.innerHTML = `<div class="bk-empty">${esc(t('bkSignin'))}</div>`; return; }
   const ultra = bkUltra();
-  add.hidden = !ultra || BK.accounts.length >= 3 || !!BK.token;
+  add.hidden = !ultra || BK.accounts.some(a => a.source === 'metaapi') || !!BK.token;   // cloud only, 1 account (MetaApi bills per account)
   if(!ultra && !BK.accounts.length){ box.innerHTML = `<div class="bk-lock"><h3>${esc(t('bkLockT'))}</h3><p class="bk-empty" style="margin:0 0 10px">${esc(t('bkLockP'))}</p><a class="btn small" href="/pricing">${esc(t('bkLockB'))}</a></div>`; return; }
   add.hidden = add.hidden || BK.pick || BK.form;
   const of = $('bkForm'), keep = of ? Object.fromEntries(['platform','login','server','password','label'].map(n => [n, of.elements[n].value])) : null, foc = of && document.activeElement && of.contains(document.activeElement) ? document.activeElement.name : null;
@@ -14255,7 +14262,7 @@ async function bkCreate(){
 }
 function bkWire(){
   if(bkWire.done || !$('bkBody')) return; bkWire.done = true;
-  $('bkAdd').addEventListener('click', () => { BK.pick = true; BK.form = false; BK.ferr = ''; bkRender(); });
+  $('bkAdd').addEventListener('click', () => { BK.pick = false; BK.form = true; BK.ferr = ''; bkRender(); const i = $('bkForm') && $('bkForm').elements.login; if(i) i.focus(); });
   $('bkBody').addEventListener('submit', e => { if(e.target.id !== 'bkForm') return; e.preventDefault(); if(!BK.busy) bkConnectPhone(e.target); });
   $('bkBody').addEventListener('click', async e => {
     const b = e.target.closest('[data-bk]'); if(!b || b.tagName === 'INPUT') return;

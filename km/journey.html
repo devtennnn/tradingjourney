@@ -4371,6 +4371,13 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 
 <!-- Trade History Table -->
+<section class="pg-main panel section" id="brokerPanel">
+  <div class="panel-head">
+    <div><div class="panel-title"><span data-i18n="bkTitle">ការភ្ជាប់ឈ្មួញកណ្តាល</span> <span class="ai-chip">MT5 / MT4</span></div><div class="panel-sub" data-i18n="bkSub">MT5 / MT4៖ សមតុល្យ ការជួញដូរកំពុងបើក ការជួញដូរបានបិទ និងលទ្ធផល ធ្វើសមកាលកម្មចូលកំណត់ហេតុដោយស្វ័យប្រវត្តិ</div></div>
+    <div class="sg-tools"><button type="button" class="btn small" id="bkAdd" data-i18n="bkAdd" hidden>ភ្ជាប់គណនី</button></div>
+  </div>
+  <div id="bkBody"></div>
+</section>
 <header class="pg-intro jr"><h1 id="jrIntroH" data-i18n="jrIntroH">កំណត់ហេតុជួញដូររបស់អ្នក</h1><p data-i18n="jrIntroP">កត់ត្រាការជួញដូរនីមួយៗជាមួយរូបភាពក្រាហ្វ ហើយមើលថាអ្វីដែលដំណើរការល្អ៖ អត្រាឈ្នះ កត្តាចំណេញ R និងវគ្គជួញដូរល្អបំផុតរបស់អ្នក។ ឥតគិតថ្លៃ ឯកជន និងរក្សាទុកក្នុង cloud។</p></header>
 <section class="pg-main pg-jr panel section" id="secJournal">
   <div class="toolbar">
@@ -14211,7 +14218,7 @@ function bkRender(){
   const box = $('bkBody'), add = $('bkAdd'); if(!box) return;
   if(typeof currentUser === 'undefined' || !currentUser){ add.hidden = true; box.innerHTML = `<div class="bk-empty">${esc(t('bkSignin'))}</div>`; return; }
   const ultra = bkUltra();
-  add.hidden = !ultra || BK.accounts.length >= 3 || !!BK.token;
+  add.hidden = !ultra || BK.accounts.some(a => a.source === 'metaapi') || !!BK.token;   // cloud only, 1 account (MetaApi bills per account)
   if(!ultra && !BK.accounts.length){ box.innerHTML = `<div class="bk-lock"><h3>${esc(t('bkLockT'))}</h3><p class="bk-empty" style="margin:0 0 10px">${esc(t('bkLockP'))}</p><a class="btn small" href="/pricing">${esc(t('bkLockB'))}</a></div>`; return; }
   add.hidden = add.hidden || BK.pick || BK.form;
   const of = $('bkForm'), keep = of ? Object.fromEntries(['platform','login','server','password','label'].map(n => [n, of.elements[n].value])) : null, foc = of && document.activeElement && of.contains(document.activeElement) ? document.activeElement.name : null;
@@ -14255,7 +14262,7 @@ async function bkCreate(){
 }
 function bkWire(){
   if(bkWire.done || !$('bkBody')) return; bkWire.done = true;
-  $('bkAdd').addEventListener('click', () => { BK.pick = true; BK.form = false; BK.ferr = ''; bkRender(); });
+  $('bkAdd').addEventListener('click', () => { BK.pick = false; BK.form = true; BK.ferr = ''; bkRender(); const i = $('bkForm') && $('bkForm').elements.login; if(i) i.focus(); });
   $('bkBody').addEventListener('submit', e => { if(e.target.id !== 'bkForm') return; e.preventDefault(); if(!BK.busy) bkConnectPhone(e.target); });
   $('bkBody').addEventListener('click', async e => {
     const b = e.target.closest('[data-bk]'); if(!b || b.tagName === 'INPUT') return;
