@@ -1843,6 +1843,13 @@ tbody tr:hover{background:#ffffff05}
 .sum-bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .sum-crop{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12.5px;color:var(--muted)}
 .sum-crop[hidden]{display:none}
+.sum-bg-opts{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+.sum-bg-opt{display:flex;flex-direction:column;align-items:center;gap:5px;padding:5px 5px 6px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);color:var(--muted);font-size:11.5px;font-weight:600;width:84px;transition:border-color .15s,color .15s}
+.sum-bg-opt:hover{color:var(--text)}
+.sum-bg-opt.on{border-color:var(--gold);color:var(--text);box-shadow:0 0 0 1px var(--gold) inset}
+.sbo-th{display:block;width:72px;height:46px;border-radius:8px;object-fit:cover;background:#0a1424;background-size:cover;background-position:center}
+.sbo-def{background:radial-gradient(120% 120% at 70% 20%,rgba(43,240,138,.35),transparent 55%),#06101c}
+.sbo-up{display:flex;align-items:center;justify-content:center;border:1px dashed #2a3c52;color:var(--muted)}
 .sum-bg-row[hidden]{display:none}
 .sum-crop-tip{display:inline-flex;align-items:center;gap:6px}
 .sum-zoom{display:inline-flex;align-items:center;gap:8px;flex:1;min-width:160px}
@@ -4850,9 +4857,13 @@ body[data-page="journey"] #secJournal td{font-size:13px}
       </div>
     </div>
     <div class="sum-bg-row" id="sumBgRow">
-      <button type="button" class="btn secondary small" id="sumBgBtn"><span class="sum-lock" id="sumBgLockIc" hidden>🔒 </span><span data-i18n="sumBg">Custom background</span></button>
+      <div class="sum-bg-opts" id="sumBgOpts">
+        <button type="button" class="sum-bg-opt" id="sumBgClear" data-src="default"><span class="sbo-th sbo-def"></span><span data-i18n="sumBgDef">Default</span></button>
+        <button type="button" class="sum-bg-opt" data-src="pp"><img class="sbo-th" src="/bg/phnom-penh-t.jpg" alt="" loading="lazy"><span>Phnom Penh</span></button>
+        <button type="button" class="sum-bg-opt" data-src="angkor"><img class="sbo-th" src="/bg/angkor-t.jpg" alt="" loading="lazy"><span>Angkor Wat</span></button>
+        <button type="button" class="sum-bg-opt" id="sumBgBtn" data-src="custom"><span class="sbo-th sbo-up" id="sumBgUpTh"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span><span><span class="sum-lock" id="sumBgLockIc" hidden>🔒 </span><span data-i18n="sumBgMine">My photo</span></span></button>
+      </div>
       <input type="file" id="sumBgFile" accept="image/*" hidden>
-      <button type="button" class="btn secondary small" id="sumBgClear" data-i18n="sumBgClear">Default background</button>
       <span class="hint" id="sumBgHintTx" data-i18n="sumBgHint">Your picture stays on this device only.</span>
     </div>
     <div class="sum-crop" id="sumCrop" hidden>
@@ -5523,7 +5534,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgDef:"Default",sumBgMine:"My photo",sumBgFreeHint:"Phnom Penh and Angkor Wat are free. Your own photo is for Premium members.",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -5596,7 +5607,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgDef:"ដើម",sumBgMine:"រូបរបស់ខ្ញុំ",sumBgFreeHint:"រូបភ្នំពេញ និងអង្គរវត្ត ប្រើបានឥតគិតថ្លៃ។ រូបផ្ទាល់ខ្លួន សម្រាប់សមាជិក Premium។",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -7031,6 +7042,17 @@ function getSummaryTrades(){
 // Custom card background: the member's own picture, scaled to the card and kept in this browser only
 const SUMBG_KEY = 'aromSumBg_v1', SUMBGPOS_KEY = 'aromSumBgPos_v1';
 let sumBgImg = null;
+// built-in pictures anyone can use; "custom" (own photo) is for paid plans
+const SUM_PRESETS = {pp:'/bg/phnom-penh.jpg', angkor:'/bg/angkor.jpg'}, SUM_PRESET_IMG = {};
+let sumBgSrc = (() => { try{ const v = localStorage.getItem('aromSumBgSrc'); if(['default','pp','angkor','custom'].includes(v)) return v; return localStorage.getItem('aromSumBg_v1') ? 'custom' : 'default'; }catch(e){ return 'default'; } })();
+function sumActiveImg(){
+  if(sumBgSrc === 'custom') return sumBgOk() ? sumBgImg : null;
+  const u = SUM_PRESETS[sumBgSrc]; if(!u) return null;
+  let im = SUM_PRESET_IMG[sumBgSrc];
+  if(!im){ im = SUM_PRESET_IMG[sumBgSrc] = new Image(); im.onload = () => { sumUi(); drawSummaryCanvas(); }; im.src = u; }
+  return im.complete && im.naturalWidth ? im : null;
+}
+function sumBgUse(src){ sumBgSrc = src; try{ localStorage.setItem('aromSumBgSrc', src); }catch(e){} sumBgPosReset(); sumUi(); drawSummaryCanvas(); }
 // where the picture sits inside the card: x / y 0..1 (0.5 = centred), z = zoom (1 = just fills the card)
 let sumBgPos = (() => { try{ const p = JSON.parse(localStorage.getItem(SUMBGPOS_KEY) || 'null'); if(p && isFinite(p.x) && isFinite(p.y) && isFinite(p.z)) return {x:Math.min(1, Math.max(0, p.x)), y:Math.min(1, Math.max(0, p.y)), z:Math.min(3, Math.max(1, p.z))}; }catch(e){} return {x:.5, y:.5, z:1}; })();
 function sumBgPosSave(){ try{ localStorage.setItem(SUMBGPOS_KEY, JSON.stringify(sumBgPos)); }catch(e){} }
@@ -7046,15 +7068,14 @@ function sumBgSet(file){
       const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0, W, H);
       const url = c.toDataURL('image/jpeg', .86);
       try{ localStorage.setItem(SUMBG_KEY, url); }catch(e){ try{ toast(t('sumBgBig'), true); }catch(_){} }
-      sumBgPosReset();
-      const im2 = new Image(); im2.onload = () => { sumBgImg = im2; sumUi(); drawSummaryCanvas(); }; im2.src = url; };
+      const im2 = new Image(); im2.onload = () => { sumBgImg = im2; sumBgUse('custom'); }; im2.src = url; };
     im.src = fr.result; };
   fr.readAsDataURL(file);
 }
 // draw the custom picture to fill the card; the member moves / zooms it (sumBgPos), the overflow is cropped
 const sumBgOk = () => typeof Prem !== 'undefined' && !!Prem.active;   // custom background is a paid-plan feature
 function sumBgCover(ctx, W, H){
-  const im = sumBgImg; if(!im || !sumBgOk()) return false;
+  const im = sumActiveImg(); if(!im) return false;
   const k = Math.max(W / im.naturalWidth, H / im.naturalHeight) * sumBgPos.z, w = im.naturalWidth * k, h = im.naturalHeight * k;
   ctx.drawImage(im, (W - w) * sumBgPos.x, (H - h) * sumBgPos.y, w, h); return true;
 }
@@ -7083,9 +7104,11 @@ function sumUi(){
   $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
   $('sumMonthNav').hidden = one || th !== 'calendar';
   $('sumBgRow').hidden = false;   // every card style takes a custom picture (paid plans)
-  const ok = sumBgOk(); $('sumBgLockIc').hidden = ok; $('sumBgClear').hidden = !ok;
-  const crop = ok && !!sumBgImg; $('sumCrop').hidden = !crop; $('summaryCanvas').classList.toggle('cropping', crop); $('sumZoom').value = sumBgPos.z;
-  $('sumBgHintTx').textContent = t(ok ? 'sumBgHint' : 'sumBgLock');
+  const ok = sumBgOk(); $('sumBgLockIc').hidden = ok;
+  document.querySelectorAll('#sumBgOpts [data-src]').forEach(b => b.classList.toggle('on', b.dataset.src === sumBgSrc));
+  const up = $('sumBgUpTh'); if(up){ up.style.backgroundImage = ok && sumBgImg ? 'url("' + sumBgImg.src + '")' : ''; up.firstElementChild.style.display = ok && sumBgImg ? 'none' : ''; }
+  const crop = !!sumActiveImg(); $('sumCrop').hidden = !crop; $('summaryCanvas').classList.toggle('cropping', crop); $('sumZoom').value = sumBgPos.z;
+  $('sumBgHintTx').textContent = t(ok ? 'sumBgHint' : 'sumBgFreeHint');
   $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
   document.querySelectorAll('#sumThemeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === sumTheme));
 }
@@ -7188,7 +7211,7 @@ function sumDrawDash(cv){
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
   const blur = fn => { ctx.filter = PRIV ? 'blur(9px)' : 'none'; fn(); ctx.filter = 'none'; };
-  const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; rr(x, y, w, h, 22); ctx.fillStyle = sumBgImg ? 'rgba(10,20,36,.74)' : '#0a1424'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
+  const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; rr(x, y, w, h, 22); ctx.fillStyle = sumActiveImg() ? 'rgba(10,20,36,.74)' : '#0a1424'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
   const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
   ctx.fillStyle = '#000412'; ctx.fillRect(0, 0, W, H);
   if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(0,4,18,.42)'; ctx.fillRect(0, 0, W, H); }   // dark wash so the header stays readable
@@ -7333,16 +7356,17 @@ $('summaryPeriodSeg').onclick = e => {
   drawSummaryCanvas();
 };
 $('closeSummary').onclick = () => close('summaryCardModal');
-$('sumBgBtn').onclick = () => { if(sumBgOk()) return $('sumBgFile').click();
+$('sumBgBtn').onclick = () => { if(sumBgOk()){ if(sumBgImg && sumBgSrc !== 'custom') return sumBgUse('custom'); return $('sumBgFile').click(); }
   close('summaryCardModal'); if(typeof openPremium === 'function') openPremium(); else location.href = '/pricing'; };
 $('sumBgFile').onchange = e => { sumBgSet(e.target.files && e.target.files[0]); e.target.value = ''; };
-$('sumBgClear').onclick = () => { try{ localStorage.removeItem(SUMBG_KEY); }catch(e){} sumBgImg = null; sumBgPosReset(); sumUi(); drawSummaryCanvas(); };
+$('sumBgClear').onclick = () => sumBgUse('default');
+document.querySelectorAll('#sumBgOpts [data-src="pp"],#sumBgOpts [data-src="angkor"]').forEach(b => b.onclick = () => sumBgUse(b.dataset.src));
 // crop: drag the picture on the card, zoom with the slider (or the mouse wheel)
 (function(){
   const cv = $('summaryCanvas'); let drag = null, raf = 0;
   const redraw = () => { if(raf) return; raf = requestAnimationFrame(() => { raf = 0; drawSummaryCanvas(); }); };
   cv.addEventListener('pointerdown', e => { if(!cv.classList.contains('cropping')) return;
-    const im = sumBgImg, k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight) * sumBgPos.z;
+    const im = sumActiveImg(); if(!im) return; const k = Math.max(cv.width / im.naturalWidth, cv.height / im.naturalHeight) * sumBgPos.z;
     drag = {id:e.pointerId, px:e.clientX, py:e.clientY, x:sumBgPos.x, y:sumBgPos.y, ow:im.naturalWidth * k - cv.width, oh:im.naturalHeight * k - cv.height, s:cv.width / cv.clientWidth};
     cv.setPointerCapture(e.pointerId); cv.classList.add('dragging'); e.preventDefault(); });
   cv.addEventListener('pointermove', e => { if(!drag || e.pointerId !== drag.id) return;
