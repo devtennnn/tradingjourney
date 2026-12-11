@@ -3374,6 +3374,90 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 @media(max-width:700px){.bk-pick,.bk-form{grid-template-columns:1fr}}
 @media(max-width:700px){.bk-pt th:nth-child(5),.bk-pt td:nth-child(5),.bk-pt th:nth-child(6),.bk-pt td:nth-child(6),.bk-ct th:nth-child(4),.bk-ct td:nth-child(4),.bk-ct th:nth-child(5),.bk-ct td:nth-child(5){display:none}.bk-kpis,.bk-perf{grid-template-columns:repeat(2,minmax(0,1fr))}.bk-st{text-align:left}.bk-kpi b{font-size:15px}}
 .pg-intro{display:none;text-align:center;padding:44px 16px 4px}body[data-page="journey"] .pg-intro.jr,body[data-page="news"] .pg-intro.nw{display:block}.pg-intro :is(h1,h2){margin:0 auto;max-width:860px;font-size:clamp(30px,4.6vw,54px);line-height:1.1;font-weight:700;letter-spacing:-.02em;color:#f3f5f8}html[lang="km"] .pg-intro :is(h1,h2){letter-spacing:0;line-height:1.35}.pg-intro p{margin:14px auto 0;max-width:680px;color:var(--muted,#8fa3b8);font-size:16px;line-height:1.6}.ft-links{display:flex;gap:6px 16px;flex-wrap:wrap}.ft-links a{color:var(--muted,#8fa3b8);text-decoration:none;font-size:12.5px}.ft-links a:hover{color:#2bf08a}
+/* Journey page (redesign): hero + KPI strip + sticky tabs; trades become cards on phones; short add-trade form */
+.tf-hide{position:absolute!important;opacity:0!important;pointer-events:none;width:1px!important;height:1px!important;overflow:hidden}
+.tf-dir{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.tf-dir button{height:var(--ctl-h);border:1px solid var(--line);background:var(--panel2);color:var(--muted);border-radius:10px;font-weight:700;transition:.15s}
+.tf-dir button.buy.on{background:rgba(43,240,138,.14);border-color:#2bf08a;color:#2bf08a}
+.tf-dir button.sell.on{background:rgba(240,91,120,.14);border-color:#f05b78;color:#f05b78}
+.tf-more{margin-top:14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.015)}
+.tf-more>summary{cursor:pointer;list-style:none;padding:12px 40px 12px 14px;display:flex;flex-direction:column;gap:2px;font-weight:600;position:relative}
+.tf-more>summary::-webkit-details-marker{display:none}
+.tf-more>summary::after{content:"";position:absolute;right:16px;top:50%;width:8px;height:8px;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:translateY(-70%) rotate(45deg);transition:.2s}
+.tf-more[open]>summary::after{transform:translateY(-30%) rotate(-135deg)}
+.tf-more>summary small{color:var(--muted);font-weight:400;font-size:12px}
+.tf-more[open]>summary{border-bottom:1px solid var(--line)}
+.tf-more>.form-grid{padding:12px 14px 14px}
+#tradeModal .modal-actions{position:sticky;bottom:-1px;z-index:2;margin:14px -4px -4px;padding:12px 4px 4px;background:linear-gradient(180deg,rgba(10,15,27,0),#0a0f1b 30%)}
+@media(max-width:760px){#tradeModal .modal-actions .btn{flex:1;justify-content:center;min-height:46px}}
+.jr-kpis,.jr-tabs,.jr-hero-act{display:none}
+body[data-page="journey"] .pg-intro.jr.jr-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:24px;text-align:left;padding:30px 0 4px}
+body[data-page="journey"] .jr-hero :is(h1,h2){margin:0;font-size:clamp(28px,3.4vw,42px)}
+body[data-page="journey"] .jr-hero p{margin:8px 0 0;max-width:640px;font-size:14.5px}
+body[data-page="journey"] .jr-hero-act{display:flex;gap:8px;flex-shrink:0}
+body[data-page="journey"] #secJournal .filters #addTrade{display:none}
+body[data-page="journey"] .jr-kpis{display:grid;grid-template-columns:1.35fr repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.jr-k{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:flex;flex-direction:column;gap:3px;min-width:0}
+.jr-k small{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700}
+html[lang="km"] .jr-k small{letter-spacing:0;text-transform:none;font-size:12px}
+.jr-k strong{font-size:22px;line-height:1.25;font-weight:700;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-k span{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.jr-k-net{border-color:rgba(43,240,138,.3);background:radial-gradient(130% 150% at 0% 0%,rgba(43,240,138,.12),transparent 60%),var(--panel)}
+.jr-k-net strong{font-size:30px}
+body[data-page="journey"] .jr-tabs{display:flex;gap:4px;position:sticky;top:78px;z-index:30;margin:16px 0 2px;padding:4px;background:rgba(6,13,26,.88);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.jr-tabs::-webkit-scrollbar{display:none}
+.jr-tabs button{flex:1 0 0;min-width:max-content;padding:10px 16px;border:0;border-radius:10px;background:none;color:var(--muted);font-weight:600;white-space:nowrap;transition:background .15s,color .15s}
+.jr-tabs button:hover{color:var(--text)}
+.jr-tabs button.on{background:var(--gold);color:#03130a}
+body[data-page="journey"]:not([data-jt="perf"]) [data-jp="perf"],
+body[data-page="journey"]:not([data-jt="journal"]) [data-jp="journal"],
+body[data-page="journey"]:not([data-jt="tools"]) [data-jp="tools"],
+body[data-page="journey"][data-jt]:not([data-jt="trades"]) [data-jp="trades"]{display:none!important}
+body[data-page="journey"] .pro-grid{grid-template-columns:minmax(0,820px);justify-content:center}
+.jr-one{margin-top:14px}
+body[data-page="journey"] [data-jp]{margin-top:14px}
+body[data-page="journey"] #secJournal td{font-size:13px}
+#secJournal .dir{display:inline-block;font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:6px;margin-left:4px;vertical-align:1px}
+#secJournal .dir.buy{color:#2bf08a;background:rgba(43,240,138,.1)}
+#secJournal .dir.sell{color:#f05b78;background:rgba(240,91,120,.1)}
+#secJournal .m-meta,#secJournal .m-r{display:none}
+#secJournal tbody tr{transition:background .12s}
+#secJournal tbody tr:hover{background:rgba(255,255,255,.02)}
+@media(max-width:1100px){body[data-page="journey"] .jr-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.jr-k-net{grid-column:1/-1}}
+@media(max-width:760px){
+  body[data-page="journey"] .pg-intro.jr.jr-hero{flex-direction:column;align-items:stretch;gap:14px;padding-top:16px}
+  body[data-page="journey"] .jr-hero p{font-size:13.5px}
+  body[data-page="journey"] .jr-hero-act .btn{flex:1;justify-content:center;min-height:46px;font-size:15px}
+  body[data-page="journey"] .jr-kpis{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  .jr-k{padding:11px 12px;border-radius:14px}
+  .jr-k strong{font-size:18px}.jr-k-net strong{font-size:26px}
+  body[data-page="journey"] .jr-tabs{top:64px;margin-top:12px}
+  .jr-tabs button{padding:9px 6px;font-size:12.5px;min-width:0}
+  #secJournal .toolbar{gap:10px}
+  #secJournal .filters{width:100%}
+  #secJournal .filters #search{flex:1 1 100%}
+  #secJournal .filters #addTrade{display:none}
+  #secJournal .table-wrap{overflow:visible}
+  #secJournal table{display:block;min-width:0}
+  #secJournal thead{display:none}
+  #secJournal tbody{display:block}
+  #secJournal tbody tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 12px;padding:13px 2px;border-bottom:1px solid var(--line)}
+  #secJournal tbody td{display:block;padding:0;border:0;font-size:13px}
+  #secJournal :is(.c-date,.c-acc,.c-sess,.c-setup,.c-r,.c-chart.none){display:none}
+  #secJournal .c-sym{grid-column:1;grid-row:1/3;font-size:15px}
+  #secJournal .m-meta{display:block;color:var(--muted);font-size:12px;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #secJournal .m-r{display:inline}
+  #secJournal .c-pl{grid-column:2;grid-row:1;text-align:right;font-size:16px}
+  #secJournal .c-res{grid-column:2;grid-row:2;text-align:right}
+  #secJournal .c-res .panel-sub{margin-top:0;display:inline;margin-left:6px}
+  #secJournal .c-act .icon-btn{width:32px;height:32px}
+  #secJournal .c-act,#secJournal .c-chart{margin-top:4px!important}
+  #secJournal .c-chart{grid-column:1;grid-row:3;margin-top:8px}
+  #secJournal .c-act{grid-column:2;grid-row:3;margin-top:8px}
+  #secJournal .c-act .actions{justify-content:flex-end}
+  #secJournal td.empty{grid-column:1/-1}
+}
+
 </style>
 </head>
 <body data-page="refer">
@@ -4371,8 +4455,23 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 
 
 <!-- Trade History Table -->
-<header class="pg-intro jr"><h2 id="jrIntroH" data-i18n="jrIntroH">កំណត់ហេតុជួញដូររបស់អ្នក</h2><p data-i18n="jrIntroP">កត់ត្រាការជួញដូរនីមួយៗជាមួយរូបភាពក្រាហ្វ ហើយមើលថាអ្វីដែលដំណើរការល្អ៖ អត្រាឈ្នះ កត្តាចំណេញ R និងវគ្គជួញដូរល្អបំផុតរបស់អ្នក។ ឥតគិតថ្លៃ ឯកជន និងរក្សាទុកក្នុង cloud។</p></header>
-<section class="pg-main pg-jr panel section" id="secJournal">
+<header class="pg-intro jr jr-hero"><div class="jr-hero-txt"><h2 id="jrIntroH" data-i18n="jrIntroH">កំណត់ហេតុជួញដូររបស់អ្នក</h2><p data-i18n="jrIntroP">កត់ត្រាការជួញដូរនីមួយៗជាមួយរូបភាពក្រាហ្វ ហើយមើលថាអ្វីដែលដំណើរការល្អ៖ អត្រាឈ្នះ កត្តាចំណេញ R និងវគ្គជួញដូរល្អបំផុតរបស់អ្នក។ ឥតគិតថ្លៃ ឯកជន និងរក្សាទុកក្នុង cloud។</p></div>
+  <div class="jr-hero-act"><button type="button" class="btn" id="jrAdd"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addTrade">បន្ថែម Trade</span></button><button type="button" class="btn secondary" id="jrNote"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addNote">កំណត់ត្រា</span></button></div>
+</header>
+<section class="pg-main pg-jr jr-kpis" id="jrKpis">
+  <div class="jr-k jr-k-net"><small data-i18n="jkNet">ចំណេញ/ខាតសុទ្ធ</small><strong id="jrkNet">$0.00</strong><span id="jrkNetF"></span></div>
+  <div class="jr-k"><small data-i18n="jkWr">អត្រាឈ្នះ</small><strong id="jrkWr">—</strong><span id="jrkWrF"></span></div>
+  <div class="jr-k"><small data-i18n="jkPf">Profit factor</small><strong id="jrkPf">—</strong><span id="jrkPfF"></span></div>
+  <div class="jr-k"><small data-i18n="jkR">R មធ្យម</small><strong id="jrkR">—</strong><span id="jrkRF"></span></div>
+  <div class="jr-k"><small data-i18n="jkDd">ធ្លាក់ចុះធំបំផុត</small><strong id="jrkDd">$0.00</strong><span id="jrkDdF"></span></div>
+</section>
+<nav class="pg-main pg-jr jr-tabs" id="jrTabs" role="tablist" aria-label="Journal">
+  <button type="button" role="tab" data-jt="trades" data-i18n="jtTrades">ការជួញដូរ</button>
+  <button type="button" role="tab" data-jt="perf" data-i18n="jtPerf">លទ្ធផល</button>
+  <button type="button" role="tab" data-jt="journal" data-i18n="jtJournal">កំណត់ចំណាំ</button>
+  <button type="button" role="tab" data-jt="tools" data-i18n="jtTools">គណនា Lot</button>
+</nav>
+<section class="pg-main pg-jr panel section" id="secJournal" data-jp="trades">
   <div class="toolbar">
     <div><div class="panel-title"><span data-i18n="history">ប្រវត្តិការជួញដូរ</span></div><div class="panel-sub" data-i18n="historySub">ពិនិត្យ Setup មិនមែនតែលុយប៉ុណ្ណោះទេ</div></div>
     <div class="filters">
@@ -4418,7 +4517,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 </section>
 
 <!-- Journal Notes & Daily Rules -->
-<div class="pg-main pg-jr bottom-grid">
+<div class="pg-main pg-jr bottom-grid" data-jp="journal">
   <section class="panel">
     <div class="panel-head">
       <div><div class="panel-title" data-i18n="journal">កំណត់ហេតុ និងមេរៀន</div><div class="panel-sub" data-i18n="journalSub">កត់ត្រាអ្វីដែលក្រាហ្វមិនអាចប្រាប់អ្នកបាន</div></div>
@@ -4462,7 +4561,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
 </section>
 
 <!-- Pro Features Grid: Position Size & Risk Calculator + Psychological Mood Correlation -->
-<div class="pg-main pg-jr pro-grid">
+<div class="pg-main pg-jr pro-grid" data-jp="tools">
   <section class="panel" id="calcPanel">
     <div class="panel-head">
       <div>
@@ -4486,23 +4585,10 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
     </div>
   </section>
 
-  <section class="panel" id="moodAnalytics">
-    <div class="panel-head">
-      <div>
-        <div class="panel-title" data-i18n="moodAnalyticsTitle">ការវិភាគចិត្តសាស្ត្រ និងអារម្មណ៍</div>
-        <div class="panel-sub" data-i18n="moodAnalyticsSub">ស្វែងយល់ពីរបៀបដែលអារម្មណ៍របស់អ្នកប៉ះពាល់ដល់លទ្ធផលជួញដូរ</div>
-      </div>
-      <span class="tag gold" data-i18n="mindsetEdgeTag">ចិត្តសាស្ត្រ</span>
-    </div>
-    <div class="bars" id="moodAnalyticsBars"></div>
-    <div class="mood-insight-banner">
-      <svg class="svg-ico" style="color:var(--gold2)" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
-      <span id="moodInsightText" data-i18n="moodDefaultHint">កត់ត្រាអារម្មណ៍ប្រចាំថ្ងៃរបស់អ្នក ដើម្បីមើលទំនាក់ទំនងរវាងអារម្មណ៍ និងលទ្ធផល Trade។</span>
-    </div>
-  </section>
+  
 </div>
 
-<div class="pg-main pg-jr main-grid" id="secPerf">
+<div class="pg-main pg-jr main-grid" id="secPerf" data-jp="perf">
   <section class="panel">
     <div class="panel-head">
       <div><div class="panel-title"><span data-i18n="equity">ក្រាហ្វសមតុល្យ</span></div><div class="panel-sub" data-i18n="equitySub">សមតុល្យក្រោយរាល់ Trade</div></div>
@@ -4524,7 +4610,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
   </section>
 </div>
 
-<div class="pg-main pg-jr two-grid">
+<div class="pg-main pg-jr two-grid" data-jp="perf">
   <section class="panel">
     <div class="panel-head">
       <div><div class="panel-title" data-i18n="calendar">ប្រតិទិនចំណេញ / ខាត</div><div class="panel-sub" data-i18n="calSub">លទ្ធផលប្រចាំថ្ងៃ មើលមួយភ្លែតឃើញ</div></div>
@@ -4542,6 +4628,23 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
     <div class="panel-head"><div><div class="panel-title" data-i18n="breakdown">ការវិភាគលទ្ធផល</div><div class="panel-sub" data-i18n="breakdownSub">រកមើលកន្លែងដែលអ្នកមានគុណសម្បត្តិពិតប្រាកដ</div></div></div>
     <div class="sub-title" data-i18n="bySetup">តាម Setup</div><div class="bars" id="bySetup"></div>
     <div class="sub-title" data-i18n="bySession">តាម Session</div><div class="bars" id="bySession"></div>
+  </section>
+</div>
+
+<div class="pg-main pg-jr jr-one" data-jp="perf">
+  <section class="panel" id="moodAnalytics">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title" data-i18n="moodAnalyticsTitle">ការវិភាគចិត្តសាស្ត្រ និងអារម្មណ៍</div>
+        <div class="panel-sub" data-i18n="moodAnalyticsSub">ស្វែងយល់ពីរបៀបដែលអារម្មណ៍របស់អ្នកប៉ះពាល់ដល់លទ្ធផលជួញដូរ</div>
+      </div>
+      <span class="tag gold" data-i18n="mindsetEdgeTag">ចិត្តសាស្ត្រ</span>
+    </div>
+    <div class="bars" id="moodAnalyticsBars"></div>
+    <div class="mood-insight-banner">
+      <svg class="svg-ico" style="color:var(--gold2)" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 2 22 12 12 22 2 12 12 2"/></svg>
+      <span id="moodInsightText" data-i18n="moodDefaultHint">កត់ត្រាអារម្មណ៍ប្រចាំថ្ងៃរបស់អ្នក ដើម្បីមើលទំនាក់ទំនងរវាងអារម្មណ៍ និងលទ្ធផល Trade។</span>
+    </div>
   </section>
 </div>
 
@@ -4606,24 +4709,27 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
       <input type="hidden" id="tradeId">
       <div class="form-grid">
         <div class="form-group"><label data-i18n="lDate">កាលបរិច្ឆេទ</label><input class="field" id="date" type="date" required></div>
-        <div class="form-group"><label data-i18n="lAccount">គណនី</label><select id="account"></select></div>
         <div class="form-group">
           <label data-i18n="lSymbol">Symbol</label>
           <input class="field" id="symbol" placeholder="XAUUSD" required list="symList" autocomplete="off">
           <datalist id="symList"><option>XAUUSD</option><option>EURUSD</option><option>GBPUSD</option><option>USDJPY</option><option>GBPJPY</option><option>US30</option><option>NAS100</option><option>BTCUSD</option></datalist>
         </div>
-        <div class="form-group"><label data-i18n="lDirection">ទិសដៅ</label><select id="direction"><option value="Buy" data-i18n="dBuy">ទិញ</option><option value="Sell" data-i18n="dSell">លក់</option></select></div>
-        <div class="form-group"><label data-i18n="lSession">Session</label><select id="session"><option value="London" data-i18n="s_London">ឡុងដ៍</option><option value="New York AM" data-i18n="s_NewYorkAM">ញូវយ៉ក ព្រឹក</option><option value="New York PM" data-i18n="s_NewYorkPM">ញូវយ៉ក ល្ងាច</option><option value="Asia" data-i18n="s_Asia">អាស៊ី</option><option value="Other" data-i18n="s_Other">ផ្សេងៗ</option></select></div>
-        <div class="form-group">
-          <label data-i18n="lSetup">Setup / យុទ្ធសាស្ត្រ</label>
-          <input class="field" id="setup" list="setupList" placeholder="Liquidity Sweep + MSS" autocomplete="off">
-          <datalist id="setupList"><option>ICT</option><option>Liquidity Sweep</option><option>MSS</option><option>FVG</option><option>Order Block</option><option>CRT</option><option>Fibonacci</option></datalist>
-        </div>
+        <div class="form-group"><label data-i18n="lDirection">ទិសដៅ</label><div class="tf-dir" id="tfDir" role="group"><button type="button" data-v="Buy" class="buy" data-i18n="dBuy">ទិញ</button><button type="button" data-v="Sell" class="sell" data-i18n="dSell">លក់</button></div><select id="direction" class="tf-hide" tabindex="-1" aria-hidden="true"><option value="Buy" data-i18n="dBuy">ទិញ</option><option value="Sell" data-i18n="dSell">លក់</option></select></div>
         <div class="form-group"><label data-i18n="lPL">ចំណេញ / ខាតសរុប (USD)</label><input class="field" id="pl" type="text" placeholder="e.g. 25.50" required inputmode="decimal" autocomplete="off"><div class="pl-preview" id="plPreview" aria-live="polite"></div></div>
         <div class="form-group">
           <label data-i18n="lResult">លទ្ធផល</label>
           <select id="result"><option value="Win" data-i18n="res_Win">ឈ្នះ</option><option value="Loss" data-i18n="res_Loss">ខាត</option><option value="Breakeven" data-i18n="res_Breakeven">ស្មើ</option></select>
           <span class="hint" data-i18n="autoHint">កំណត់ដោយស្វ័យប្រវត្តិពីចំណេញ/ខាត — អាចកែបាន។</span>
+        </div>
+      </div>
+      <details class="tf-more" id="tfMore"><summary><span data-i18n="tfMore">ព័ត៌មានបន្ថែម (មិនចាំបាច់)</span><small data-i18n="tfMoreSub">Session, Setup, Risk, R, Grade, រូបភាព, ការពិនិត្យ</small></summary>
+      <div class="form-grid">
+        <div class="form-group"><label data-i18n="lAccount">គណនី</label><select id="account"></select></div>
+        <div class="form-group"><label data-i18n="lSession">Session</label><select id="session"><option value="London" data-i18n="s_London">ឡុងដ៍</option><option value="New York AM" data-i18n="s_NewYorkAM">ញូវយ៉ក ព្រឹក</option><option value="New York PM" data-i18n="s_NewYorkPM">ញូវយ៉ក ល្ងាច</option><option value="Asia" data-i18n="s_Asia">អាស៊ី</option><option value="Other" data-i18n="s_Other">ផ្សេងៗ</option></select></div>
+        <div class="form-group">
+          <label data-i18n="lSetup">Setup / យុទ្ធសាស្ត្រ</label>
+          <input class="field" id="setup" list="setupList" placeholder="Liquidity Sweep + MSS" autocomplete="off">
+          <datalist id="setupList"><option>ICT</option><option>Liquidity Sweep</option><option>MSS</option><option>FVG</option><option>Order Block</option><option>CRT</option><option>Fibonacci</option></datalist>
         </div>
         <div class="form-group"><label data-i18n="lRisk">ហានិភ័យ (%)</label><input class="field" id="risk" type="number" step="0.01" min="0" placeholder="e.g. 1"></div>
         <div class="form-group"><label data-i18n="lR">R Multiple</label><input class="field" id="rmultiple" type="number" step="0.01" placeholder="e.g. 2"></div>
@@ -4650,7 +4756,7 @@ header.nav2.nav-burger-mode .nav-links > a{font-weight:500}
           </div>
         </div>
         <div class="form-group full"><label data-i18n="lReview">ការពិនិត្យ / មេរៀន</label><textarea id="review" data-i18n-ph="reviewPh" placeholder="ហេតុអ្វីបានជា Trade នេះ? តើខ្ញុំធ្វើតាមផែនការទេ? តើអាចកែលម្អអ្វីបាន?"></textarea></div>
-      </div>
+      </div></details>
       <div class="modal-actions">
         <button type="button" class="btn secondary" id="cancelTrade" data-i18n="cancel">បោះបង់</button>
         <button class="btn" type="submit" data-i18n="saveTrade">រក្សាទុក Trade</button>
@@ -5386,7 +5492,7 @@ const T = {
     calendar:"P/L CALENDAR",calSub:"Daily results at a glance",monthNet:"Month P/L",tradeDays:"Trading days",greenDays:"Green days",
     breakdown:"PERFORMANCE BREAKDOWN",breakdownSub:"Find where your edge really is",bySetup:"BY SETUP",bySession:"BY SESSION",nTrades:"trades",noData:"No data yet.",noSetup:"No setup",
     moodAnalyticsTitle:"PSYCHOLOGICAL & MOOD ANALYTICS",moodAnalyticsSub:"How your logged journal mood correlates with same-day Win Rate & P/L",mindsetEdgeTag:"MINDSET EDGE",moodDefaultHint:"Log journal notes with your daily mood to unlock emotional correlation insights.",
-    history:"TRADE HISTORY",historySub:"Review the setup, not just the money",searchPh:"Search symbol / setup",allResults:"All results",fWins:"Wins",fLosses:"Losses",fBE:"Breakeven",exportCSV:"Export CSV",
+    jkNet:"Net P/L",jkWr:"Win rate",jkPf:"Profit factor",jkR:"Avg R",jkDd:"Max drawdown",jkDdF:"Largest drop from a peak",jkTrades:"trades",jkExp:"Per trade",jkBest:"Best trade",jtTrades:"Trades",jtPerf:"Performance",jtJournal:"Journal",jtTools:"Calculator",tfMore:"More details (optional)",tfMoreSub:"Session, setup, risk, R, grade, screenshot, review",history:"TRADE HISTORY",historySub:"Review the setup, not just the money",searchPh:"Search symbol / setup",allResults:"All results",fWins:"Wins",fLosses:"Losses",fBE:"Breakeven",exportCSV:"Export CSV",
     cChart:"Chart",cDate:"Date",cAccount:"Account",cSymbol:"Symbol",cSession:"Session",cSetup:"Setup",cResult:"Result",cPL:"P/L",cR:"R multiple",cAction:"Action",grade:"Grade",edit:"Edit",del:"Delete",showMore:"Show more",viewChart:"View",
     noTrades:"No trades yet. Record your first trade.",noMatch:"No matching trades found.",
     journal:"JOURNAL & LESSONS",journalSub:"Capture what the chart cannot tell you",addNote:"Note",noNotes:"No notes yet. Record your mindset and lessons.",
@@ -5459,7 +5565,7 @@ const T = {
     calendar:"ប្រតិទិនចំណេញ / ខាត",calSub:"លទ្ធផលប្រចាំថ្ងៃ មើលមួយភ្លែតឃើញ",monthNet:"ចំណេញ/ខាតខែនេះ",tradeDays:"ថ្ងៃជួញដូរ",greenDays:"ថ្ងៃចំណេញ",
     breakdown:"ការវិភាគលទ្ធផល",breakdownSub:"រកមើលកន្លែងដែលអ្នកមានគុណសម្បត្តិពិតប្រាកដ",bySetup:"តាម Setup",bySession:"តាម Session",nTrades:"Trade",noData:"មិនទាន់មានទិន្នន័យទេ។",noSetup:"គ្មាន Setup",
     moodAnalyticsTitle:"ការវិភាគចិត្តសាស្ត្រ និងអារម្មណ៍",moodAnalyticsSub:"ស្វែងយល់ពីរបៀបដែលអារម្មណ៍របស់អ្នកប៉ះពាល់ដល់លទ្ធផលជួញដូរ",mindsetEdgeTag:"ចិត្តសាស្ត្រ",moodDefaultHint:"កត់ត្រាអារម្មណ៍ប្រចាំថ្ងៃរបស់អ្នក ដើម្បីមើលទំនាក់ទំនងរវាងអារម្មណ៍ និងលទ្ធផល Trade។",
-    history:"ប្រវត្តិការជួញដូរ",historySub:"ពិនិត្យ Setup មិនមែនតែលុយប៉ុណ្ណោះទេ",searchPh:"ស្វែងរក Symbol / Setup",allResults:"លទ្ធផលទាំងអស់",fWins:"ឈ្នះ",fLosses:"ខាត",fBE:"ស្មើ",exportCSV:"ទាញយក CSV",
+    jkNet:"ចំណេញ/ខាតសុទ្ធ",jkWr:"អត្រាឈ្នះ",jkPf:"Profit factor",jkR:"R មធ្យម",jkDd:"ធ្លាក់ចុះធំបំផុត",jkDdF:"ការធ្លាក់ធំបំផុតពីកំពូល",jkTrades:"ការជួញដូរ",jkExp:"ក្នុងមួយ trade",jkBest:"ល្អបំផុត",jtTrades:"ការជួញដូរ",jtPerf:"លទ្ធផល",jtJournal:"កំណត់ចំណាំ",jtTools:"គណនា Lot",tfMore:"ព័ត៌មានបន្ថែម (មិនចាំបាច់)",tfMoreSub:"Session, Setup, Risk, R, Grade, រូបភាព, ការពិនិត្យ",history:"ប្រវត្តិការជួញដូរ",historySub:"ពិនិត្យ Setup មិនមែនតែលុយប៉ុណ្ណោះទេ",searchPh:"ស្វែងរក Symbol / Setup",allResults:"លទ្ធផលទាំងអស់",fWins:"ឈ្នះ",fLosses:"ខាត",fBE:"ស្មើ",exportCSV:"ទាញយក CSV",
     cChart:"ក្រាហ្វ",cDate:"កាលបរិច្ឆេទ",cAccount:"គណនី",cSymbol:"Symbol",cSession:"Session",cSetup:"Setup",cResult:"លទ្ធផល",cPL:"ចំណេញ/ខាត",cR:"R Multiple",cAction:"សកម្មភាព",grade:"និទ្ទេស",edit:"កែ",del:"លុប",showMore:"បង្ហាញបន្ថែម",viewChart:"មើល",
     noTrades:"មិនទាន់មាន Trade ទេ។ សូមកត់ត្រា Trade ដំបូងរបស់អ្នក។",noMatch:"រកមិនឃើញ Trade ដែលត្រូវគ្នាទេ។",
     journal:"កំណត់ហេតុ និងមេរៀន",journalSub:"កត់ត្រាអ្វីដែលក្រាហ្វមិនអាចប្រាប់អ្នកបាន",addNote:"កំណត់ត្រា",noNotes:"មិនទាន់មានកំណត់ត្រាទេ។ សូមកត់ត្រាអារម្មណ៍ និងមេរៀនរបស់អ្នក។",
@@ -5670,7 +5776,7 @@ function pfPageInit(){
   B.append(...[...body.children]);   // what is left: the cooldown note, admin and sign-out buttons (read after the cards moved out)
   $('pfpLogin').onclick = () => $('openAuthBtn').click();
   pfPageReady = true; pfPageFill();
-  if(location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if(el && el.offsetParent) el.scrollIntoView(); }, 400);
+  if(location.hash) setTimeout(() => { jrShowFor(location.hash.slice(1)); const el = document.getElementById(location.hash.slice(1)); if(el && el.offsetParent) el.scrollIntoView(); }, 400);
 }
 function pfPageFill(){
   if(PAGE !== 'profile' || !pfPageReady) return;
@@ -6262,6 +6368,7 @@ function render(){
   $('best').textContent = money(Math.max(0, c.best));
   $('worst').textContent = money(Math.min(0, c.worst));
   $('discScore').textContent = c.disc==null ? '—' : Math.round(c.disc) + '%';
+  jrKpi(c);
 
   renderRules();
   updatePreMarketBadge();
@@ -6300,17 +6407,18 @@ function renderTrades(l){
     const chartCell = x.chartImg
       ? `<button type="button" class="img-thumb-btn" data-act="viewimg" data-id="${esc(x.id)}"><img src="${esc(x.chartImg)}" class="img-thumb" alt="Chart"><span>${esc(t('viewChart'))}</span></button>`
       : `<span style="color:var(--muted)">—</span>`;
+    const rTxt = x.rmultiple==null ? '—' : x.rmultiple.toFixed(2)+'R';
     return `<tr>
-      <td>${esc(x.date)}</td>
-      <td>${esc(x.account)}</td>
-      <td><b>${esc(x.symbol)}</b><div class="panel-sub">${esc(t(x.direction==='Buy'?'dBuy':'dSell'))}</div></td>
-      <td>${esc(sessLabel)}</td>
-      <td>${esc(x.setup || '—')}</td>
-      <td><span class="tag ${x.result==='Win'?'win':x.result==='Loss'?'loss':''}">${esc(t('res_'+x.result))}</span><div class="panel-sub">${esc(t('grade'))} ${esc(x.grade)}</div></td>
-      <td class="${sgn(x.pl)}"><b>${money(x.pl)}</b></td>
-      <td>${x.rmultiple==null ? '—' : x.rmultiple.toFixed(2)+'R'}</td>
-      <td>${chartCell}</td>
-      <td>
+      <td class="c-date">${esc(x.date)}</td>
+      <td class="c-acc">${esc(x.account)}</td>
+      <td class="c-sym"><b>${esc(x.symbol)}</b> <span class="dir ${x.direction==='Buy'?'buy':'sell'}">${esc(t(x.direction==='Buy'?'dBuy':'dSell'))}</span><div class="m-meta">${esc([x.date, sessLabel, x.setup].filter(Boolean).join(' · '))}</div></td>
+      <td class="c-sess">${esc(sessLabel)}</td>
+      <td class="c-setup">${esc(x.setup || '—')}</td>
+      <td class="c-res"><span class="tag ${x.result==='Win'?'win':x.result==='Loss'?'loss':''}">${esc(t('res_'+x.result))}</span><div class="panel-sub">${esc(t('grade'))} ${esc(x.grade)}<span class="m-r"> · ${rTxt}</span></div></td>
+      <td class="c-pl ${sgn(x.pl)}"><b>${money(x.pl)}</b></td>
+      <td class="c-r">${rTxt}</td>
+      <td class="c-chart${x.chartImg ? '' : ' none'}">${chartCell}</td>
+      <td class="c-act">
         <div class="actions">
           <button type="button" class="icon-btn" data-act="card" data-id="${esc(x.id)}" title="${esc(t('tradeCard'))}" aria-label="${esc(t('tradeCard'))}"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 15l3-4 3 3 4-5"/></svg></button>
           <button type="button" class="icon-btn" data-act="edit" data-id="${esc(x.id)}" title="${esc(t('edit'))}">${editSvg}</button>
@@ -6581,6 +6689,29 @@ function compressAndLoadImage(file){
   reader.readAsDataURL(file);
 }
 
+/* Journey page: KPI strip, tabs (trades / performance / journal / tools), Buy-Sell toggle in the trade form */
+function jrKpi(c){
+  if(!$('jrkNet')) return;
+  const set = (id, v, cls, foot) => { const el = $(id); el.textContent = v; el.className = cls || ''; $(id + 'F').textContent = foot || ''; };
+  set('jrkNet', money(c.net), sgn(c.net), c.n + ' ' + t('jkTrades'));
+  set('jrkWr', c.n ? c.wr.toFixed(1) + '%' : '—', '', `${c.winsN} / ${c.lossN} ${t('wl')}`);
+  set('jrkPf', c.pf==null ? '—' : c.pf===Infinity ? '∞' : c.pf.toFixed(2), c.pf==null ? '' : c.pf >= 1 ? 'positive' : 'negative', c.exp==null ? '' : t('jkExp') + ' ' + money(c.exp));
+  set('jrkR', c.avgR==null ? '—' : c.avgR.toFixed(2) + 'R', c.avgR==null ? '' : sgn(c.avgR), c.n ? t('jkBest') + ' ' + money(Math.max(0, c.best)) : '');
+  set('jrkDd', c.dd ? money(-c.dd) : '$0.00', c.dd ? 'negative' : '', t('jkDdF'));
+}
+const JR_TABS = ['trades','perf','journal','tools'];
+function jrTab(name, save){
+  if(!JR_TABS.includes(name)) name = 'trades';
+  document.body.dataset.jt = name;
+  document.querySelectorAll('#jrTabs [data-jt]').forEach(b => { const on = b.dataset.jt === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+  if(save) try{ localStorage.setItem('aromJrTab', name); }catch(e){}
+  if(name === 'perf') requestAnimationFrame(() => { try{ drawChart(); }catch(e){} });
+}
+function jrShowFor(id){   // a link to a section inside a tab opens that tab first
+  const el = id && document.getElementById(id), p = el && el.closest('[data-jp]');
+  if(p && document.body.dataset.page === 'journey') jrTab(p.dataset.jp, false);
+}
+function tfDirSync(){ const v = $('direction').value; document.querySelectorAll('#tfDir button').forEach(b => b.classList.toggle('on', b.dataset.v === v)); }
 function openTrade(x){
   if(!requireAuth()) return;
   $('tradeForm').reset();
@@ -6594,6 +6725,8 @@ function openTrade(x){
   });
   setScreenshotPreview(x ? x.chartImg : '');
   updatePLPreview();
+  tfDirSync();
+  $('tfMore').open = !!(x && (x.setup || x.review || x.chartImg || x.levels || x.risk != null || x.rmultiple != null));
   $('modalTitle').textContent = t(x ? 'editTradeT' : 'addTradeT');
   $('tradeModal').classList.add('show');
   setTimeout(() => $((x ? 'pl' : 'symbol')).focus(), 30);
@@ -6617,6 +6750,14 @@ $('pl').addEventListener('input', () => {
   updatePLPreview();
 });
 $('result').addEventListener('change', () => { resultTouched = true; updatePLPreview(); });
+$('tfDir').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if(!b) return; $('direction').value = b.dataset.v; tfDirSync(); });
+if($('jrTabs')){
+  $('jrTabs').addEventListener('click', e => { const b = e.target.closest('[data-jt]'); if(b){ jrTab(b.dataset.jt, true); const top = $('jrTabs').getBoundingClientRect().top; if(top < 70) window.scrollTo({top: $('jrTabs').offsetTop - 80, behavior:'smooth'}); } });
+  let jt = 'trades'; try{ jt = localStorage.getItem('aromJrTab') || 'trades'; }catch(e){}
+  jrTab(jt, false);
+  $('jrAdd').onclick = () => $('addTrade').click();
+  $('jrNote').onclick = () => $('addNote').click();
+}
 
 $('screenshotDropzone').onclick = () => { if(needPremium()) return; $('imgUploadFile').click(); };
 $('imgUploadFile').onchange = e => { if(!Prem.active){ e.target.value=''; return; } if(e.target.files[0]) compressAndLoadImage(e.target.files[0]); e.target.value=''; };
@@ -6784,6 +6925,7 @@ updateCalc();
 $('calcJumpBtn').onclick = () => {
   const p = $('calcPanel');
   if(!p) return;
+  jrShowFor('calcPanel');
   if(p.offsetParent === null){ location.href = '/journey#calcPanel'; return; }
   p.scrollIntoView({behavior:'smooth', block:'center'});
   p.classList.add('pulse-highlight');
@@ -14253,6 +14395,7 @@ function bkWire(){
 }
 setTimeout(() => { try{ bkWire(); bkRender(); }catch(e){} }, 0);
 function goSection(id){
+  jrShowFor(id);
   const el = document.getElementById(id);
   if(el && el.offsetParent !== null){ const tb = $('dkTabs'), extra = tb && tb.offsetParent !== null && id !== 'anHero' ? tb.offsetHeight + 10 : 0; window.scrollTo({top: el.getBoundingClientRect().top + scrollY - $('topNav').offsetHeight - 18 - extra, behavior:'smooth'}); return; }
   const onAn = ['aiPanel','naPanel','anHero','wfPanel'].includes(id), onPr = id.startsWith('pr');
