@@ -249,7 +249,7 @@ function render(){
 const KZ_API = 'https://sksvwikfyrdhgjngekqp.supabase.co/functions/v1/keyzones?view=1';
 const KZ = {d:null, err:null};
 function kzLadder(d){
-  const all = [...d.supply, ...d.demand], W = 600, H = 300, T = 14, B = 14, X0 = 46;
+  const all = [...d.supply, ...d.demand], W = Math.round(Math.max(300, Math.min(600, ($('kz').clientWidth || 600) - 36))), H = W < 480 ? 260 : 300, T = 14, B = 14, X0 = 46;
   let hi = Math.max(d.price, ...all.map(z => z.top)), lo = Math.min(d.price, ...all.map(z => z.bottom)); const pad = (hi - lo) * 0.06 || 5; hi += pad; lo -= pad;
   const y = p => T + (hi - p) / (hi - lo) * (H - T - B);
   const band = (z, i, side) => { const y1 = y(z.top), h = Math.max(y(z.bottom) - y1, 12), c = side === 'S' ? 'var(--red)' : 'var(--green)', id = side + (i + 1);
