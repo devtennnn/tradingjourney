@@ -6878,14 +6878,19 @@ function sumBgSet(file){
   if(!file || !/^image\//.test(file.type)) return;
   const fr = new FileReader();
   fr.onload = () => { const im = new Image(); im.onload = () => {
-      const W = 1600, H = 900, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
-      const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
-      g.drawImage(im, (W - w) / 2, (H - h) / 2, w, h);
+      const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight)), W = Math.round(im.naturalWidth * k), H = Math.round(im.naturalHeight * k);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; c.getContext('2d').drawImage(im, 0, 0, W, H);
       const url = c.toDataURL('image/jpeg', .86);
       try{ localStorage.setItem(SUMBG_KEY, url); }catch(e){ try{ toast(t('sumBgBig'), true); }catch(_){} }
       const im2 = new Image(); im2.onload = () => { sumBgImg = im2; drawSummaryCanvas(); }; im2.src = url; };
     im.src = fr.result; };
   fr.readAsDataURL(file);
+}
+// draw the custom picture to fill the card (crop the overflow, keep the centre)
+function sumBgCover(ctx, W, H){
+  const im = sumBgImg; if(!im) return false;
+  const k = Math.max(W / im.naturalWidth, H / im.naturalHeight), w = im.naturalWidth * k, h = im.naturalHeight * k;
+  ctx.drawImage(im, (W - w) / 2, (H - h) / 2, w, h); return true;
 }
 // QR on the card = the member's referral link, so a friend who scans and joins counts toward their Elite reward
 let sumRef = null, sumRefBusy = false;
@@ -6926,7 +6931,7 @@ function sumUi(){
   $('sumThemeRow').hidden = one;
   $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
   $('sumMonthNav').hidden = one || th !== 'calendar';
-  $('sumBgRow').hidden = th !== 'poster';
+  $('sumBgRow').hidden = false;   // every card style takes a custom picture
   $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
   document.querySelectorAll('#sumThemeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === sumTheme));
 }
@@ -6951,6 +6956,7 @@ function sumDrawCal(cv){
   let best = null; Object.keys(day).forEach(d => { if(!best || day[d].pl > day[best].pl) best = d; });
   // background with a faint grid
   ctx.fillStyle = '#0d0f12'; ctx.fillRect(0, 0, W, H);
+  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(10,12,15,.72)'; ctx.fillRect(0, 0, W, H); }   // keep text readable over the picture
   ctx.strokeStyle = 'rgba(255,255,255,.025)'; ctx.lineWidth = 1;
   for(let x = 0; x < W; x += 40){ ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
   for(let y = 0; y < H; y += 40){ ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
@@ -7031,6 +7037,7 @@ function sumDrawDash(cv){
   const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(17,24,39,.07)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 6; rr(x, y, w, h, 22); ctx.fillStyle = '#fff'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
   const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
   ctx.fillStyle = '#f4f5f9'; ctx.fillRect(0, 0, W, H);
+  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(244,245,249,.70)'; ctx.fillRect(0, 0, W, H); }   // soft wash so the header stays readable
   // header
   ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 40); ctx.fillText('Trading journal', P, 82);
   const pLabel = summaryPeriod === 'month' ? 'This month' : summaryPeriod === '7d' ? 'Last 7 days' : 'All time';
@@ -7090,8 +7097,7 @@ function sumDrawPoster(cv){
 
   // background: the member's picture, or the AROM default
   ctx.clearRect(0, 0, W, H);
-  if(sumBgImg){ ctx.drawImage(sumBgImg, 0, 0, W, H); }
-  else {
+  if(!sumBgCover(ctx, W, H)){
     let g = ctx.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#04130d'); g.addColorStop(.55, '#07101c'); g.addColorStop(1, '#151208'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     g = ctx.createRadialGradient(W * .78, H * .3, 0, W * .78, H * .3, 620); g.addColorStop(0, 'rgba(43,240,138,.28)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
     // faint candles on the right as texture
