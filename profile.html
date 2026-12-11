@@ -3478,6 +3478,15 @@ body[data-page="news"] .news-row.next{background:rgba(255,207,112,.05)}
   body[data-page="news"] .ma-row .ma-st{grid-area:st;align-self:start}
   body[data-page="news"] .ma-ttl b,body[data-page="news"] .ma-ttl small{white-space:normal}
 }
+/* ---------- AROM brand icons (menu + tools): filled two-layer glyphs, green-to-gold gradient ---------- */
+svg.arom-ico,svg.arom-ico *{fill:url(#aromIcoG)!important;stroke:none!important}
+svg.arom-ico .ib{opacity:.5}
+svg.arom-ico{filter:drop-shadow(0 0 5px rgba(43,240,138,.28));overflow:visible}
+header.nav2 .tools-menu .util-btn svg.arom-ico{width:20px;height:20px}
+header.nav2.nav-burger-mode .nav-links > a .nd-ico{background:radial-gradient(120% 120% at 25% 0%,rgba(43,240,138,.16),rgba(255,207,112,.05) 70%),#0b1424!important;border:1px solid rgba(138,247,194,.18)!important}
+header.nav2.nav-burger-mode .nav-links > a .nd-ico svg.arom-ico{width:23px;height:23px}
+header.nav2.nav-burger-mode .nav-links > a.on .nd-ico{background:radial-gradient(120% 120% at 25% 0%,rgba(43,240,138,.34),rgba(255,207,112,.1) 70%),#0d1a2a!important;border-color:rgba(138,247,194,.55)!important;box-shadow:0 6px 18px rgba(43,240,138,.25)!important}
+header.nav2.nav-burger-mode .tools-menu .util-btn svg.arom-ico{width:36px!important;height:36px!important;padding:7px;border-radius:11px;background:radial-gradient(120% 120% at 25% 0%,rgba(43,240,138,.16),rgba(255,207,112,.05) 70%),#0b1424;border:1px solid rgba(138,247,194,.18);box-sizing:border-box}
 .jr-kpis,.jr-tabs,.jr-hero-act{display:none}
 .jr-hero #jrIntroH{font-weight:700;letter-spacing:-.025em}
 .jr-hero #jrIntroH .jr-g{background:linear-gradient(180deg,#e4e8ee 10%,#98a2ae);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -3589,47 +3598,47 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   </div>
 
   <!-- Section links with a sliding active indicator (scroll-spy) -->
-  <nav class="nav-links" id="navLinks" aria-label="Sections">
+  <nav class="nav-links" id="navLinks" aria-label="Sections"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aromIcoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffd76a"/></linearGradient></defs></svg>
     <div class="nd-top"><span class="nd-brand">AROM <b>TRADE</b></span><button type="button" class="nd-close" id="navCloseBtn" data-i18n-title="ndClose" aria-label="Close menu"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="nd-head" data-i18n="ndMenu">Menu</div>
-    <a href="/" data-sec="hero" data-pg="main"><span class="nd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M10 21v-6h4v6"/></svg></span><span class="nd-txt"><span data-i18n="nlOverview">Overview</span><small class="nd-sub" data-i18n="ndSubHome">Today at a glance</small></span></a>
-    <a href="/journey" data-sec="secJournal" data-pg="journey"><span class="nd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v17H6.5A2.5 2.5 0 0 0 4 21.5z"/><path d="M4 21.5A2.5 2.5 0 0 1 6.5 19H20v3H6.5"/><line x1="9" y1="7" x2="16" y2="7"/></svg></span><span class="nd-txt"><span data-i18n="nlJournal">Journey</span><small class="nd-sub" data-i18n="ndSubJr">Journal, stats and calendar</small></span></a>
-    <a href="/news" data-sec="newsPanel" data-pg="news"><span class="nd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="16" y1="2" x2="16" y2="6"/><circle cx="12" cy="15" r="2"/></svg></span><span class="nd-txt"><span data-i18n="nlNews">News</span><small class="nd-sub" data-i18n="ndSubNw">USD calendar and alerts</small></span></a>
-    <a href="/course" data-pg="course"><span class="nd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/></svg></span><span class="nd-txt"><span data-i18n="nlCourse">Academy</span><small class="nd-sub" data-i18n="ndSubCr">Trading course in English and ខ្មែរ</small></span></a>
-    <a href="/profile" class="nl-pf" data-pg="profile"><span class="nd-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span><span class="nd-txt"><span data-i18n="nlProfile">My Profile</span><small class="nd-sub" data-i18n="ndSubPf">Plan, Telegram and alerts</small></span></a>
+    <a href="/" data-sec="hero" data-pg="main"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M3.2 10.4 12 3.3l8.8 7.1c.5.4.2 1.1-.4 1.1H19v7.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7.5H3.6c-.6 0-.9-.7-.4-1.1z"/><path class="if" d="M10 21v-4.5a2 2 0 0 1 4 0V21z"/></svg></span><span class="nd-txt"><span data-i18n="nlOverview">Overview</span><small class="nd-sub" data-i18n="ndSubHome">Today at a glance</small></span></a>
+    <a href="/journey" data-sec="secJournal" data-pg="journey"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 2.5h11.5A2.5 2.5 0 0 1 20 5v14.5a2 2 0 0 1-2 2H6.5A2.5 2.5 0 0 1 4 19V4.5a2 2 0 0 1 2-2z"/><path class="if" d="M8 2.5h5v8l-2.5-1.8L8 10.5zM6.5 17.5H20v4H6.5a2 2 0 0 1 0-4z"/></svg></span><span class="nd-txt"><span data-i18n="nlJournal">Journey</span><small class="nd-sub" data-i18n="ndSubJr">Journal, stats and calendar</small></span></a>
+    <a href="/news" data-sec="newsPanel" data-pg="news"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4.5 3.5h11a2 2 0 0 1 2 2V20a1.5 1.5 0 0 0 1.5 1.5H6A3.5 3.5 0 0 1 2.5 18V5.5a2 2 0 0 1 2-2z"/><path class="if" d="M17.5 8H20a1.5 1.5 0 0 1 1.5 1.5V19a2.5 2.5 0 0 1-4 2zM6 7h7.5v4.5H6zM6 14h7.5v1.8H6zM6 17.5h5v1.8H6z"/></svg></span><span class="nd-txt"><span data-i18n="nlNews">News</span><small class="nd-sub" data-i18n="ndSubNw">USD calendar and alerts</small></span></a>
+    <a href="/course" data-pg="course"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 11.6v4.2c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-4.2l-6 3z"/><path class="if" d="M12 3.6 22 8.5l-10 5-10-5zM20.2 9.4h1.6v6.2a.8.8 0 0 1-1.6 0z"/></svg></span><span class="nd-txt"><span data-i18n="nlCourse">Academy</span><small class="nd-sub" data-i18n="ndSubCr">Trading course in English and ខ្មែរ</small></span></a>
+    <a href="/profile" class="nl-pf" data-pg="profile"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M3.5 20.5a8.5 7 0 0 1 17 0 1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z"/><path class="if" d="M12 2.5a4.6 4.6 0 1 1 0 9.2 4.6 4.6 0 0 1 0-9.2z"/></svg></span><span class="nd-txt"><span data-i18n="nlProfile">My Profile</span><small class="nd-sub" data-i18n="ndSubPf">Plan, Telegram and alerts</small></span></a>
     <div class="nl-tools">
       <div class="nd-head" data-i18n="nlTools">Tools</div>
       <button type="button" class="nl-tools-btn" id="toolsBtn" aria-haspopup="menu" aria-expanded="false"><span data-i18n="nlTools">Tools</span><span class="nl-dot" id="toolsDot" hidden></span><svg class="svg-ico sm chev" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
       <div class="tools-menu utility-group" id="toolsMenu" role="menu" aria-label="Trading tools">
-    <a class="util-btn" href="/pricing"><svg class="svg-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="8" cy="8" r="1.6"/></svg><span data-i18n="nlPricing">Pricing</span></a>
-    <a class="util-btn" href="/replay"><svg class="svg-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7"/><polyline points="3 3 3 9 9 9"/><polygon points="10 8 16 12 10 16"/></svg><span data-i18n="rpBtn">Replay</span></a>
-    <a class="util-btn" href="/orderflow"><svg class="svg-ico" aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="4" width="4" height="16" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="17" y="2" width="4" height="18" rx="1"/></svg><span data-i18n="ofTitle">Order flow</span></a>
-    <a class="util-btn" href="/chart"><svg class="svg-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 15V9"/><path d="M12 13V6"/><path d="M16 16v-5"/></svg><span data-i18n="chNav">Chart</span></a>
-    <a class="util-btn" href="/rates"><svg class="svg-ico" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8"/><path d="M14 6h4v4"/><path d="M4 21h16"/></svg><span data-i18n="rtTitle">Rates</span></a>
-    <a class="util-btn" id="referBtn" href="/refer"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg><span data-i18n="rfNav">Refer &amp; Earn</span></a>
+    <a class="util-btn" href="/pricing"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4.5 17h15v2.5a1.5 1.5 0 0 1-1.5 1.5H6a1.5 1.5 0 0 1-1.5-1.5z"/><path class="if" d="M2.8 7.2 7.6 11 12 3.6l4.4 7.4 4.8-3.8-1.7 8.3H4.5z"/></svg><span data-i18n="nlPricing">Pricing</span></a>
+    <a class="util-btn" href="/replay"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19z"/><path class="if" d="M10 8.3v7.4c0 .6.7 1 1.2.7l5.7-3.7a.8.8 0 0 0 0-1.4L11.2 7.6c-.5-.3-1.2.1-1.2.7z"/></svg><span data-i18n="rpBtn">Replay</span></a>
+    <a class="util-btn" href="/orderflow"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M3 9.5a1.5 1.5 0 0 1 1.5-1.5h2A1.5 1.5 0 0 1 8 9.5V20a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM16 13.5a1.5 1.5 0 0 1 1.5-1.5h2a1.5 1.5 0 0 1 1.5 1.5V20a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z"/><path class="if" d="M9.5 4.5A1.5 1.5 0 0 1 11 3h2a1.5 1.5 0 0 1 1.5 1.5V20a1 1 0 0 1-1 1h-3a1 1 0 0 1-1-1z"/></svg><span data-i18n="ofTitle">Order flow</span></a>
+    <a class="util-btn" href="/chart"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6.2 3h1.6v18H6.2zM16.2 5h1.6v16h-1.6z"/><path class="if" d="M4.5 7.5h5v9h-5zM14.5 9.5h5V17h-5z"/></svg><span data-i18n="chNav">Chart</span></a>
+    <a class="util-btn" href="/rates"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M9 3.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z"/><path class="if" d="M15 8a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z"/></svg><span data-i18n="rtTitle">Rates</span></a>
+    <a class="util-btn" id="referBtn" href="/refer"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4 12h16v7.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path class="if" d="M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5V11H3zM11 7h2v14.5h-2zM12 7c-1-3-4.8-4.6-6-2.6C5 6 8 7 12 7zm0 0c1-3 4.8-4.6 6-2.6C19 6 16 7 12 7z"/></svg><span data-i18n="rfNav">Refer &amp; Earn</span></a>
     <button type="button" class="util-btn" id="preMarketBtn" data-i18n-title="tipPre">
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 3.5h12a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5.5a2 2 0 0 1 2-2z"/><path class="if" d="M9 2h6a1 1 0 0 1 1 1v1.5a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM7.6 13.2l1.4-1.4 2 2 4.2-4.2 1.4 1.4-5.6 5.6z"/></svg>
       <span data-i18n="preMarketNav">Pre-Market</span>
       <span class="util-badge" id="preMarketBadge">0/5</span>
     </button>
     <button type="button" class="util-btn" id="summaryCardBtn" data-i18n-title="tipSummary">
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="8" y1="16" x2="8" y2="12"/><line x1="12" y1="16" x2="12" y2="8"/><line x1="16" y1="16" x2="16" y2="10"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path class="if" d="M11 6.5v6.5h6.5A6.5 6.5 0 1 1 11 6.5zM12.5 5a6.5 6.5 0 0 1 6.5 6.5h-6.5z"/></svg>
       <span data-i18n="summaryNav">Summary</span>
     </button>
     <button type="button" class="util-btn" id="calcJumpBtn" data-i18n-title="tipCalc">
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 2h10a3 3 0 0 1 3 3v14a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V5a3 3 0 0 1 3-3z"/><path class="if" d="M7.5 5.5h9v4h-9zM7.5 12.5h2.2v2.2H7.5zM10.9 12.5h2.2v2.2h-2.2zM14.3 12.5h2.2v2.2h-2.2zM7.5 16.3h2.2v2.2H7.5zM10.9 16.3h2.2v2.2h-2.2zM14.3 16.3h2.2v2.2h-2.2z"/></svg>
       <span data-i18n="calcNav">Position Calc</span>
     </button>
     <button type="button" class="util-btn" id="installBtn" hidden>
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="3"/><path d="M12 7v7"/><polyline points="9 11 12 14 15 11"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 2h10a2.5 2.5 0 0 1 2.5 2.5v15A2.5 2.5 0 0 1 17 22H7a2.5 2.5 0 0 1-2.5-2.5v-15A2.5 2.5 0 0 1 7 2z"/><path class="if" d="M11 6.5h2v6l2-2 1.4 1.4-4.4 4.4-4.4-4.4L9 10.5l2 2zM10 18.5h4v1.5h-4z"/></svg>
       <span data-i18n="pwaInstall">Install app</span>
     </button>
     <button type="button" class="util-btn" id="settingsBtn" data-i18n-title="tipSettings">
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M3 6h18v2H3zM3 11h18v2H3zM3 16h18v2H3z"/><path class="if" d="M14 4.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM7 9.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM16 14.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5z"/></svg>
       <span data-i18n="settings">Settings</span>
     </button>
     <button type="button" class="util-btn adm-only" id="adminBtn" title="Admin dashboard" style="display:none">
-      <svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M12 2 20 5v6.5c0 5-3.4 9.2-8 10.5-4.6-1.3-8-5.5-8-10.5V5z"/><path class="if" d="M10.8 15.6 7.6 12.4 9 11l1.8 1.8 4.2-4.2 1.4 1.4z"/></svg>
       <span>Admin</span>
     </button>
       </div>
