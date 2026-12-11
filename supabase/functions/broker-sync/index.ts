@@ -152,6 +152,24 @@ Deno.serve(async (req) => {
       await db.from("broker_accounts").delete().eq("id", a.id);
       return json({ ok: true });
     }
+    if (action === "verify") {   // which of these journal trades still match the broker's own record (share-card badge)
+      const ids = [...new Set((Array.isArray(b.ids) ? b.ids : []).map(String).filter((x) => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 2000);
+      const { data: accs } = await db.from("broker_accounts").select("id").eq("user_id", user.id);
+      const accIds = (accs || []).map((x) => x.id), verified = [];
+      for (let i = 0; accIds.length && i < ids.length; i += 200) {
+        const chunk = ids.slice(i, i + 200);
+        const [{ data: deals }, { data: trs }] = await Promise.all([
+          db.from("broker_deals").select("trade_id,net,symbol").in("account_id", accIds).in("trade_id", chunk),
+          db.from("trades").select("id,pl,symbol").eq("user_id", user.id).in("id", chunk),
+        ]);
+        const tm = new Map((trs || []).map((t) => [String(t.id), t]));
+        for (const d of deals || []) {
+          const t = tm.get(String(d.trade_id));
+          if (t && Math.abs(Number(t.pl) - Number(d.net)) < 0.011 && String(t.symbol || "").toUpperCase() === String(d.symbol || "").toUpperCase()) verified.push(String(t.id));
+        }
+      }
+      return json({ ok: true, verified });
+    }
     if (!isUltra(prof)) return json({ error: "ultra_required" }, 403);
     if (action === "create") {
       const { count } = await db.from("broker_accounts").select("id", { count: "exact", head: true }).eq("user_id", user.id);
