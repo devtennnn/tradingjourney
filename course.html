@@ -3481,6 +3481,8 @@ body[data-page="news"] .news-row.next{background:rgba(255,207,112,.05)}
 /* ---------- AROM brand icons (menu + tools): filled two-layer glyphs, green-to-gold gradient ---------- */
 svg.arom-ico,svg.arom-ico *{fill:url(#aromIcoG)!important;stroke:none!important}
 svg.arom-ico .ib{opacity:.5}
+.st-ico:has(svg.arom-ico){background:radial-gradient(120% 120% at 25% 0%,rgba(43,240,138,.18),rgba(255,207,112,.06) 70%),#0b1424!important;border:1px solid rgba(138,247,194,.22)!important;box-shadow:none!important}
+.st-ico svg.arom-ico{width:26px;height:26px}
 svg.arom-ico{filter:drop-shadow(0 0 5px rgba(43,240,138,.28));overflow:visible}
 header.nav2 .tools-menu .util-btn svg.arom-ico{width:20px;height:20px}
 header.nav2.nav-burger-mode .nav-links > a .nd-ico{background:radial-gradient(120% 120% at 25% 0%,rgba(43,240,138,.16),rgba(255,207,112,.05) 70%),#0b1424!important;border:1px solid rgba(138,247,194,.18)!important}
@@ -3562,7 +3564,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
 
 </style>
 </head>
-<body data-page="course">
+<body data-page="course"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aromIcoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffd76a"/></linearGradient></defs></svg>
 <div class="mt-screen" id="mtScreen" hidden role="alertdialog" aria-modal="true" aria-labelledby="mtH">
   <div class="mt-card">
     <div class="mt-logo"><img src="/icons/icon-192.png" alt="" width="56" height="56"><span class="mt-ring" aria-hidden="true"></span></div>
@@ -3598,7 +3600,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   </div>
 
   <!-- Section links with a sliding active indicator (scroll-spy) -->
-  <nav class="nav-links" id="navLinks" aria-label="Sections"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aromIcoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffd76a"/></linearGradient></defs></svg>
+  <nav class="nav-links" id="navLinks" aria-label="Sections">
     <div class="nd-top"><span class="nd-brand">AROM <b>TRADE</b></span><button type="button" class="nd-close" id="navCloseBtn" data-i18n-title="ndClose" aria-label="Close menu"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button></div>
     <div class="nd-head" data-i18n="ndMenu">Menu</div>
     <a href="/" data-sec="hero" data-pg="main"><span class="nd-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M3.2 10.4 12 3.3l8.8 7.1c.5.4.2 1.1-.4 1.1H19v7.5a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7.5H3.6c-.6 0-.9-.7-.4-1.1z"/><path class="if" d="M10 21v-4.5a2 2 0 0 1 4 0V21z"/></svg></span><span class="nd-txt"><span data-i18n="nlOverview">Overview</span><small class="nd-sub" data-i18n="ndSubHome">Today at a glance</small></span></a>
@@ -3825,10 +3827,10 @@ body[data-page="journey"] #secJournal td{font-size:13px}
           <path d="M70 100 H170 V50 H290"/><path d="M70 100 H290"/><path d="M70 100 H170 V150 H290"/>
           <path class="pulse" d="M70 100 H170 V50 H290"/><path class="pulse p2" d="M70 100 H290"/><path class="pulse p3" d="M70 100 H170 V150 H290"/>
         </svg>
-        <div class="key k0" style="left:19%;top:50%"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
-        <div class="key k1" style="left:81%;top:25%"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></div>
-        <div class="key k2" style="left:81%;top:50%"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg></div>
-        <div class="key k3" style="left:81%;top:75%"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
+        <div class="key k0" style="left:19%;top:50%"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg></div>
+        <div class="key k1" style="left:81%;top:25%"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M10.5 13.5 22 2l-7.6 19.4a.8.8 0 0 1-1.5 0z"/><path class="if" fill-rule="evenodd" d="M22 2 2.6 9.6a.8.8 0 0 0 0 1.5l7.9 2.4z"/></svg></div>
+        <div class="key k2" style="left:81%;top:50%"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M9.5 19.5h5a2.5 2.5 0 0 1-5 0z"/><path class="if" fill-rule="evenodd" d="M12 2.5a6.5 6.5 0 0 1 6.5 6.5v4l1.8 3a1 1 0 0 1-.9 1.5H4.6a1 1 0 0 1-.9-1.5l1.8-3V9A6.5 6.5 0 0 1 12 2.5z"/></svg></div>
+        <div class="key k3" style="left:81%;top:75%"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7.5 2h9A2.5 2.5 0 0 1 19 4.5v15a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 5 19.5v-15A2.5 2.5 0 0 1 7.5 2z"/><path class="if" fill-rule="evenodd" d="M8 4.5h8v12H8zM10.5 18.3h3v1.6h-3z"/></svg></div>
       </div>
     </article>
   </div>
@@ -3850,8 +3852,8 @@ body[data-page="journey"] #secJournal td{font-size:13px}
 <!-- /news: Hot news | Live newswire. Headlines from investinglive.com (title, time, link back), Khmer translated once by the newswire function -->
 <section class="pg-nw panel section nw" id="nwPanel" data-np="wire" aria-label="Live newswire">
   <div class="nw-top" role="tablist">
-    <button type="button" class="nw-tab" data-nw="hot" role="tab"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 22c4 0 7-3 7-7 0-4-3-6-4-9-1 2-2 3-3 3 0-3-1-5-3-7 0 4-4 6-4 12 0 4 3 8 7 8z"/></svg></span><span data-i18n="nwHot">Hot news</span></button>
-    <button type="button" class="nw-tab on" data-nw="all" role="tab"><span class="ic b" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/></svg></span><span data-i18n="nwLive">Live newswire</span></button>
+    <button type="button" class="nw-tab" data-nw="hot" role="tab"><span class="ic" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M12 22c-4 0-7-3-7-7 0-4.5 3.5-6.5 4.5-11 2.5 2 3 4.5 3 6.5 1-1 1.5-2 1.7-3.5C17 9 19 11.5 19 15c0 4-3 7-7 7z"/><path class="if" fill-rule="evenodd" d="M12 22c-2 0-3.5-1.5-3.5-3.5 0-2.3 2-3.5 2.6-5.5 2.4 1.4 4.4 3.3 4.4 5.5 0 2-1.5 3.5-3.5 3.5z"/></svg></span><span data-i18n="nwHot">Hot news</span></button>
+    <button type="button" class="nw-tab on" data-nw="all" role="tab"><span class="ic b" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4.5 3.5h11a2 2 0 0 1 2 2V20a1.5 1.5 0 0 0 1.5 1.5H6A3.5 3.5 0 0 1 2.5 18V5.5a2 2 0 0 1 2-2z"/><path class="if" fill-rule="evenodd" d="M17.5 8H20a1.5 1.5 0 0 1 1.5 1.5V19a2.5 2.5 0 0 1-4 2zM6 7h7.5v4.5H6zM6 14h7.5v1.8H6zM6 17.5h5v1.8H6z"/></svg></span><span data-i18n="nwLive">Live newswire</span></button>
     <span class="nw-sp"></span>
     <div class="nw-lang" role="group" aria-label="Headline language"><button type="button" data-l="en">EN</button><button type="button" data-l="km">ខ្មែរ</button></div>
   </div>
@@ -3969,20 +3971,20 @@ body[data-page="journey"] #secJournal td{font-size:13px}
       <svg viewBox="0 0 100 100"><circle class="orb" cx="50" cy="50" r="44"/><circle class="orb d" cx="50" cy="50" r="33"/>
         <path class="ln" d="M50 35V10"/><path class="ln" d="M65 50H90"/><path class="ln" d="M50 65V90"/><path class="ln" d="M35 50H10"/></svg>
       <div class="ib-core">AROM<br>TRADE</div>
-      <div class="ib-chip c1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>Broker</div>
-      <div class="ib-chip c2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><b>−5 %</b></div>
-      <div class="ib-chip c3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M21.5 20a6.5 6.5 0 0 0-4-6"/></svg><span data-i18n="ibVizCom">Community</span></div>
-      <div class="ib-chip c4"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>IB link</div>
+      <div class="ib-chip c1"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M5 10h2.5v8H5zM10.75 10h2.5v8h-2.5zM16.5 10H19v8h-2.5z"/><path class="if" fill-rule="evenodd" d="M12 2.5 21.5 8v1.5h-19V8zM2.5 19h19v2.5h-19z"/></svg>Broker</div>
+      <div class="ib-chip c2"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M15.5 2.5H17l5 5v1.5l-6.5-6.5z"/><path class="if" fill-rule="evenodd" d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8l9.4 9.4a1.5 1.5 0 0 1 0 2.1l-7.4 7.4a1.5 1.5 0 0 1-2.1 0L2.5 12zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg><b>−5 %</b></div>
+      <div class="ib-chip c3"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M16.5 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM14.5 13.5h3a5 5 0 0 1 5 5v1a1 1 0 0 1-1 1h-4z"/><path class="if" fill-rule="evenodd" d="M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM2 19.5a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg><span data-i18n="ibVizCom">Community</span></div>
+      <div class="ib-chip c4"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M13.4 4.6a5 5 0 0 1 7 7l-2.6 2.6-2-2 2.6-2.6a2.2 2.2 0 0 0-3.1-3.1l-2.6 2.6-2-2z"/><path class="if" fill-rule="evenodd" d="M10.6 19.4a5 5 0 0 1-7-7l2.6-2.6 2 2-2.6 2.6a2.2 2.2 0 0 0 3.1 3.1l2.6-2.6 2 2zM8.3 14.3l6-6 1.4 1.4-6 6z"/></svg>IB link</div>
     </div>
   </div>
 
   <div class="ib-sec">
     <h2 class="ib-rv" data-i18n="ibGetT">What you get every month</h2>
     <div class="ib-get">
-      <div class="ib-rv" style="--d:0"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><b data-i18n="ibG1">1 month of Elite included</b><p data-i18n="ibG1p"></p></div>
-      <div class="ib-rv" style="--d:1"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg></span><b data-i18n="ibG2">3 promo codes · 5 % off</b><p data-i18n="ibG2p"></p></div>
-      <div class="ib-rv" style="--d:2"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M14 7h7v7"/></svg></span><b data-i18n="ibG3">Ask for a 10 % or 15 % code</b><p data-i18n="ibG3p"></p></div>
-      <div class="ib-rv" style="--d:3"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg></span><b data-i18n="ibG4">Your broker and referral link listed</b><p data-i18n="ibG4p"></p></div>
+      <div class="ib-rv" style="--d:0"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M19 2l.7 1.8 1.8.7-1.8.7L19 7l-.7-1.8-1.8-.7 1.8-.7z"/><path class="if" fill-rule="evenodd" d="M12 3.5l2.7 5.4 6 .9-4.3 4.2 1 5.9L12 17.1l-5.4 2.8 1-5.9-4.3-4.2 6-.9z"/></svg></span><b data-i18n="ibG1">1 month of Elite included</b><p data-i18n="ibG1p"></p></div>
+      <div class="ib-rv" style="--d:1"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M15.5 2.5H17l5 5v1.5l-6.5-6.5z"/><path class="if" fill-rule="evenodd" d="M2.5 4A1.5 1.5 0 0 1 4 2.5h8l9.4 9.4a1.5 1.5 0 0 1 0 2.1l-7.4 7.4a1.5 1.5 0 0 1-2.1 0L2.5 12zM7.5 6a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/></svg></span><b data-i18n="ibG2">3 promo codes · 5 % off</b><p data-i18n="ibG2p"></p></div>
+      <div class="ib-rv" style="--d:2"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M2 18l6.5-6.5 5 5L21 9v12H2z"/><path class="if" fill-rule="evenodd" d="M1.3 16.3 8.5 9.1l5 5 6-6H16V6h7v7h-2v-2.4l-7.5 7.5-5-5-5.8 5.8z"/></svg></span><b data-i18n="ibG3">Ask for a 10 % or 15 % code</b><p data-i18n="ibG3p"></p></div>
+      <div class="ib-rv" style="--d:3"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M13.4 4.6a5 5 0 0 1 7 7l-2.6 2.6-2-2 2.6-2.6a2.2 2.2 0 0 0-3.1-3.1l-2.6 2.6-2-2z"/><path class="if" fill-rule="evenodd" d="M10.6 19.4a5 5 0 0 1-7-7l2.6-2.6 2 2-2.6 2.6a2.2 2.2 0 0 0 3.1 3.1l2.6-2.6 2 2zM8.3 14.3l6-6 1.4 1.4-6 6z"/></svg></span><b data-i18n="ibG4">Your broker and referral link listed</b><p data-i18n="ibG4p"></p></div>
     </div>
   </div>
 
@@ -3990,9 +3992,9 @@ body[data-page="journey"] #secJournal td{font-size:13px}
     <h2 class="ib-rv" data-i18n="ibTeamT">A support team behind you</h2>
     <p class="ib-sub ib-rv" data-i18n="ibTeamSub">You are not on your own. Our team works with you every month to grow your link and your community.</p>
     <div class="ib-tiles">
-      <div class="ib-tile ib-rv" style="--d:0"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11v2a1 1 0 0 0 1 1h3l6 4V6L7 10H4a1 1 0 0 0-1 1z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></span><span data-i18n-html="ibTeam1"></span></div>
-      <div class="ib-tile ib-rv" style="--d:1"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2"/><path d="M15.5 10.5l6-3.5v10l-6-3.5z"/></svg></span><span data-i18n-html="ibTeam2"></span></div>
-      <div class="ib-tile ib-rv" style="--d:2"><span class="ib-ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20.5l1.4-5A8 8 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14h4"/></svg></span><span data-i18n-html="ibTeam3"></span></div>
+      <div class="ib-tile ib-rv" style="--d:0"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M8 15l1.6 5a1.5 1.5 0 0 1-2.8 1L4.6 15z"/><path class="if" fill-rule="evenodd" d="M3 9.5A1.5 1.5 0 0 1 4.5 8H8l9-4.5v16L8 15H4.5A1.5 1.5 0 0 1 3 13.5zM19 9a3 3 0 0 1 0 6z"/></svg></span><span data-i18n-html="ibTeam1"></span></div>
+      <div class="ib-tile ib-rv" style="--d:1"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M16 10l5.5-3.2v10.4L16 14z"/><path class="if" fill-rule="evenodd" d="M4.5 5.5h9A2.5 2.5 0 0 1 16 8v8a2.5 2.5 0 0 1-2.5 2.5h-9A2.5 2.5 0 0 1 2 16V8a2.5 2.5 0 0 1 2.5-2.5z"/></svg></span><span data-i18n-html="ibTeam2"></span></div>
+      <div class="ib-tile ib-rv" style="--d:2"><span class="ib-ic"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.5-5.2A8.5 8.5 0 1 1 21 12z"/><path class="if" fill-rule="evenodd" d="M8 10.2h8V12H8zM8 13.6h5v1.8H8z"/></svg></span><span data-i18n-html="ibTeam3"></span></div>
     </div>
   </div>
 
@@ -4148,7 +4150,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
 <section class="pg-cr cr" id="crPage" aria-labelledby="crH">
   <div class="cr-hero">
     <div class="cr-hero-txt">
-      <span class="cr-pill"><span class="cr-pill-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/></svg></span><span data-i18n="crPill">AROM Academy</span></span>
+      <span class="cr-pill"><span class="cr-pill-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 11.6v4.2c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-4.2l-6 3z"/><path class="if" fill-rule="evenodd" d="M12 3.6 22 8.5l-10 5-10-5zM20.2 9.4h1.6v6.2a.8.8 0 0 1-1.6 0z"/></svg></span><span data-i18n="crPill">AROM Academy</span></span>
       <h1 id="crH" data-i18n="crH">Trade gold with a plan, not a guess</h1>
       <p class="cr-sub" data-i18n="crSub">A step-by-step course in English and Khmer: risk, market structure, A+ setups, smart money concepts (order blocks, FVG) and the habits that keep an account alive. Short lessons, a quiz after every chapter.</p>
       <ul class="cr-facts">
@@ -4168,7 +4170,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
       <div class="cr-bar" aria-hidden="true"><i id="crBar"></i></div>
       <p class="cr-prog-sub" id="crProgSub"></p>
       <span class="cr-owned" id="crOwned" hidden data-i18n="crOwnedTag">Full course unlocked</span>
-      <button type="button" class="cr-cert-mini" id="crCertMini"><span class="cr-cert-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.5 14 7 22l5-3 5 3-1.5-8"/></svg></span><span class="cr-cert-txt"><b data-i18n="crCertT">Certificate</b><small id="crCertSub"></small></span><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
+      <button type="button" class="cr-cert-mini" id="crCertMini"><span class="cr-cert-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M8 13.5 6.5 22l5.5-3 5.5 3-1.5-8.5z"/><path class="if" fill-rule="evenodd" d="M12 2.5a6.5 6.5 0 1 1 0 13 6.5 6.5 0 0 1 0-13z"/></svg></span><span class="cr-cert-txt"><b data-i18n="crCertT">Certificate</b><small id="crCertSub"></small></span><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg></button>
     </div>
   </div>
   <div class="cr-verify" id="crVerify" hidden role="status"></div>
@@ -4361,7 +4363,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   <div class="na-wrap locked" id="aiWrap">
     <div class="na-lock">
       <div class="na-lock-card">
-        <div class="na-lock-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+        <div class="na-lock-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg></div>
         <h3 data-i18n="eliteFeature">Elite feature</h3>
         <p data-i18n="aiLockSub">The A+ scalping engine scans XAUUSD every 5 minutes and drops entry, stop loss and take-profit only when all 11 rules confirm. Elite: $14.99 / 30 days.</p>
         <button type="button" class="btn" id="aiUnlock" data-i18n="eliteCta">Unlock Elite</button>
@@ -4488,7 +4490,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   </div>
   <div class="na-wrap locked" id="wfWrap">
     <div class="na-lock"><div class="na-lock-card">
-      <div class="na-lock-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <div class="na-lock-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg></div>
       <h3 data-i18n="eliteFeature">Elite feature</h3>
       <p data-i18n="wfLockSub">Scan gold, silver, majors and oil every 5 minutes, see the news risk, and get the exact entry moment with stop, targets and position size.</p>
       <button type="button" class="btn" id="wfUnlock" data-i18n="eliteCta">Unlock Elite</button>
@@ -4540,7 +4542,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   <div class="na-wrap" id="naWrap">
   <div class="na-lock" id="naLock">
     <div class="na-lock-card">
-      <div class="na-lock-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></div>
+      <div class="na-lock-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg></div>
       <h3 data-i18n="eliteFeature">Elite feature</h3>
       <p data-i18n="naLockSub">Unlock Market News Analysis: BUY / SELL bias for XAUUSD, EURUSD, GBPUSD and USDJPY from today's USD news. $2.50 / 30 days via KHQR.</p>
       <button type="button" class="btn" id="naUnlock" data-i18n="eliteCta">Unlock Elite</button>
@@ -4769,7 +4771,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   </div>
   <div class="stats-strip">
     <div class="st-card">
-      <div class="st-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
+      <div class="st-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M16.5 4a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7zM14.5 13.5h3a5 5 0 0 1 5 5v1a1 1 0 0 1-1 1h-4z"/><path class="if" fill-rule="evenodd" d="M9 4a4 4 0 1 1 0 8 4 4 0 0 1 0-8zM2 19.5a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v.5a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1z"/></svg></div>
       <div class="st-body">
         <div class="st-label" data-i18n="stUsers">Traders joined</div>
         <div class="st-num loading" id="stUsers" aria-live="polite">0</div>
@@ -4777,7 +4779,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
       </div>
     </div>
     <div class="st-card">
-      <div class="st-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg></div>
+      <div class="st-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M2 18l6.5-6.5 5 5L21 9v12H2z"/><path class="if" fill-rule="evenodd" d="M1.3 16.3 8.5 9.1l5 5 6-6H16V6h7v7h-2v-2.4l-7.5 7.5-5-5-5.8 5.8z"/></svg></div>
       <div class="st-body">
         <div class="st-label" data-i18n="stTrades">Trades logged</div>
         <div class="st-num loading" id="stTrades" aria-live="polite">0</div>
@@ -4849,7 +4851,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
         <div class="form-group full">
           <label data-i18n="lChartScreenshot">Chart Screenshot (Drag & Drop, Ctrl+V Paste, Upload, or Image URL)</label>
           <div class="chart-lock" id="chartLock">
-            <svg class="svg-ico" style="color:var(--gold)" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg>
             <div><b data-i18n="lockTitle">Chart uploads are a Premium feature</b><div class="hint" data-i18n="lockSub">$2.50 / 30 days · activation key</div></div>
             <button type="button" class="btn small" id="chartLockBtn" data-i18n="lockCta">Unlock</button>
           </div>
@@ -4993,7 +4995,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
     <div class="pv on" id="pvPlan">
       <div class="tag gold" id="premActiveTag" style="display:none"></div>
       <div class="pay-course" id="payCourse" hidden>
-        <span class="pay-course-ico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/></svg></span>
+        <span class="pay-course-ico" aria-hidden="true"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 11.6v4.2c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-4.2l-6 3z"/><path class="if" fill-rule="evenodd" d="M12 3.6 22 8.5l-10 5-10-5zM20.2 9.4h1.6v6.2a.8.8 0 0 1-1.6 0z"/></svg></span>
         <div><div class="pay-course-t" data-i18n="crPayT">AROM Academy · full course</div>
         <div class="pay-course-s" data-i18n="crPayS">Every lesson and chapter quiz, in English and Khmer. One payment, yours for life.</div></div>
         <b class="pay-course-p" id="payCoursePrice">$19.99</b>
@@ -5142,7 +5144,7 @@ body[data-page="journey"] #secJournal td{font-size:13px}
     </div>
 
     <div id="avVerify" class="verify-box" style="display:none">
-      <div class="verify-ico"><svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22,6 12,13 2,6"/></svg></div>
+      <div class="verify-ico"><svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4 4.5h16a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2z"/><path class="if" fill-rule="evenodd" d="M2.6 6.2 12 12.5l9.4-6.3.6 1.9-10 6.6-10-6.6z"/></svg></div>
       <p class="hint" style="font-size:13px;line-height:1.6;margin:0 0 16px"><span data-i18n="verifyBody1">We sent a confirmation link to</span> <b id="verifyEmail"></b>. <span data-i18n="verifyBody2">Open it to activate your account, then log in with your username.</span></p>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap">
         <button type="button" class="btn secondary small" id="verifyResend" data-i18n="verifyResend">Resend email</button>
@@ -6008,7 +6010,7 @@ function crPaint(){
 }
 function crIntro(){
   const first = CR.outline[0];
-  $('crReader').innerHTML = `<div class="cr-lockbox"><div class="cr-lk">${'<svg viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/></svg>'}</div><h3>${esc(t('crIntroT'))}</h3><p>${esc(t(CR.owned ? 'crIntroOwned' : 'crIntroP'))}</p><button type="button" class="btn" id="crIntroGo">${esc(t('crBegin'))}</button></div>`;
+  $('crReader').innerHTML = `<div class="cr-lockbox"><div class="cr-lk">${'<svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M6 11.6v4.2c0 1.8 2.7 3.2 6 3.2s6-1.4 6-3.2v-4.2l-6 3z"/><path class="if" fill-rule="evenodd" d="M12 3.6 22 8.5l-10 5-10-5zM20.2 9.4h1.6v6.2a.8.8 0 0 1-1.6 0z"/></svg>'}</div><h3>${esc(t('crIntroT'))}</h3><p>${esc(t(CR.owned ? 'crIntroOwned' : 'crIntroP'))}</p><button type="button" class="btn" id="crIntroGo">${esc(t('crBegin'))}</button></div>`;
   $('crIntroGo').onclick = () => { if(first) crOpen(first.id, true); };
 }
 function crOpen(id, scroll){
@@ -6019,7 +6021,7 @@ function crOpen(id, scroll){
   const prev = CR.outline[i - 1], next = CR.outline[i + 1];
   const meta = `<div class="cr-r-meta"><span class="cr-tag">${esc(t('crChapter'))} ${x.chapter} · ${esc(crT(x, 'chapter'))}</span><span>${x.mins} ${esc(t('crMin'))}</span>${x.free ? `<span class="cr-tag">${esc(t('crFree'))}</span>` : ''}</div><h3 class="cr-r-t">${esc(crT(x, 'title'))}</h3>`;
   if(lock){
-    $('crReader').innerHTML = meta + `<div class="cr-lockbox"><div class="cr-lk"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div><h3>${esc(t('crLockedT'))}</h3><p>${esc(t('crLockedP'))}</p><button type="button" class="btn cr-buy" id="crLockBuy"><span>${esc(t('crBuy'))}</span><b class="cr-price">${esc(PLAN_PRICE.course)}</b></button></div>`;
+    $('crReader').innerHTML = meta + `<div class="cr-lockbox"><div class="cr-lk"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M7 11V7.5a5 5 0 0 1 10 0V11h-2.2V7.5a2.8 2.8 0 0 0-5.6 0V11z"/><path class="if" fill-rule="evenodd" d="M5 10.5h14a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7.5a2 2 0 0 1 2-2zM12 14a1.5 1.5 0 0 0-.8 2.8v1.7h1.6v-1.7A1.5 1.5 0 0 0 12 14z"/></svg></div><h3>${esc(t('crLockedT'))}</h3><p>${esc(t('crLockedP'))}</p><button type="button" class="btn cr-buy" id="crLockBuy"><span>${esc(t('crBuy'))}</span><b class="cr-price">${esc(PLAN_PRICE.course)}</b></button></div>`;
     $('crLockBuy').onclick = () => openPremium('course');
   } else {
     const q = Array.isArray(b.quiz) ? b.quiz : null, d = CR.done[id];
@@ -10557,7 +10559,7 @@ function iblCard(r, i){
         <span class="ibl-bl" title="${esc(r.broker_name)}">${logo ? `<img src="${esc(logo)}" alt="">` : esc(iblIni(r.broker_name)).slice(0, 1)}</span></div>
       <div class="ibl-hn"><b>${esc(r.ib_name)}</b><span class="ibl-br">${esc(r.broker_name)}</span><span class="ibl-ver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>${esc(t('iblVerified'))}</span></div>
     </header>
-    <div class="ibl-tags">${reb != null ? `<span class="ibl-reb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9v.01M18 15v.01"/></svg><b>$${esc(reb.toFixed(2))}</b>${esc(t('ibPerLot'))}</span>` : `<span class="ibl-reb none">${esc(t('iblNoReb'))}</span>`}${r.rebate_note ? `<span class="ibl-tag">${esc(r.rebate_note)}</span>` : ''}</div>
+    <div class="ibl-tags">${reb != null ? `<span class="ibl-reb"><svg class="arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4 5.5h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z"/><path class="if" fill-rule="evenodd" d="M12 9a3 3 0 1 1 0 6 3 3 0 0 1 0-6z"/></svg><b>$${esc(reb.toFixed(2))}</b>${esc(t('ibPerLot'))}</span>` : `<span class="ibl-reb none">${esc(t('iblNoReb'))}</span>`}${r.rebate_note ? `<span class="ibl-tag">${esc(r.rebate_note)}</span>` : ''}</div>
     <p class="ibl-desc clamp">${esc(r.description)}</p><button type="button" class="ibl-more" data-more hidden>${esc(t('iblMore'))}</button>
     ${!tgUrl && r.contact ? `<small class="ibl-ct">${esc(r.contact)}</small>` : ''}
     <footer class="ibl-act">${link ? `<a class="ibl-go" href="${esc(link)}" target="_blank" rel="noopener noreferrer nofollow sponsored">${esc(t('iblOpen'))}<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17L17 7M8 7h9v9"/></svg></a>` : ''}
@@ -13681,11 +13683,11 @@ setTimeout(() => {
   ntPaint(); alTick(); setInterval(alTick, 20000);
 }, 0);
 const NT_ICON = {
-  update:'<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11l18-5v12L3 14v-3z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg>',
-  promotion:'<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>',
-  signal:'<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>',
-  market:'<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>',
-  news:'<svg class="svg-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/></svg>'
+  update:'<svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M8 15l1.6 5a1.5 1.5 0 0 1-2.8 1L4.6 15z"/><path class="if" fill-rule="evenodd" d="M3 9.5A1.5 1.5 0 0 1 4.5 8H8l9-4.5v16L8 15H4.5A1.5 1.5 0 0 1 3 13.5zM19 9a3 3 0 0 1 0 6z"/></svg>',
+  promotion:'<svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M4 12h16v7.5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path class="if" fill-rule="evenodd" d="M3 8.5A1.5 1.5 0 0 1 4.5 7h15A1.5 1.5 0 0 1 21 8.5V11H3zM11 7h2v14.5h-2zM12 7c-1-3-4.8-4.6-6-2.6C5 6 8 7 12 7zm0 0c1-3 4.8-4.6 6-2.6C19 6 16 7 12 7z"/></svg>',
+  signal:'<svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M2 18l6.5-6.5 5 5L21 9v12H2z"/><path class="if" fill-rule="evenodd" d="M1.3 16.3 8.5 9.1l5 5 6-6H16V6h7v7h-2v-2.4l-7.5 7.5-5-5-5.8 5.8z"/></svg>',
+  market:'<svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M12 2.5a9.5 9.5 0 1 1 0 19 9.5 9.5 0 0 1 0-19z"/><path class="if" fill-rule="evenodd" d="M11.2 6h1.6v1.3c1.3.2 2.2 1 2.3 2.1h-1.7c-.1-.5-.6-.8-1.4-.8-.7 0-1.1.3-1.1.8 0 .4.4.6 1.4.9 1.6.4 2.9.9 2.9 2.4 0 1.2-.9 2-2.4 2.2V17h-1.6v-1.3c-1.5-.2-2.5-1.1-2.6-2.4h1.7c.1.6.7 1 1.6 1 .8 0 1.2-.3 1.2-.8 0-.4-.4-.7-1.5-.9-1.5-.4-2.7-.9-2.7-2.3 0-1.1.8-1.9 2.3-2.1z"/></svg>',
+  news:'<svg class="svg-ico arom-ico" viewBox="0 0 24 24" aria-hidden="true"><path class="ib" d="M12 4.5a8.5 8.5 0 1 1 0 17 8.5 8.5 0 0 1 0-17z"/><path class="if" fill-rule="evenodd" d="M11.2 8h1.6v4.7l2.6 2.6-1.1 1.1-3.1-3.1zM2.3 6.2 5.6 3l1.1 1.1-3.3 3.3zM21.7 6.2 18.4 3l-1.1 1.1 3.3 3.3z"/></svg>'
 };
 function ntAgo(iso){
   const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
