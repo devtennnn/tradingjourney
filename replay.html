@@ -7266,7 +7266,7 @@ function sumDrawPoster(cv){
   const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
   let fs = 220; ctx.font = SUM_SERIF(fs); while(ctx.measureText(netTxt).width > W - 2 * P && fs > 110){ fs -= 6; ctx.font = SUM_SERIF(fs); }
   ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 268 + fs * .8); ctx.filter = 'none';
-  ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 268 + fs * .8 + 80);
+  ctx.fillStyle = 'rgba(214,224,234,.62)'; ctx.font = F(600, 25); if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '1.5px'; ctx.fillText(sumUserName(), P, 268 + fs * .8 + 72); if(ctx.letterSpacing !== undefined) ctx.letterSpacing = '0px';   // softer, ~30% smaller
 
   // divider + 4 stats
   const dy = H - 250; ctx.shadowBlur = 0;
@@ -7326,17 +7326,29 @@ $('sumMNext').onclick = () => { if(++sumCalM > 11){ sumCalM = 0; sumCalY++; } su
 $('downloadSummaryPngBtn').onclick = () => {
   drawSummaryCanvas();
   const cv = $('summaryCanvas');
-  cv.toBlob(blob => {
-    if(!blob) return;
+  const name = !summaryTrade && sumTheme === 'calendar' ? `arom-trade-${sumCalY}-${String(sumCalM + 1).padStart(2, '0')}.png` : summaryTrade ? `arom-trade-${summaryTrade.symbol || 'position'}-${summaryTrade.date}.png` : `arom-trade-journey-${today()}.png`;
+  const saveFile = blob => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = !summaryTrade && sumTheme === 'calendar' ? `arom-trade-${sumCalY}-${String(sumCalM + 1).padStart(2, '0')}.png` : summaryTrade ? `arom-trade-${summaryTrade.symbol || 'position'}-${summaryTrade.date}.png` : `arom-trade-journey-${today()}.png`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    a.href = URL.createObjectURL(blob); a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     toast(t('tPngSaved'));
-  }, 'image/png');
+  };
+  // Phones: open the share sheet with the picture, so "Save Image" puts it in Photos / Gallery instead of Files.
+  // The blob is built synchronously so the share call stays inside the tap (Safari needs that).
+  const touch = matchMedia('(pointer:coarse)').matches;
+  if(touch && navigator.share && navigator.canShare && typeof File === 'function'){
+    try{
+      const d = atob(cv.toDataURL('image/png').split(',')[1]), u = new Uint8Array(d.length);
+      for(let k = 0; k < d.length; k++) u[k] = d.charCodeAt(k);
+      const file = new File([u], name, {type:'image/png'});
+      if(navigator.canShare({files:[file]})){
+        navigator.share({files:[file]}).catch(e => { if(e && e.name !== 'AbortError') saveFile(file); });
+        return;
+      }
+    }catch(e){}
+  }
+  cv.toBlob(blob => { if(blob) saveFile(blob); }, 'image/png');
 };
 
 $('copySummaryBtn').onclick = () => {
