@@ -31,10 +31,11 @@ APP = [
     ("course",   "/course",   "course",   'id="crH"'),
     ("replay",   "/replay",   "replay",   'id="rpTitle"'),
     ("rates", "/rates", "rates", 'id="rtTitle"'),   # Rates: metals, USD exchange rates, fuel prices (public)
+    ("chart", "/chart", "chart", 'id="chH1"'),   # Chart terminal (public): candles + indicators only, no engine signals
     ("orderflow", "/orderflow", "orderflow", 'id="ofTitle"'),   # Order flow (Ultra): heatmap, footprint, delta   # Replay mode (Elite / Ultra)   # AROM Academy: outline + free preview public, paid lessons from the database
 ]
 PRIVATE = {"profile"}
-HEADINGS = ['id="mtH"', 'id="heroH1"', 'id="jrIntroH"', 'id="nwIntroH"', 'id="anH1"', 'data-i18n-html="prH1"', 'id="rfH"', 'id="pfH"', 'id="crH"', 'id="rpTitle"', 'id="ofTitle"', 'id="rtTitle"', 'id="ibTitle"', 'id="iblTitle"']
+HEADINGS = ['id="mtH"', 'id="heroH1"', 'id="jrIntroH"', 'id="nwIntroH"', 'id="anH1"', 'data-i18n-html="prH1"', 'id="rfH"', 'id="pfH"', 'id="crH"', 'id="rpTitle"', 'id="ofTitle"', 'id="rtTitle"', 'id="ibTitle"', 'id="iblTitle"', 'id="chH1"']
 
 META = {
     "en": {
@@ -56,6 +57,8 @@ META = {
                      "For broker IBs and trading community owners: list your broker and referral link, get Elite, 5 % promo codes for your members and a support team. $19.99 per 30 days."),
         "ib-partners": ("AROM TRADE — IB Partners · Broker IBs and Rebates",
                      "Broker IBs and trading communities reviewed by AROM TRADE: broker, rebate per lot, contact and referral link. Check the broker's regulation before you open an account."),
+        "chart":    ("AROM TRADE — Live Gold Chart (XAUUSD) with Indicators",
+                     "Free live gold chart (XAUUSD) from 1 minute to 4 hours with EMA, VWAP, RSI, MACD, support and resistance, order blocks, FVG and ICT levels. For learning, not advice."),
         "rates":    ("AROM TRADE — Gold, Silver, Exchange Rates and Fuel Prices in Cambodia",
                      "Live gold, silver and platinum prices, the US dollar against the riel, baht, yuan and more, and fuel prices in Cambodia. Free converter. For information only."),
         "orderflow": ("AROM TRADE — Order Flow · Heatmap, Footprint and Delta",
@@ -82,6 +85,8 @@ META = {
                      "សម្រាប់ IB របស់ Broker និងម្ចាស់សហគមន៍ជួញដូរ៖ ដាក់ Broker និង referral link ទទួល Elite លេខកូដបញ្ចុះ 5 % សម្រាប់សមាជិក និងក្រុមគាំទ្រ។ $19.99 ក្នុងមួយ 30 ថ្ងៃ។"),
         "ib-partners": ("AROM TRADE — ដៃគូ IB · Broker និង Rebate",
                      "IB របស់ Broker និងសហគមន៍ជួញដូរ ដែល AROM TRADE បានពិនិត្យ៖ Broker, Rebate ក្នុងមួយ lot, ទំនាក់ទំនង និង referral link។ សូមពិនិត្យអាជ្ញាប័ណ្ណ Broker មុនបើកគណនី។"),
+        "chart":    ("AROM TRADE — ក្រាហ្វមាសផ្ទាល់ (XAUUSD) ជាមួយ Indicator",
+                     "ក្រាហ្វមាស XAUUSD ផ្ទាល់ឥតគិតថ្លៃ ពី 1 នាទី ដល់ 4 ម៉ោង ជាមួយ EMA, VWAP, RSI, MACD, Support/Resistance, Order Block, FVG និង ICT។ សម្រាប់ការសិក្សា មិនមែនដំបូន្មានទេ។"),
         "rates":    ("AROM TRADE — តម្លៃមាស ប្រាក់ អត្រាប្តូរប្រាក់ និងប្រេងឥន្ធនៈនៅកម្ពុជា",
                      "តម្លៃមាស ប្រាក់ ផ្លាទីន ផ្ទាល់ ដុល្លារអាមេរិកធៀបនឹងរៀល បាត យ័ន និងផ្សេងទៀត ព្រមទាំងតម្លៃប្រេងឥន្ធនៈនៅកម្ពុជា។ ម៉ាស៊ីនគិតឥតគិតថ្លៃ។ សម្រាប់ព័ត៌មានតែប៉ុណ្ណោះ។"),
         "orderflow": ("AROM TRADE — Order Flow · Heatmap, Footprint និង Delta",
@@ -173,7 +178,7 @@ def translations(src):
          "process.stdout.write(JSON.stringify(new Function('return '+s.slice(a+10,b+2))()));"
     return json.loads(subprocess.run(["node", "-e", js], input=src, capture_output=True, text=True, check=True).stdout)
 
-KM_PATHS = ["/journey", "/news", "/refer", "/profile", "/course", "/replay", "/orderflow", "/rates", "/pricing", "/about", "/methodology", "/track-record", "/risk"]
+KM_PATHS = ["/chart", "/journey", "/news", "/refer", "/profile", "/course", "/replay", "/orderflow", "/rates", "/pricing", "/about", "/methodology", "/track-record", "/risk"]
 
 def markup_only(s, fn):
     """Apply fn to the HTML outside <script> and <style> blocks."""
