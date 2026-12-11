@@ -6935,8 +6935,12 @@ function sumUi(){
   $('sumMonthLbl').textContent = SUM_MON[sumCalM] + ' ' + sumCalY;
   document.querySelectorAll('#sumThemeSeg button').forEach(b => b.classList.toggle('on', b.dataset.th === sumTheme));
 }
+const SUM_SERIF = px => `italic 400 ${px}px "Instrument Serif", Georgia, "Times New Roman", serif`, SUM_MINT = '#8af7c2';
+let sumSerifAsk = false;
 function drawSummaryCanvas(){
   const cv = $('summaryCanvas'); if(!cv) return;
+  if(!sumSerifAsk && document.fonts && document.fonts.load){ sumSerifAsk = true;
+    document.fonts.load(SUM_SERIF(40)).then(() => drawSummaryCanvas()).catch(() => {}); }
   const th = summaryTrade ? 'poster' : sumTheme;
   const size = th === 'calendar' ? [1200, 1500] : [1600, 900];
   if(cv.width !== size[0] || cv.height !== size[1]){ cv.width = size[0]; cv.height = size[1]; }
@@ -6956,7 +6960,11 @@ function sumDrawCal(cv){
   let best = null; Object.keys(day).forEach(d => { if(!best || day[d].pl > day[best].pl) best = d; });
   // background with a faint grid
   ctx.fillStyle = '#0d0f12'; ctx.fillRect(0, 0, W, H);
-  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(10,12,15,.72)'; ctx.fillRect(0, 0, W, H); }   // keep text readable over the picture
+  const hasBg = sumBgCover(ctx, W, H);
+  if(hasBg){ ctx.fillStyle = 'rgba(10,12,15,.38)'; ctx.fillRect(0, 0, W, H);   // light wash: the picture stays visible
+    let sh = ctx.createLinearGradient(0, 0, 0, 330); sh.addColorStop(0, 'rgba(10,12,15,.55)'); sh.addColorStop(1, 'rgba(10,12,15,0)'); ctx.fillStyle = sh; ctx.fillRect(0, 0, W, 330);
+    sh = ctx.createLinearGradient(0, H - 260, 0, H); sh.addColorStop(0, 'rgba(10,12,15,0)'); sh.addColorStop(1, 'rgba(10,12,15,.65)'); ctx.fillStyle = sh; ctx.fillRect(0, H - 260, W, 260); }
+  const BOX = hasBg ? 'rgba(8,10,14,.58)' : 'rgba(255,255,255,.02)';   // boxes get a dark glass only where text sits
   ctx.strokeStyle = 'rgba(255,255,255,.025)'; ctx.lineWidth = 1;
   for(let x = 0; x < W; x += 40){ ctx.beginPath(); ctx.moveTo(x + .5, 0); ctx.lineTo(x + .5, H); ctx.stroke(); }
   for(let y = 0; y < H; y += 40){ ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(W, y + .5); ctx.stroke(); }
@@ -6969,17 +6977,17 @@ function sumDrawCal(cv){
   ctx.font = M(800, 16); sp('JOURNAL', P + 22, 132, 4);
   ctx.fillStyle = MU; ctx.font = M(600, 16); sp('·  MONTHLY  ·  ' + SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + sumCalY + '  ·  ' + acc, P + 132, 132, 3);
   // month + P/L
-  ctx.fillStyle = FG; ctx.font = F(800, 96); ctx.fillText(SUM_MON[sumCalM], P - 4, 262);
+  ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(132); ctx.fillText(SUM_MON[sumCalM] + '.', P - 4, 262);
   ctx.fillStyle = MU; ctx.font = M(600, 19); sp(sumCalY + '  ·  ' + sumUserName(), P, 300, 4);
-  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = M(600, 16); sp('MONTHLY P/L', W - P, 205, 4);
-  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG; ctx.font = M(800, 66);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = M(600, 16); sp('MONTHLY P/L', W - P, 168, 4);
+  ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG; ctx.font = SUM_SERIF(96);
   blur(() => ctx.fillText((c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}), W - P, 280));
   // 4 stat boxes
   const stats = [['TRADES', String(c.n), FG], ['WIN RATE', c.n ? c.wr.toFixed(1) + '%' : '—', FG], ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), c.pf != null && c.pf >= 1 ? UP : c.pf != null ? DN : FG],
     ['BEST DAY', best ? sumShort(day[best].pl) : '—', best && day[best].pl > 0 ? UP : FG, best ? SUM_MON[sumCalM].slice(0, 3).toUpperCase() + ' ' + best : '', true]];
   const g = 16, bw = (W - 2 * P - 3 * g) / 4, by = 330, bh = 120;
   stats.forEach(([lb, v, col, sub, money], i) => { const x = P + i * (bw + g);
-    rr(x, by, bw, bh, 12); ctx.fillStyle = 'rgba(255,255,255,.02)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    rr(x, by, bw, bh, 12); ctx.fillStyle = BOX; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = M(600, 15); sp(lb, x + 22, by + 40, 3);
     ctx.fillStyle = col; ctx.font = M(800, 34); const d = () => ctx.fillText(v, x + 22, by + 92); money ? blur(d) : d();
     if(sub){ const vw = ctx.measureText(v).width; ctx.fillStyle = MU; ctx.font = M(600, 13); sp(sub, x + 30 + vw, by + 92, 2); } });
@@ -7001,20 +7009,20 @@ function sumDrawCal(cv){
       if(dd){ any = true; wpl += dd.pl; if(dd.pl > 0) ww++; else if(dd.pl < 0) wl++; }
       if(k > 4) continue;   // weekend P/L still counts in the week total
       const x = P + k * (cw + gx); const pos = dd && dd.pl > 0, neg = dd && dd.pl < 0;
-      rr(x, y, cw, ch, 10);
+      rr(x, y, cw, ch, 10); if(hasBg){ ctx.fillStyle = 'rgba(8,10,14,.58)'; ctx.fill(); }
       ctx.fillStyle = pos ? 'rgba(34,211,107,.14)' : neg ? 'rgba(239,91,107,.16)' : 'rgba(255,255,255,.015)'; ctx.fill();
       ctx.strokeStyle = pos ? 'rgba(34,211,107,.6)' : neg ? 'rgba(239,91,107,.6)' : LINE; ctx.lineWidth = 1.5; ctx.stroke();
       ctx.textAlign = 'left'; ctx.fillStyle = pos ? UP : neg ? DN : DIM; ctx.font = M(700, 16); ctx.fillText(String(dn), x + 12, y + 28);
       if(dd){ ctx.fillStyle = pos ? UP : neg ? DN : FG; ctx.font = M(800, 22); blur(() => ctx.fillText(sumShort(dd.pl), x + 12, y + ch - 34));
         ctx.fillStyle = MU; ctx.font = M(500, 13); ctx.fillText(dd.n + (dd.n === 1 ? ' trade' : ' trades'), x + 12, y + ch - 13); }
     }
-    const x = W - P - wkW; rr(x, y, wkW, ch, 10); ctx.fillStyle = 'rgba(255,255,255,.02)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
+    const x = W - P - wkW; rr(x, y, wkW, ch, 10); ctx.fillStyle = BOX; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.textAlign = 'right'; ctx.fillStyle = wpl > 0 ? UP : wpl < 0 ? DN : UP; ctx.font = M(800, 24); blur(() => ctx.fillText(any ? sumShort(wpl) : '$0.00', x + wkW - 14, y + 38));
     if(any){ ctx.fillStyle = MU; ctx.font = M(500, 13); ctx.fillText(ww + 'W / ' + wl + 'L', x + wkW - 14, y + ch - 13); }
   });
   // footer: line + QR
   ctx.textAlign = 'left'; ctx.font = F(700, 28); ctx.fillStyle = FG; const a1 = 'Every trade journaled. '; ctx.fillText(a1, P, H - 120);
-  ctx.fillStyle = UP; ctx.fillText('Discipline over emotion.', P + ctx.measureText(a1).width, H - 120);
+  const a1w = ctx.measureText(a1).width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(38); ctx.fillText('Discipline over emotion.', P + a1w, H - 120);
   ctx.fillStyle = DIM; ctx.font = M(500, 13); ctx.fillText('Personal trading journal. Past results do not guarantee future results. Not financial advice.', P, H - 78);
   ctx.fillText('© ' + new Date().getFullYear() + ' AROM TRADE · aromx.trade', P, H - 56);
   sumQrBox(ctx, W - P - 120, H - 186, 120, M, FG, MU);
@@ -7034,13 +7042,14 @@ function sumDrawDash(cv){
   const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
   const sp = (txt, x, y, gap) => { if(ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
   const blur = fn => { ctx.filter = PRIV ? 'blur(9px)' : 'none'; fn(); ctx.filter = 'none'; };
-  const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; rr(x, y, w, h, 22); ctx.fillStyle = sumBgImg ? 'rgba(10,20,36,.86)' : '#0a1424'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
+  const card = (x, y, w, h) => { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.45)'; ctx.shadowBlur = 30; ctx.shadowOffsetY = 8; rr(x, y, w, h, 22); ctx.fillStyle = sumBgImg ? 'rgba(10,20,36,.74)' : '#0a1424'; ctx.fill(); ctx.restore(); rr(x, y, w, h, 22); ctx.strokeStyle = LINE; ctx.lineWidth = 1.5; ctx.stroke(); };
   const l = getSummaryTrades(), c = calc(l), seq = sorted(l);
   ctx.fillStyle = '#000412'; ctx.fillRect(0, 0, W, H);
-  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(0,4,18,.68)'; ctx.fillRect(0, 0, W, H); }   // dark wash so the header stays readable
+  if(sumBgCover(ctx, W, H)){ ctx.fillStyle = 'rgba(0,4,18,.42)'; ctx.fillRect(0, 0, W, H); }   // dark wash so the header stays readable
   { const gl = ctx.createRadialGradient(W * .82, -60, 0, W * .82, -60, 760); gl.addColorStop(0, 'rgba(43,240,138,.16)'); gl.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = gl; ctx.fillRect(0, 0, W, H); }
   // header
-  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 40); ctx.fillText('Trading journal', P, 82);
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 42); ctx.fillText('Trading ', P, 82);
+  const tjw = ctx.measureText('Trading ').width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(54); ctx.fillText('journal.', P + tjw, 82);
   const pLabel = summaryPeriod === 'month' ? 'This month' : summaryPeriod === '7d' ? 'Last 7 days' : 'All time';
   ctx.fillStyle = MU; ctx.font = F(500, 19); ctx.fillText(sumUserName() + '  ·  ' + pLabel + (seq.length ? '  ·  ' + seq[0].date + ' → ' + seq[seq.length - 1].date : ''), P, 116);
   ctx.textAlign = 'right'; ctx.font = F(900, 30); ctx.fillStyle = FG; const tw2 = ctx.measureText('TRADE').width; ctx.fillStyle = UP; ctx.fillText('TRADE', W - P, 86); ctx.fillStyle = FG; ctx.fillText('AROM ', W - P - tw2, 86);
@@ -7049,8 +7058,8 @@ function sumDrawDash(cv){
   const ty = 150, th = 280; card(P, ty, W - 2 * P, th);
   const nw = 470; ctx.save(); rr(P, ty, nw, th, 22); ctx.clip(); const gg = ctx.createLinearGradient(P, ty, P + nw, ty + th); gg.addColorStop(0, c.net >= 0 ? 'rgba(43,240,138,.14)' : 'rgba(240,91,120,.14)'); gg.addColorStop(1, 'rgba(10,20,36,0)'); ctx.fillStyle = gg; ctx.fillRect(P, ty, nw, th); ctx.restore();
   ctx.textAlign = 'left'; ctx.fillStyle = MU; ctx.font = F(700, 15); sp('NET P&L', P + 40, ty + 62, 2);
-  ctx.fillStyle = c.net >= 0 ? UP : DN; let fs = 64; const nt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
-  ctx.font = F(800, fs); while(ctx.measureText(nt).width > nw - 80 && fs > 34){ fs -= 2; ctx.font = F(800, fs); } blur(() => ctx.fillText(nt, P + 40, ty + 150));
+  ctx.fillStyle = c.net >= 0 ? UP : DN; let fs = 88; const nt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2});
+  ctx.font = SUM_SERIF(fs); while(ctx.measureText(nt).width > nw - 80 && fs > 40){ fs -= 2; ctx.font = SUM_SERIF(fs); } blur(() => ctx.fillText(nt, P + 40, ty + 152));
   const chip = (txt, x) => { ctx.font = F(700, 14); const w = ctx.measureText(txt).width + 26; rr(x, ty + 190, w, 34, 17); ctx.fillStyle = '#0c1828'; ctx.fill(); ctx.strokeStyle = LINE; ctx.stroke(); ctx.fillStyle = FG; ctx.fillText(txt, x + 13, ty + 212); return w; };
   let cx2 = P + 40; cx2 += chip('WINS: ' + c.winsN, cx2) + 10; chip('LOSSES: ' + c.lossN, cx2);
   ctx.strokeStyle = LINE; ctx.beginPath(); ctx.moveTo(P + nw + .5, ty + 24); ctx.lineTo(P + nw + .5, ty + th - 24); ctx.stroke();
@@ -7066,7 +7075,8 @@ function sumDrawDash(cv){
     const d = () => ctx.fillText(v, x + 30, y + 98); isM ? blur(d) : d(); });
   // bottom: equity curve + QR
   const by = 460, bh = H - by - 48, qW = 290; card(P, by, W - 2 * P - qW - 24, bh); card(W - P - qW, by, qW, bh);
-  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 24); ctx.fillText('Equity curve', P + 32, by + 50);
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(800, 26); ctx.fillText('Equity ', P + 32, by + 50);
+  { const ew0 = ctx.measureText('Equity ').width; ctx.fillStyle = SUM_MINT; ctx.font = SUM_SERIF(34); ctx.fillText('curve.', P + 32 + ew0, by + 50); }
   ctx.fillStyle = MU; ctx.font = F(600, 13); sp('CUMULATIVE NET P&L ACROSS ' + c.n + ' TRADES', P + 32, by + 76, 1.5);
   const eq = [0]; seq.forEach(x => eq.push(eq[eq.length - 1] + (+x.pl || 0)));
   const ex = P + 32, ew = W - 2 * P - qW - 24 - 64, ey = by + 100, eh = bh - 130;
@@ -7135,9 +7145,9 @@ function sumDrawPoster(cv){
   else sp('NET P&L', P, 250, 5);
   ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG;
   const netTxt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: Math.abs(c.net) >= 1000 ? 0 : 2});
-  let fs = 190; ctx.font = F(900, fs); while(ctx.measureText(netTxt).width > W - 2 * P - 260 && fs > 90){ fs -= 6; ctx.font = F(900, fs); }
-  ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 250 + fs * .92); ctx.filter = 'none';
-  ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 250 + fs * .92 + 70);
+  let fs = 220; ctx.font = SUM_SERIF(fs); while(ctx.measureText(netTxt).width > W - 2 * P - 260 && fs > 110){ fs -= 6; ctx.font = SUM_SERIF(fs); }
+  ctx.filter = PRIV ? 'blur(16px)' : 'none'; ctx.fillText(netTxt, P - 6, 268 + fs * .8); ctx.filter = 'none';
+  ctx.fillStyle = FG; ctx.font = F(700, 36); ctx.fillText(sumUserName(), P, 268 + fs * .8 + 80);
 
   // QR (referral link) on the right
   sumDrawQr(ctx, W - P - 200, 200, 200, F); sumRefLoad();
