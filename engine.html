@@ -51,6 +51,13 @@ table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:ta
 .legal{color:var(--dim);font-size:12px;margin-top:22px;border-top:1px solid var(--line);padding-top:14px}
 .gate{max-width:520px;margin:30px auto;text-align:center;padding:28px 22px}.gate h2{font-size:18px;letter-spacing:0;text-transform:none;color:var(--text);margin:0 0 8px}.gate p{color:var(--muted);margin:0 0 14px}
 .empty{color:var(--muted);font-size:13.5px;margin:0}
+.kz-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-bottom:10px}.kz-head h2{margin:0}
+.kz-grid{display:grid;gap:14px;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}
+.kz-svg{width:100%;height:auto;display:block}.kz-svg text{font:600 12px Inter,system-ui,sans-serif;fill:var(--muted)}.kz-svg .lbl{fill:var(--text);font-weight:800}
+.kz-list h3{margin:0 0 6px;font-size:12px;letter-spacing:1.2px;text-transform:uppercase}.kz-list h3.s{color:var(--red)}.kz-list h3.d{color:var(--green);margin-top:12px}
+.kz-row{display:flex;gap:10px;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(26,42,61,.55);font-size:13.5px;font-variant-numeric:tabular-nums}.kz-row:last-child{border:0}.kz-row b{min-width:24px}.kz-row span.r{font-weight:700}.kz-row small{color:var(--dim);margin-left:auto;text-align:right}
+.kz-price{font-size:13.5px;color:var(--muted);margin:0 0 8px}.kz-price b{color:var(--lime);font-size:16px}
+@media(max-width:760px){.kz-grid{grid-template-columns:1fr}}
 @media(max-width:760px){.g2{grid-template-columns:1fr}.top nav{display:none}.wrap{padding:0 12px 48px}.top{margin:0 -12px 14px;padding:8px 12px}.brand span.t{display:none}.card{padding:14px}}
 @media(prefers-reduced-motion:reduce){.spin{animation:none}}
 </style>
@@ -65,6 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:ta
   </header>
   <h1>AROM <span>Engine</span> · XAUUSD</h1>
   <p class="sub" data-i="sub"></p>
+  <section class="card" id="kz" aria-live="polite"></section>
   <div class="card gate" id="gate" hidden></div>
   <main id="app" hidden>
     <div class="meta" id="upd" style="margin-bottom:10px"></div>
@@ -104,6 +112,8 @@ const L = {
   nowT:'Signal now',nowWait:'WAIT: no trade idea right now',validTill:'Valid until',why:'Why',adminOnly:'Admin only · test period',
   trackT:'Signal results (in R)',trackNote:'Each approved signal is counted from the price at approval, with no break-even move and a 24 h time exit; stop and target are checked on 1-minute candles (worst case when one candle touches both). No money and no broker: R = result ÷ stop distance.',
   tracking:'Tracking',outcome:'Outcome',totalR:'Total R',noTrack:'No finished signals yet: there is nothing to measure.',
+  kzT:'Key zones · XAUUSD',kzBias:'Bias',BULLISH:'Bullish',BEARISH:'Bearish',MIXED:'Mixed',RANGE:'Range',kzSupply:'Supply (above price)',kzDemand:'Demand (below price)',kzNone:'No live zone on this side right now.',kzPrice:'Price',kzUpd:'Updated',kzFail:'Key zones are not available right now.',kzLoading:'Loading key zones…',
+  kzNote:'The 3 nearest unbroken supply zones above price and demand zones below it, from H4 and H1 (order blocks, fair value gaps, breakers). Bias = H4 and H1 structure. These are reference levels to watch, not buy / sell signals. Refreshes every 5 minutes. Not financial advice.',
   hidT:'Signals are in a test period',hidP:'BUY / SELL ideas are shown to the owner only while they are tested (backtest + 4 weeks). They open to members only after they pass. The analysis below is live.'},
  km:{navJournal:'កំណត់ហេតុ',navDesk:'AI Desk',navIntel:'AROM Intelligence',navEngine:'Engine',navPricing:'តម្លៃ',
   sub:'អ្វីដែលម៉ាស៊ីនមាសឃើញឥឡូវនេះ៖ ការវិភាគចុងក្រោយ ការសម្រេចចិត្ត និងហេតុផល ការត្រួតពិនិត្យហានិភ័យ និងគណនី paper (ក្លែងធ្វើ)។ ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ 5 នាទី។ WAIT គឺជាចម្លើយធម្មតា។',
@@ -125,6 +135,8 @@ const L = {
   nowT:'Signal ឥឡូវ',nowWait:'WAIT៖ មិនទាន់មានឱកាស trade ទេ',validTill:'មានសុពលភាពដល់',why:'ហេតុផល',adminOnly:'សម្រាប់ admin ប៉ុណ្ណោះ · ដំណាក់កាលសាកល្បង',
   trackT:'លទ្ធផល Signal (គិតជា R)',trackNote:'Signal ដែលបាន approve នីមួយៗ ត្រូវគិតពីតម្លៃពេល approve ដោយមិនរំកិល SL ទៅ break-even ហើយបិទដោយស្វ័យប្រវត្តិក្រោយ 24 ម៉ោង។ SL និង TP ពិនិត្យលើ candle 1 នាទី (បើ candle មួយប៉ះទាំងពីរ គិតថាប៉ះ SL)។ គ្មានលុយ និងគ្មាន broker៖ R = លទ្ធផល ÷ ចម្ងាយ SL។',
   tracking:'កំពុងតាមដាន',outcome:'លទ្ធផល',totalR:'R សរុប',noTrack:'មិនទាន់មាន signal បញ្ចប់ទេ៖ គ្មានអ្វីត្រូវវាស់ទេ។',
+  kzT:'Key zones · XAUUSD',kzBias:'Bias',BULLISH:'ឡើង',BEARISH:'ចុះ',MIXED:'ចម្រុះ',RANGE:'Range',kzSupply:'Supply (ខាងលើតម្លៃ)',kzDemand:'Demand (ខាងក្រោមតម្លៃ)',kzNone:'មិនទាន់មាន zone នៅខាងនេះទេ។',kzPrice:'តម្លៃ',kzUpd:'បានធ្វើបច្ចុប្បន្នភាព',kzFail:'Key zones មិនអាចផ្ទុកបានទេពេលនេះ។',kzLoading:'កំពុងផ្ទុក Key zones…',
+  kzNote:'Supply 3 ខាងលើតម្លៃ និង Demand 3 ខាងក្រោមតម្លៃ ដែលនៅជិតបំផុត ហើយមិនទាន់ត្រូវបំបែក ពី H4 និង H1 (order block, FVG, breaker)។ Bias = រចនាសម្ព័ន្ធ H4 និង H1។ ទាំងនេះជាកម្រិតយោងសម្រាប់តាមដាន មិនមែន signal ទិញ/លក់ទេ។ ធ្វើបច្ចុប្បន្នភាពរៀងរាល់ 5 នាទី។ មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។',
   hidT:'Signal កំពុងស្ថិតក្នុងដំណាក់កាលសាកល្បង',hidP:'BUY / SELL បង្ហាញតែម្ចាស់ប៉ុណ្ណោះ ក្នុងពេលសាកល្បង (backtest + 4 សប្តាហ៍)។ វានឹងបើកឲ្យសមាជិកតែក្រោយពេលវាឆ្លងការសាកល្បងប៉ុណ្ណោះ។ ការវិភាគខាងក្រោមគឺផ្ទាល់។'}
 };
 const t = k => (L[S.lang][k] ?? L.en[k] ?? k);
@@ -233,6 +245,42 @@ function render(){
   out.innerHTML = h;
 }
 
+// ---------- Key zones (public, everyone) ----------
+const KZ_API = 'https://sksvwikfyrdhgjngekqp.supabase.co/functions/v1/keyzones?view=1';
+const KZ = {d:null, err:null};
+function kzLadder(d){
+  const all = [...d.supply, ...d.demand], W = 600, H = 300, T = 14, B = 14, X0 = 46;
+  let hi = Math.max(d.price, ...all.map(z => z.top)), lo = Math.min(d.price, ...all.map(z => z.bottom)); const pad = (hi - lo) * 0.06 || 5; hi += pad; lo -= pad;
+  const y = p => T + (hi - p) / (hi - lo) * (H - T - B);
+  const band = (z, i, side) => { const y1 = y(z.top), h = Math.max(y(z.bottom) - y1, 12), c = side === 'S' ? 'var(--red)' : 'var(--green)', id = side + (i + 1);
+    return `<rect x="${X0}" y="${y1.toFixed(1)}" width="${W - X0}" height="${h.toFixed(1)}" rx="5" fill="${c}" fill-opacity=".16" stroke="${c}" stroke-opacity=".55"/>`
+      + `<text class="lbl" x="6" y="${(y1 + h / 2 + 4).toFixed(1)}">${id}</text>`
+      + `<text x="${W - 8}" y="${(y1 + h / 2 + 4).toFixed(1)}" text-anchor="end">${n2(z.bottom)} – ${n2(z.top)}</text>`; };
+  const py = y(d.price);
+  return `<svg class="kz-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(t('kzT'))}">`
+    + d.supply.map((z, i) => band(z, i, 'S')).join('') + d.demand.map((z, i) => band(z, i, 'D')).join('')
+    + `<line x1="${X0}" x2="${W}" y1="${py.toFixed(1)}" y2="${py.toFixed(1)}" stroke="var(--lime)" stroke-width="2" stroke-dasharray="6 5"/>`
+    + `<text class="lbl" x="${X0 + 6}" y="${(py - 6).toFixed(1)}" style="fill:var(--lime)">${n2(d.price)}</text></svg>`;
+}
+function renderKZ(){
+  const el = $('kz'), d = KZ.d;
+  if(!d){ el.innerHTML = KZ.err ? `<h2>${esc(t('kzT'))}</h2><p class="empty">${esc(t('kzFail'))}</p>` : `<div class="load"><div class="spin"></div>${esc(t('kzLoading'))}</div>`; return; }
+  const bc = d.bias === 'BULLISH' ? 'ok' : d.bias === 'BEARISH' ? 'bad' : 'na';
+  const row = (z, i, p) => `<div class="kz-row"><b>${p}${i + 1}</b><span class="r">${n2(z.bottom)} – ${n2(z.top)}</span><small>${esc(z.tags.slice(0, 3).join(' · '))}</small></div>`;
+  el.innerHTML = `<div class="kz-head"><h2>${esc(t('kzT'))}</h2>${chip(t('kzBias') + ': ' + t(d.bias), bc)}<span class="meta">H4 ${esc(t(d.h4))} · H1 ${esc(t(d.h1))}</span><span class="sp"></span><span class="meta">${esc(t('kzUpd'))} ${esc(ts(d.computed_at))}</span></div>
+    <p class="kz-price">${esc(t('kzPrice'))} <b>${n2(d.price)}</b></p>
+    <div class="kz-grid"><div>${kzLadder(d)}</div><div class="kz-list">
+      <h3 class="s">${esc(t('kzSupply'))}</h3>${d.supply.length ? d.supply.map((z, i) => row(z, i, 'S')).join('') : `<p class="empty">${esc(t('kzNone'))}</p>`}
+      <h3 class="d">${esc(t('kzDemand'))}</h3>${d.demand.length ? d.demand.map((z, i) => row(z, i, 'D')).join('') : `<p class="empty">${esc(t('kzNone'))}</p>`}
+    </div></div>
+    <p class="meta" style="margin:12px 0 0">${esc(t('kzNote'))}</p>`;
+}
+async function loadKZ(){
+  try{ const r = await fetch(KZ_API, {cache:'no-store'}); const j = await r.json(); if(!r.ok || !j.ok) throw new Error(j.error || 'HTTP ' + r.status); KZ.d = j; KZ.err = null; }
+  catch(e){ KZ.err = String(e && e.message || e).slice(0, 80); }
+  renderKZ();
+}
+
 async function load(){
   try{
     const {data:{session}} = await sb.auth.getSession();
@@ -256,7 +304,8 @@ function gate(kind){
   g.innerHTML = `<h2>${esc(signed ? t('gUpT') : t('gSignT'))}</h2><p>${esc(signed ? t('gUpP') : t('gSignP'))}</p><a class="btn pri" href="${signed ? '/pricing' : '/'}">${esc(signed ? t('gUpB') : t('gSignB'))}</a>`;
 }
 async function boot(){
-  paint(); gate('load');
+  paint(); renderKZ(); loadKZ(); setInterval(() => { if(!document.hidden) loadKZ(); }, 300000);
+  gate('load');
   let session = null; try{ session = (await sb.auth.getSession()).data.session; }catch(_){}
   if(!session){ gate('signin'); return; }
   let ok = false;
@@ -265,7 +314,7 @@ async function boot(){
   $('gate').hidden = true; $('app').hidden = false; render(); await load();
   S.timer = setInterval(() => { if(!document.hidden) load(); }, 60000);
 }
-$('langSeg').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if(!b) return; S.lang = b.dataset.l; try{ localStorage.setItem('arom_lang', S.lang); }catch(_){} paint(); if(!$('app').hidden) render(); });
+$('langSeg').addEventListener('click', e => { const b = e.target.closest('button[data-l]'); if(!b) return; S.lang = b.dataset.l; try{ localStorage.setItem('arom_lang', S.lang); }catch(_){} paint(); renderKZ(); if(!$('app').hidden) render(); });
 boot();
 })();
 </script>
