@@ -212,6 +212,8 @@ D = {
 }
 
 if __name__ == '__main__':
+    from academy_diagrams2 import D2   # foundation, basics, risk, structure and psychology lessons
+    D.update(D2)
     os.makedirs(OUT, exist_ok=True)
     for name, (fn, langs) in D.items():
         for lang, L in langs.items():
