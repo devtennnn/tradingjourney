@@ -13,6 +13,7 @@ amplify.yml
 *.png
 !icons/**
 !logo/**
+!academy/*.png
 
 # AURUM ENGINE source: built and served separately (aurum/docs/DEPLOY-VPS.md)
 aurum/
