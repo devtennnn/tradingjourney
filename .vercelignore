@@ -16,3 +16,5 @@ amplify.yml
 
 # AURUM ENGINE source: built and served separately (aurum/docs/DEPLOY-VPS.md)
 aurum/
+
+academy/src/
