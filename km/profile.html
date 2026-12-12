@@ -2586,6 +2586,7 @@ body[data-page="course"] :is(.pg-main,.pg-an,.pg-pr,.pg-jr,.pg-nw,.pg-rf,.pg-pf)
 .cr-body li{margin:6px 0}
 .cr-body li::marker{color:#2bf08a}
 .cr-body b{color:#fff}
+.cr-fig{margin:20px 0 22px}@media(max-width:560px){.cr-fig{margin-left:-14px;margin-right:-14px}}.cr-fig a{display:block;cursor:zoom-in}.cr-fig img{display:block;width:100%;height:auto;border-radius:16px;border:1px solid var(--line);background:#0b1118}
 .cr-tip{margin:18px 0;padding:14px 16px;border-radius:14px;border:1px solid rgba(43,240,138,.25);background:rgba(43,240,138,.06);color:#c9f9df}
 .cr-nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-top:28px;padding-top:20px;border-top:1px solid var(--line)}
 .cr-quiz{margin-top:28px;padding:20px;border-radius:16px;border:1px solid rgba(43,240,138,.22);background:rgba(43,240,138,.04)}
@@ -5935,13 +5936,15 @@ async function pfHistLoad(){
 const CR = {outline:[], body:{}, done:{}, owned:false, cur:'', ready:false, busy:false, cert:null};
 const crKm = () => (S && S.lang) === 'km';
 const crT = (x, k) => crKm() ? (x[k + '_km'] || x[k + '_en']) : x[k + '_en'];
-function crMd(src){   // tiny, safe markdown: text is escaped first, then ## / - / > / **bold** / paragraphs
+function crMd(src){   // tiny, safe markdown: text is escaped first, then ## / - / > / **bold** / paragraphs / ![alt](/academy/x.png)
   const out = []; let list = null, para = [];
   const inl = s => esc(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
   const flush = () => { if(para.length){ out.push('<p>' + inl(para.join(' ')) + '</p>'); para = []; } if(list){ out.push('<ul>' + list.map(li => '<li>' + inl(li) + '</li>').join('') + '</ul>'); list = null; } };
   String(src || '').split('\n').forEach(line => {
     const l = line.trim();
     if(!l){ flush(); return; }
+    const im = /^!\[([^\]]*)\]\((\/academy\/[a-z0-9-]+\.(?:png|webp))\)$/.exec(l);   // lesson diagram: only our own /academy/ images
+    if(im){ flush(); out.push('<figure class="cr-fig"><a href="' + im[2] + '" target="_blank" rel="noopener" aria-label="' + esc(im[1]) + '"><img src="' + im[2] + '" alt="' + esc(im[1]) + '" loading="lazy" decoding="async" width="720" height="420"></a></figure>'); return; }
     if(l.startsWith('## ')){ flush(); out.push('<h4>' + inl(l.slice(3)) + '</h4>'); return; }
     if(l.startsWith('> ')){ flush(); out.push('<div class="cr-tip">' + inl(l.slice(2)) + '</div>'); return; }
     if(l.startsWith('- ')){ if(para.length){ out.push('<p>' + inl(para.join(' ')) + '</p>'); para = []; } (list = list || []).push(l.slice(2)); return; }
