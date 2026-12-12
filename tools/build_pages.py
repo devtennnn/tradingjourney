@@ -66,7 +66,7 @@ META = {
         "replay":   ("AROM TRADE — Replay Mode · Practise on Past Candles",
                      "Bar replay for gold, Bitcoin and forex: pick a past date, hide the future and practise trades candle by candle, scored in R. Elite and Ultra."),
         "course":   ("AROM Academy — Gold Trading Course in English and Khmer",
-                     "Learn to trade gold with a plan: risk management, market structure, A+ setups, order blocks and FVG, and trading psychology. Short lessons and quizzes. Chapter 1 is free."),
+                     "Learn to trade gold with a plan: risk management, market structure, A+ setups, order blocks and FVG, and trading psychology. Short lessons and quizzes. Free for members of the AROM COMMUNITY Telegram group."),
     },
     "km": {
         "index":    ("AROM TRADE — កំណត់ហេតុជួញដូរ និងសញ្ញា AI សម្រាប់មាស BTC និង Forex",
@@ -94,7 +94,7 @@ META = {
         "replay":   ("AROM TRADE — Replay Mode · ហាត់ជួញដូរលើទៀនអតីតកាល",
                      "Bar Replay សម្រាប់មាស Bitcoin និង Forex៖ ជ្រើសថ្ងៃអតីតកាល លាក់អនាគត ហើយហាត់ជួញដូរម្ដងមួយទៀន គណនាជា R។ Elite និង Ultra។"),
         "course":   ("AROM Academy — វគ្គសិក្សាជួញដូរមាស ជាភាសាខ្មែរ",
-                     "រៀនជួញដូរមាសដោយមានផែនការ៖ ការគ្រប់គ្រងហានិភ័យ រចនាសម្ព័ន្ធទីផ្សារ Setup A+ Order Block និង FVG ព្រមទាំងចិត្តវិទ្យាជួញដូរ។ មេរៀនខ្លីៗ និង Quiz។ ជំពូកទី 1 ឥតគិតថ្លៃ។"),
+                     "រៀនជួញដូរមាសដោយមានផែនការ៖ ការគ្រប់គ្រងហានិភ័យ រចនាសម្ព័ន្ធទីផ្សារ Setup A+ Order Block និង FVG ព្រមទាំងចិត្តវិទ្យាជួញដូរ។ មេរៀនខ្លីៗ និង Quiz។ ឥតគិតថ្លៃ សម្រាប់សមាជិក group Telegram AROM COMMUNITY។"),
         "profile":  ("AROM TRADE — ប្រវត្តិរូបរបស់ខ្ញុំ",
                      "គណនី AROM TRADE របស់អ្នក៖ ឈ្មោះ រូបថត ពាក្យសម្ងាត់ គម្រោង និងថ្ងៃផុតកំណត់ ប្រវត្តិទិញ Telegram និងការជូនដំណឹង។"),
     },
@@ -140,7 +140,7 @@ def app_jsonld(name, lang):
         return jsonld({"@context": "https://schema.org", "@type": "Course", "name": "AROM Academy: trade gold with a plan",
                        "description": "Risk management, market structure, A+ setups, smart money concepts (order blocks, FVG) and trading psychology for gold traders. Short lessons with chapter quizzes, in English and Khmer.",
                        "url": url("/course", lang), "inLanguage": ["en", "km"], "provider": {"@id": SITE + "/#org"},
-                       "offers": {"@type": "Offer", "category": "Paid", "price": "19.99", "priceCurrency": "USD"},
+                       "isAccessibleForFree": True, "offers": {"@type": "Offer", "category": "Free", "price": "0", "priceCurrency": "USD"},
                        "hasCourseInstance": {"@type": "CourseInstance", "courseMode": "online", "courseWorkload": "PT95M"}})
     return ""
 
