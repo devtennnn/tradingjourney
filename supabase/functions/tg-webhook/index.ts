@@ -2,6 +2,7 @@
 // Supabase Edge Function: tg-webhook  (deploy with verify_jwt = FALSE; Telegram calls it)
 // The AROM TRADE bot, private chats only:
 //   /start <code>  links this Telegram chat to the account that created the code (see tg-link)
+//   /start login<code>  log in to the website with Telegram (see tg-login): the bot asks "is this you?" with Yes / No buttons
 //   /plans, /buy   plan list with buttons; a button creates a KHQRPay checkout (shared with the website: ../khqr/checkout.ts)
 //                  and sends the KHQR as a picture, a "pay" button (KHQRPay's checkout page) and a "check payment" button
 //   /profile       the linked account: name, plans and end dates, Academy, bonus signals
@@ -36,6 +37,23 @@ async function tg(method, body) {
   } catch (e) { console.error("tg-webhook", method, String(e)); return {}; }
 }
 const say = (chat, text, extra = {}) => tg("sendMessage", { chat_id: chat, text, parse_mode: "HTML", disable_web_page_preview: true, ...extra });
+
+/* ---- log in with Telegram (tg-login creates the request; only hashes are stored) ---- */
+async function loginAsk(chat, from, code) {
+  const now = new Date().toISOString();
+  const { data: r } = await db.from("tg_login_requests").update({ status: "asked", tg_user_id: chat, tg_username: from?.username || null, tg_name: [from?.first_name, from?.last_name].filter(Boolean).join(" ").slice(0, 80) || null })
+    .eq("code_hash", await sha256hex(code)).eq("status", "pending").gt("expires_at", now).select("id,device").maybeSingle();
+  if (!r) { await say(chat, "⚠️ This login link has expired or was already used. Go back to aromx.trade and press <b>Continue with Telegram</b> again.\n\nតំណ Login នេះផុតកំណត់ ឬបានប្រើរួចហើយ។ សូមត្រឡប់ទៅ aromx.trade ហើយចុច <b>បន្តជាមួយ Telegram</b> ម្តងទៀត។"); return; }
+  await say(chat, `🔐 <b>Log in to AROM TRADE?</b>\nDevice: <b>${esc(r.device || "a web browser")}</b>\nTime: ${esc(ict.format(new Date()))} (Cambodia)\n\nPress <b>Yes</b> only if YOU started this on aromx.trade just now. Never press it for a link someone sent you.\n\n🔐 <b>ចូល AROM TRADE?</b>\nឧបករណ៍៖ <b>${esc(r.device || "a web browser")}</b>\nចុច <b>បាទ/ចាស</b> តែពេលអ្នកខ្លួនឯងទើបចុចនៅ aromx.trade ប៉ុណ្ណោះ។ កុំចុចសម្រាប់តំណដែលអ្នកផ្សេងផ្ញើមក។`,
+    { reply_markup: { inline_keyboard: [[{ text: "✅ Yes, log me in · បាទ/ចាស", callback_data: "lgok:" + r.id }], [{ text: "❌ No · ទេ", callback_data: "lgno:" + r.id }]] } });
+}
+async function loginAnswer(chat, msgId, id, ok) {
+  const { data: r } = await db.from("tg_login_requests").update({ status: ok ? "approved" : "denied", decided_at: new Date().toISOString() })
+    .eq("id", id).eq("tg_user_id", chat).eq("status", "asked").gt("expires_at", new Date().toISOString()).select("id").maybeSingle();
+  if (msgId) await tg("editMessageReplyMarkup", { chat_id: chat, message_id: msgId, reply_markup: { inline_keyboard: [] } });
+  if (!r) { await say(chat, "⚠️ This login request has expired. Start again on aromx.trade.\n\nសំណើ Login នេះផុតកំណត់ហើយ។ សូមចាប់ផ្តើមម្តងទៀតនៅ aromx.trade។"); return; }
+  await say(chat, ok ? "✅ <b>Approved.</b> Go back to the website: you are being logged in.\n\n✅ <b>បានអនុញ្ញាត</b> សូមត្រឡប់ទៅ website វិញ អ្នកកំពុងត្រូវបានចូល។" : "❌ Cancelled. Nobody was logged in.\n\n❌ បានបោះបង់។ គ្មាននរណាបានចូលទេ។");
+}
 
 const LABEL = { premium: "Premium", elite: "Elite", ultra: "Ultra", course: "Academy" };
 const ABOUT = {
@@ -184,6 +202,8 @@ Deno.serve(async (req) => {
       const chat = cq.message?.chat?.id, data = String(cq.data || "");
       await tg("answerCallbackQuery", { callback_query_id: cq.id });
       if (!chat || cq.message?.chat?.type !== "private" || cq.from?.id !== chat) return json({ ok: true });
+      const lg = /^lg(ok|no):([0-9a-f-]{36})$/.exec(data);
+      if (lg) { await loginAnswer(chat, cq.message?.message_id, lg[2], lg[1] === "ok"); return json({ ok: true }); }
       const userId = await linkedUser(chat);
       if (!userId) { await say(chat, NOT_LINKED, linkBtn); return json({ ok: true }); }
       if (data === "plans") await sendPlans(chat);
@@ -199,6 +219,7 @@ Deno.serve(async (req) => {
 
     if (/^\/start\b/i.test(text)) {
       const code = (text.split(/\s+/)[1] || "").toLowerCase();
+      if (/^login[a-z2-9]{24}$/.test(code)) { await loginAsk(chat, m.from, code.slice(5)); return json({ ok: true }); }
       if (!/^[a-z2-9]{18}$/.test(code)) {
         if (await linkedUser(chat)) { await say(chat, HELP); return json({ ok: true }); }
         await say(chat, "👋 <b>AROM TRADE</b>\nTo buy plans and get payment confirmations here, open <b>Profile → Telegram</b> on the website and press <b>Connect Telegram</b>.\n\nដើម្បីទិញគម្រោង និងទទួលសារបញ្ជាក់ការទូទាត់នៅទីនេះ សូមបើក <b>Profile → Telegram</b> លើគេហទំព័រ ហើយចុច <b>Connect Telegram</b>។", linkBtn);
