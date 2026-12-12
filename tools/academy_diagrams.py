@@ -213,7 +213,8 @@ D = {
 
 if __name__ == '__main__':
     from academy_diagrams2 import D2   # foundation, basics, risk, structure and psychology lessons
-    D.update(D2)
+    from academy_diagrams3 import D3   # extra foundation lessons: markets, pips, patterns, timeframes, news, broker, MT5, RSI/ATR
+    D.update(D2); D.update(D3)
     os.makedirs(OUT, exist_ok=True)
     for name, (fn, langs) in D.items():
         for lang, L in langs.items():
