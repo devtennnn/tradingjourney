@@ -13,8 +13,8 @@ function pick(list, dist, n) {
   for (const z of [...list].sort((a, b) => dist(a) - dist(b))) {
     const hit = out.find((p) => z.bottom <= p.top && z.top >= p.bottom);
     const tag = `${z.tf} ${KINDS[z.kind]}`;
-    if (hit) { if (!hit.tags.includes(tag)) hit.tags.push(tag); continue; }
-    if (out.length < n) out.push({ top: z.top, bottom: z.bottom, tags: [tag] });
+    if (hit) { if (!hit.tags.includes(tag)) hit.tags.push(tag); hit.t = Math.min(hit.t, z.t); continue; }
+    if (out.length < n) out.push({ top: z.top, bottom: z.bottom, tags: [tag], t: z.t });
   }
   return out;
 }
