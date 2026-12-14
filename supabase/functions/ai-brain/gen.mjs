@@ -76,15 +76,16 @@ export function simTrade(fut, side, sl_atr, tp_r, cost_atr = 0) {
 }
 
 /** decision points every `every` seconds on the M15 close grid, with `futN` closed M15 candles after each. Candles oldest first. */
-export function genPoints(h1, m15, { every = 4 * 3600, futN = 96, spread = 0.4, from = 0 } = {}) {
-  const out = []; let j = 0;
+export function genPoints(h1, m15, { every = 4 * 3600, futN = 96, spread = 0.4, from = 0, skip = 0, take = Infinity, keepH1 = 800 } = {}) {
+  const out = []; let j = 0, k = -1;   // k = index of the eligible time slot (stable across calls, so a run can be built in parts)
   for (let i = 0; i < m15.length; i++) {
     const t = m15[i].t + 900;
     if (t % every || t < from) continue;
     if (i + futN >= m15.length) break;
     if (m15[i + 1].t - t > 3 * 3600) continue;                // market about to close (weekend / break): no new trade
+    k++; if (k < skip) continue; if (out.length >= take) break;
     while (j < h1.length && h1[j].t + 3600 <= t) j++;
-    const h = h1.slice(Math.max(0, j - 1500), j), m = m15.slice(Math.max(0, i - 499), i + 1);
+    const h = h1.slice(Math.max(0, j - keepH1), j), m = m15.slice(Math.max(0, i - 499), i + 1);
     const g = genRead(h, m, t); if (!g) continue;
     const fut = m15.slice(i + 1, i + 1 + futN).map((b) => [b.h, b.l, b.c].map((p) => r2((p - g.price) / g.atr)));
     out.push({ t, prompt: genPrompt(g, h, m), fut, cost_atr: +(spread / g.atr).toFixed(4), trend: g.read.trend });

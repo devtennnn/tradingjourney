@@ -8,7 +8,7 @@
 //   GET ?report=<run>           the comparison (all signals vs approved 3/5, 4/5, 5/5; each model's take vs skip; tokens; cost)
 //   GET ?test=1                 one row-free prompt to every model: checks the ids and the answer format. Writes nothing.
 //   GET ?genbuild=<run>        SIGNAL GENERATION backtest (research only): gold H1 (1 y) + M15 (60 d) history from Yahoo (GC=F), one decision
-//                               point every 4 h (gen.mjs), stored in public.ai_brain_gen. Refuses an existing run.
+//                               point every 4 h (gen.mjs), stored in public.ai_brain_gen. &part=k&size=15 builds one slice (CPU limit).
 //   GET ?gen=<run>&n=4          each model answers buy / sell / none for the next n points that miss an answer
 //   GET ?genreport=<run>        panel 3/5, 4/5, 5/5 trades, each model alone, and two trend baselines, all in R after spread
 //   GET ?live=1                 (cron) the panel votes on gold signals the bot POSTED in the last 48 h that have no vote yet (max 3 per call),
@@ -87,11 +87,11 @@ async function yahoo(interval, range) {
   if (!r.ok || !x?.timestamp || !q) throw new Error(`yahoo ${interval} http ${r.status}`);
   return x.timestamp.map((t, i) => ({ t, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] })).filter((b) => [b.o, b.h, b.l, b.c].every((v) => v != null)).slice(0, -1);   // last candle may still be forming
 }
-async function genBuild(run) {
-  const { count } = await db.from("ai_brain_gen").select("id", { count: "exact", head: true }).eq("run", run);
-  if (count) return json({ error: "run exists", count }, 409);
+async function genBuild(run, part, size) {   // built in parts (CPU limit): part k = eligible slots k*size .. k*size+size-1
+  const { count } = await db.from("ai_brain_gen").select("id", { count: "exact", head: true }).eq("run", run).eq("part", part);
+  if (count) return json({ error: "part exists", count }, 409);
   let h1, m15; try { [h1, m15] = await Promise.all([yahoo("60m", "1y"), yahoo("15m", "60d")]); } catch (e) { return json({ error: String(e?.message || e) }, 502); }
-  const pts = genPoints(h1, m15);
+  const pts = genPoints(h1, m15, { skip: part * size, take: size }).map((p) => ({ ...p, part }));
   for (let i = 0; i < pts.length; i += 100) {
     const { error } = await db.from("ai_brain_gen").insert(pts.slice(i, i + 100).map((p) => ({ run, ...p })));
     if (error) return json({ error: error.message, inserted: i }, 500);
@@ -123,7 +123,7 @@ Deno.serve(async (req) => {
   const panel = models.length ? models : PANEL;
 
   if (q("live") === "1") return await live();
-  if (q("genbuild")) return await genBuild(q("genbuild"));
+  if (q("genbuild")) return await genBuild(q("genbuild"), Math.max(0, Number(q("part")) || 0), Math.max(1, Math.min(40, Number(q("size")) || 15)));
   if (q("gen")) return await genVote(q("gen"), Math.max(1, Math.min(8, Number(q("n")) || 4)), panel);
   if (q("genreport")) {
     const all = []; for (let from = 0; ; from += 500) {

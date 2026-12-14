@@ -7,6 +7,7 @@ create table if not exists public.ai_brain_gen (
   prompt text not null,              -- anonymised market read the panel sees
   fut jsonb not null,                -- next 96 M15 candles [h,l,c] in ATR units from the entry (outcome only, never in the prompt)
   cost_atr numeric not null,         -- spread in ATR units
+  part int,                          -- build slice (the edge function builds a run in parts)
   trend jsonb,                       -- H4 / H1 / M15 trend at t (for the baselines)
   votes jsonb not null default '{}', -- model -> {verdict buy|sell|none|error, sl_atr, tp_r, p, reason, cost}
   updated_at timestamptz default now()
