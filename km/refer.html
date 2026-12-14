@@ -3700,6 +3700,53 @@ body[data-page="analysis"] .ad-ctx .dk-s.up b,body[data-page="analysis"] .ad-ctx
 .ad-rec-c small{display:block;font-size:11.5px;color:var(--muted)}.ad-rec-c b{display:block;font-size:22px;color:#fff}.ad-rec-c .y b{color:#2BF08A}.ad-rec-c span{font-size:11.5px;color:var(--muted)}
 .ad-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.ad-links .btn{display:inline-flex;align-items:center;gap:8px}.ad-links .btn{text-decoration:none!important}.ad-links .btn.ad-alt{background:transparent;color:#8af7c2;border:1px solid rgba(43,240,138,.4);box-shadow:none}
 @media(max-width:560px){.ad-rec-c{grid-template-columns:1fr}.ad-links .btn{flex:1;justify-content:center}}
+/* ===== AI Desk v3: calm list (2026-12-14) ===== */
+body[data-page="analysis"] #anHero{padding:24px 26px 20px}
+body[data-page="analysis"] .an-h1{font-size:clamp(26px,3.6vw,40px);max-width:none}
+body[data-page="analysis"] .an-sub{font-size:14px;margin-top:8px}
+body[data-page="analysis"] .an-pill{display:none}
+.ad-stats,body[data-page="analysis"] .dk-stats.ad-ctx{display:flex!important;flex-wrap:wrap;gap:6px 18px;margin-top:16px;padding:0}
+.ad-stats>div,body[data-page="analysis"] .ad-ctx .dk-s{flex:none;min-width:0;max-width:none;padding:0;border:0;background:none;backdrop-filter:none;display:flex;align-items:baseline;gap:6px}
+.ad-stats b{font-size:15px}.ad-stats small{margin:0;font-size:12px}
+body[data-page="analysis"] .dk-stats.ad-ctx{margin-top:8px;padding-top:10px;border-top:1px solid rgba(255,255,255,.06)}
+body[data-page="analysis"] .ad-ctx .dk-s small{font-size:11px;text-transform:none;letter-spacing:0}
+body[data-page="analysis"] .ad-ctx .dk-s b{font-size:13px;margin:0}
+body[data-page="analysis"] .ad-ctx .dk-s span{font-size:11.5px;max-width:160px}
+.ad-rec{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:10px 14px;border-radius:12px;background:rgba(43,240,138,.05);border:1px solid rgba(43,240,138,.15);font-size:12.5px;color:var(--muted)}
+.ad-rec .brain-ico{color:#2BF08A;margin:0}.ad-rec>b{color:#fff;font-size:13px}.ad-rec strong{color:#fff}.ad-rec .y strong{color:#2BF08A}
+.ad-rec em{font-style:normal;font-size:11px;color:#f5c26b}
+.ad-grid{display:flex;flex-direction:column;gap:8px}
+.ad-row{border-radius:14px;background:rgba(14,22,40,.75);border:1px solid var(--line);overflow:hidden;animation:adIn .4s ease both;animation-delay:calc(var(--n)*40ms);transition:border-color .2s}
+.ad-row.ai-yes{border-color:rgba(43,240,138,.35)}
+.ad-row:hover{border-color:rgba(138,247,194,.3)}
+.ad-sum{width:100%;display:grid;grid-template-columns:64px minmax(0,1fr) auto 120px 20px;align-items:center;gap:14px;padding:12px 16px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.ad-sd{justify-self:start;padding:5px 0;width:56px;text-align:center;border-radius:8px;font:800 11.5px/1 inherit;letter-spacing:.06em}
+.ad-row.buy .ad-sd{color:#2BF08A;background:rgba(43,240,138,.12)}.ad-row.sell .ad-sd{color:#f58ba0;background:rgba(240,91,120,.12)}.ad-row.lock .ad-sd{background:rgba(255,255,255,.05)}
+.ad-main{min-width:0}.ad-main b{display:block;font-size:14.5px;color:#fff}
+.ad-main small{display:block;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ad-bs{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted)}
+.ad-bs .brain-ico{margin:0}.ad-bs .ad-dots i{width:7px;height:7px}.ad-bs .ad-dots{gap:3px}
+.ad-bs.yes{color:#2BF08A}.ad-bs.yes .ad-dots i.on{background:#2BF08A;box-shadow:0 0 6px rgba(43,240,138,.7);animation:none}
+.ad-bs.no .ad-dots i.on{background:#8fa3b8;box-shadow:none;animation:none}.ad-bs b{color:inherit;font-size:13px}.ad-bs.no b{color:#c9d6e3}
+.ad-bs.off{opacity:.55}.ad-bs em{font-style:normal}
+.ad-stc{display:flex;flex-direction:column;align-items:flex-end;gap:2px}
+.ad-stc .ad-st{margin:0}.ad-rr{font:700 12px/1 inherit;font-variant-numeric:tabular-nums}.ad-rr.up{color:#2BF08A}.ad-rr.dn{color:#f58ba0}
+.ad-chev{width:18px;height:18px;fill:none;stroke:var(--muted);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.ad-row.ex .ad-chev{transform:rotate(180deg)}
+.ad-det{display:none;padding:2px 16px 16px 94px}
+.ad-row.ex .ad-det{display:block;animation:adIn .25s ease both}
+.ad-why{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.03);font-size:12.5px;line-height:1.5;color:#c9d6e3}
+.ad-why .brain-ico{color:#8af7c2;margin:2px 0 0}
+.ad-det .ad-lv{grid-template-columns:repeat(5,minmax(0,1fr))}
+.ad-lock{padding:12px;text-align:left;display:flex;flex-wrap:wrap;align-items:center;gap:10px}.ad-lock p{flex:1;margin:0}
+.ad-row .ad-act{max-width:360px}
+@media(max-width:640px){
+  body[data-page="analysis"] #anHero{padding:20px 16px 16px}
+  .ad-sum{grid-template-columns:50px minmax(0,1fr) auto 16px;grid-template-areas:"sd main stc ch" "sd bs stc ch";gap:4px 10px;padding:12px}
+  .ad-sd{grid-area:sd;width:48px;align-self:start;margin-top:2px}.ad-main{grid-area:main}.ad-bs{grid-area:bs}.ad-stc{grid-area:stc}.ad-chev{grid-area:ch}
+  .ad-det{padding:0 12px 14px}.ad-det .ad-lv{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .ad-row .ad-act{max-width:none}
+}
 </style>
 </head>
 <body data-page="refer"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aromIcoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffd76a"/></linearGradient></defs></svg>
@@ -14393,15 +14440,26 @@ function adRender(){
     if(!x.ai) return `<div class="ad-ai none">${BRAIN_ICO}<span class="ad-dots">${'<i></i>'.repeat(5)}</span><small>${esc(t(now - x.t < 900 ? 'adWait' : 'adNoAi'))}</small></div>`;
     const k = Math.max(0, Math.min(5, +x.ai.takes || 0)), yes = k >= 3;
     return `<div class="ad-ai ${yes ? 'yes' : 'no'}" title="${esc(t('bfAiTip'))}"><span class="ad-dots">${Array.from({length:5}, (_, i) => `<i class="${i < k ? 'on' : ''}" style="--i:${i}"></i>`).join('')}</span><b>${BRAIN_ICO}${k}/${esc(x.ai.of)}</b><small>${esc(t(yes ? 'bfAiYes' : 'bfAiNo'))}</small></div>`; };
-  g.innerHTML = list.map((x, n) => { const [rc, rt] = res(x), sd = x.open ? (x.side === 'BUY' ? 'buy' : 'sell') : 'lock';
-    const lv = x.open ? `<div class="ad-lv"><div><small>${esc(t('sgEntry'))}</small><b>${fx(x.entry)}</b></div><div class="sl"><small>SL</small><b>${fx(x.sl)}</b></div><div class="tp"><small>TP1</small><b>${fx(x.tp1)}</b></div><div class="tp"><small>TP2</small><b>${fx(x.tp2)}</b></div>${x.tp3 ? `<div class="tp"><small>TP3</small><b>${fx(x.tp3)}</b></div>` : ''}</div>`
-      : `<div class="ad-lock"><div class="ad-blur" aria-hidden="true"><span>0000.00</span><span>0000.00</span><span>0000.00</span></div><p>${esc(t('adLock'))}</p>${d.left > 0 ? `<button type="button" class="btn primary small ad-unl" data-k="${esc(x.id)}">${esc(t('rfUnlock'))}</button>` : `<a class="btn small" href="${document.documentElement.lang === 'km' ? '/km' : ''}/pricing">${esc(t('adUp'))}</a>`}</div>`;
-    return `<article class="ad-card ${sd} ${x.ai && x.ai.takes >= 3 ? 'ai-yes' : ''}" style="--n:${Math.min(n, 12)}">
-      <header><b class="ad-sym">${esc(x.symbol)}</b>${x.open ? `<span class="ad-side">${esc(x.side)}</span>` : '<span class="ad-side">🔒</span>'}<span class="ad-st ${rc}">${esc(rt)}</span></header>
-      <div class="ad-mode"><span>${esc(BOT_MODE[x.mode] || x.mode)}</span><time>${esc(aiICT.format(new Date(x.t * 1000)))} ICT</time></div>
-      ${ai(x)}${x.open && x.ai && x.ai.why ? `<p class="ad-why"><b>${esc(t('adWhy'))}</b> ${esc(x.ai.why)}</p>` : ''}${lv}
-      ${x.open && x.status !== 'closed' && x.symbol === 'XAUUSD' ? `<div class="ad-prog" data-side="${esc(x.side)}" data-e="${+x.entry}" data-sl="${+x.sl}" data-t1="${+x.tp1}" data-tf="${+(x.tp3 || x.tp2 || x.tp1)}"><div class="trk"><i class="zl"></i><i class="zw"></i><span class="tk"></span><span class="tk t1"></span><b class="mk"></b></div><div class="lb"><span>SL</span><span class="px">${esc(t('adNow'))} —</span><span>${x.tp3 ? 'TP3' : x.tp2 ? 'TP2' : 'TP1'}</span></div></div>` : ''}
-      ${x.open ? `<div class="ad-act"><button type="button" class="ad-cp" data-cp="${esc([x.symbol, x.side, 'Entry ' + fx(x.entry), 'SL ' + fx(x.sl), 'TP1 ' + fx(x.tp1), x.tp2 ? 'TP2 ' + fx(x.tp2) : '', x.tp3 ? 'TP3 ' + fx(x.tp3) : ''].filter(Boolean).join(' · '))}">⧉ ${esc(t('adCopy'))}</button><a class="ad-ch" href="${document.documentElement.lang === 'km' ? '/km' : ''}/chart?lv=${encodeURIComponent([x.side, x.entry, x.sl, x.tp1, x.tp2 || '', x.tp3 || ''].join(','))}">📈 ${esc(t('adChart'))}</a></div>` : ''}</article>`; }).join('');
+  const CHEV = '<svg class="ad-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  if(!AD.x){ AD.x = new Set(); const f = list.find(x => x.open && x.status !== 'closed'); if(f) AD.x.add(String(f.id)); }
+  g.innerHTML = list.map((x, n) => { const [rc, rt] = res(x), sd = x.open ? (x.side === 'BUY' ? 'buy' : 'sell') : 'lock', id = String(x.id), ex = AD.x.has(id);
+    const k = x.ai ? Math.max(0, Math.min(5, +x.ai.takes || 0)) : null, yes = k != null && k >= 3;
+    const brain = !x.open ? '<span class="ad-bs off">' + BRAIN_ICO + '🔒</span>'
+      : k == null ? `<span class="ad-bs off" title="${esc(t(now - x.t < 900 ? 'adWait' : 'adNoAi'))}">${BRAIN_ICO}<span class="ad-dots">${'<i></i>'.repeat(5)}</span>${now - x.t < 900 ? '<em>…</em>' : ''}</span>`
+      : `<span class="ad-bs ${yes ? 'yes' : 'no'}" title="${esc(t(yes ? 'bfAiYes' : 'bfAiNo'))}">${BRAIN_ICO}<span class="ad-dots">${Array.from({length:5}, (_, i) => `<i class="${i < k ? 'on' : ''}"></i>`).join('')}</span><b>${k}/${esc(x.ai.of)}</b></span>`;
+    const lv = x.open ? `<div class="ad-lv"><div><small>${esc(t('sgEntry'))}</small><b>${fx(x.entry)}</b></div><div class="sl"><small>SL</small><b>${fx(x.sl)}</b></div><div class="tp"><small>TP1</small><b>${fx(x.tp1)}</b></div>${x.tp2 ? `<div class="tp"><small>TP2</small><b>${fx(x.tp2)}</b></div>` : ''}${x.tp3 ? `<div class="tp"><small>TP3</small><b>${fx(x.tp3)}</b></div>` : ''}</div>`
+      : `<div class="ad-lock"><p>${esc(t('adLock'))}</p>${d.left > 0 ? `<button type="button" class="btn primary small ad-unl" data-k="${esc(x.id)}">${esc(t('rfUnlock'))}</button>` : `<a class="btn small" href="${document.documentElement.lang === 'km' ? '/km' : ''}/pricing">${esc(t('adUp'))}</a>`}</div>`;
+    const prog = x.open && x.status !== 'closed' && x.symbol === 'XAUUSD' ? `<div class="ad-prog" data-side="${esc(x.side)}" data-e="${+x.entry}" data-sl="${+x.sl}" data-t1="${+x.tp1}" data-tf="${+(x.tp3 || x.tp2 || x.tp1)}"><div class="trk"><i class="zl"></i><i class="zw"></i><span class="tk"></span><span class="tk t1"></span><b class="mk"></b></div><div class="lb"><span>SL</span><span class="px">${esc(t('adNow'))} —</span><span>${x.tp3 ? 'TP3' : x.tp2 ? 'TP2' : 'TP1'}</span></div></div>` : '';
+    const act = x.open ? `<div class="ad-act"><button type="button" class="ad-cp" data-cp="${esc([x.symbol, x.side, 'Entry ' + fx(x.entry), 'SL ' + fx(x.sl), 'TP1 ' + fx(x.tp1), x.tp2 ? 'TP2 ' + fx(x.tp2) : '', x.tp3 ? 'TP3 ' + fx(x.tp3) : ''].filter(Boolean).join(' · '))}">⧉ ${esc(t('adCopy'))}</button><a class="ad-ch" href="${document.documentElement.lang === 'km' ? '/km' : ''}/chart?lv=${encodeURIComponent([x.side, x.entry, x.sl, x.tp1, x.tp2 || '', x.tp3 || ''].join(','))}">📈 ${esc(t('adChart'))}</a></div>` : '';
+    const why = x.open && x.ai && x.ai.why ? `<p class="ad-why">${BRAIN_ICO}<span>${esc(x.ai.why)}</span></p>` : '';
+    return `<article class="ad-row ${sd}${yes ? ' ai-yes' : ''}${ex ? ' ex' : ''}" data-id="${esc(id)}" style="--n:${Math.min(n, 12)}">
+      <button type="button" class="ad-sum" aria-expanded="${ex}">
+        <span class="ad-sd">${x.open ? esc(x.side) : '🔒'}</span>
+        <span class="ad-main"><b>${esc(x.symbol)}</b><small>${esc(BOT_MODE[x.mode] || x.mode)} · ${esc(aiICT.format(new Date(x.t * 1000)))}</small></span>
+        ${brain}
+        <span class="ad-stc"><span class="ad-st ${rc}">${esc(rt)}</span><span class="ad-rr"></span></span>${CHEV}
+      </button>
+      <div class="ad-det">${why}${lv}${prog}${act}</div></article>`; }).join('');
   adTick();
 }
 
@@ -14413,7 +14471,8 @@ function adTick(){
     if(px == null){ el.classList.add('nopx'); el.querySelector('.px').textContent = t('adNow') + ' —'; return; } el.classList.remove('nopx');
     const r = (buy ? px - e : e - px) / Math.abs(e - sl);
     el.style.setProperty('--p', pos(px) + '%'); el.classList.toggle('up', r >= 0);
-    el.querySelector('.px').textContent = `${t('adNow')} ${px.toFixed(2)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)}R`; });
+    el.querySelector('.px').textContent = `${t('adNow')} ${px.toFixed(2)} · ${r >= 0 ? '+' : ''}${r.toFixed(2)}R`;
+    const rr = el.closest('.ad-row') && el.closest('.ad-row').querySelector('.ad-rr'); if(rr){ rr.textContent = (r >= 0 ? '+' : '') + r.toFixed(2) + 'R'; rr.className = 'ad-rr ' + (r >= 0 ? 'up' : 'dn'); } });
 }
 async function adRecLoad(){
   const box = $('adRec'); if(!box || typeof currentUser === 'undefined' || !currentUser || !supabaseClient) return;
@@ -14423,11 +14482,14 @@ async function adRecLoad(){
 function adRecRender(d){
   const box = $('adRec'); if(!box) return; if(!d || !d.yes || !d.no){ box.hidden = true; return; }
   const col = (lbl, x, cls) => `<div class="${cls}"><small>${esc(lbl)}</small><b>${x.n ? Math.round(x.w / x.n * 100) + '%' : '—'}</b><span>${esc(t('adRecW'))} · ${x.n} signals · ${esc(t('adRecAvg'))} ${x.n ? (x.r >= 0 ? '+' : '') + (+x.r).toFixed(2) + 'R' : '—'}</span></div>`;
-  box.innerHTML = `<div class="ad-rec-h">${BRAIN_ICO}<b>${esc(t('adRecT'))}</b>${d.yes.n + d.no.n < 30 ? `<em>${esc(t('adRecSmall'))}</em>` : ''}</div><div class="ad-rec-c">${col(t('adRecY'), d.yes, 'y')}${col(t('adRecN'), d.no, 'n')}</div>`;
+  const pc = x => x.n ? Math.round(x.w / x.n * 100) + '%' : '—';
+  box.innerHTML = `${BRAIN_ICO}<b>${esc(t('adRecT'))}</b><span class="y">${esc(t('adRecY'))} <strong>${pc(d.yes)}</strong> <small>(${d.yes.n})</small></span><span>${esc(t('adRecN'))} <strong>${pc(d.no)}</strong> <small>(${d.no.n})</small></span>${d.yes.n + d.no.n < 30 ? `<em>${esc(t('adRecSmall'))}</em>` : ''}`;
   box.hidden = false;
 }
 if($('adDesk')){
   adRender(); setTimeout(adRecLoad, 1500); setInterval(() => { if(document.visibilityState === 'visible') adRecLoad(); }, 300000);
+  $('adGrid').addEventListener('click', e => { const b = e.target.closest('.ad-sum'); if(!b) return; const r = b.closest('.ad-row'), id = r.dataset.id;
+    if(!AD.x) AD.x = new Set(); r.classList.toggle('ex'); if(r.classList.contains('ex')) AD.x.add(id); else AD.x.delete(id); b.setAttribute('aria-expanded', r.classList.contains('ex')); });
   $('adGrid').addEventListener('click', async e => { const c = e.target.closest('.ad-cp'); if(!c) return; try{ await navigator.clipboard.writeText(c.dataset.cp); toast(t('adCopied')); }catch(_){ toast(c.dataset.cp); } });
   $('adFlt').addEventListener('click', e => { const b = e.target.closest('button[data-f]'); if(!b) return; AD.f = b.dataset.f;
     $('adFlt').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); adRender(); });
