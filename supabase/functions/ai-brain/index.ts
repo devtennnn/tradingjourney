@@ -87,11 +87,12 @@ async function yahoo(interval, range) {
   if (!r.ok || !x?.timestamp || !q) throw new Error(`yahoo ${interval} http ${r.status}`);
   return x.timestamp.map((t, i) => ({ t, o: q.open[i], h: q.high[i], l: q.low[i], c: q.close[i] })).filter((b) => [b.o, b.h, b.l, b.c].every((v) => v != null)).slice(0, -1);   // last candle may still be forming
 }
+const GEN_T0 = 1791158400;   // 2026-10-05 00:00 UTC: part k = the 4 h slots k*size .. k*size+size-1 after it
 async function genBuild(run, part, size) {   // built in parts (CPU limit): part k = eligible slots k*size .. k*size+size-1
   const { count } = await db.from("ai_brain_gen").select("id", { count: "exact", head: true }).eq("run", run).eq("part", part);
   if (count) return json({ error: "part exists", count }, 409);
   let h1, m15; try { [h1, m15] = await Promise.all([yahoo("60m", "1y"), yahoo("15m", "60d")]); } catch (e) { return json({ error: String(e?.message || e) }, 502); }
-  const pts = genPoints(h1, m15, { skip: part * size, take: size }).map((p) => ({ ...p, part }));
+  const pts = genPoints(h1, m15, { skip: part * size, take: size, t0: GEN_T0 }).map((p) => ({ ...p, part }));
   for (let i = 0; i < pts.length; i += 100) {
     const { error } = await db.from("ai_brain_gen").insert(pts.slice(i, i + 100).map((p) => ({ run, ...p })));
     if (error) return json({ error: error.message, inserted: i }, 500);
