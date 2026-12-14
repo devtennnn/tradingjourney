@@ -32,7 +32,7 @@ APP = [
     ("replay",   "/replay",   "replay",   'id="rpTitle"'),
     ("rates", "/rates", "rates", 'id="rtTitle"'),   # Rates: metals, USD exchange rates, fuel prices (public)
     ("chart", "/chart", "chart", 'id="chH1"'),   # Chart terminal (public): candles + indicators only, no engine signals
-    ("orderflow", "/orderflow", "orderflow", 'id="ofTitle"'),   # Order flow (Ultra): heatmap, footprint, delta   # Replay mode (Elite / Ultra)   # AROM Academy: outline + free preview public, paid lessons from the database
+    # ("orderflow", ...) removed 2026-12-14: the Order flow page is no longer published (/orderflow redirects to /chart)   # Order flow (Ultra): heatmap, footprint, delta   # Replay mode (Elite / Ultra)   # AROM Academy: outline + free preview public, paid lessons from the database
 ]
 PRIVATE = {"profile"}
 HEADINGS = ['id="mtH"', 'id="heroH1"', 'id="jrIntroH"', 'id="nwIntroH"', 'id="anH1"', 'data-i18n-html="prH1"', 'id="rfH"', 'id="pfH"', 'id="crH"', 'id="rpTitle"', 'id="ofTitle"', 'id="rtTitle"', 'id="ibTitle"', 'id="iblTitle"', 'id="chH1"']
