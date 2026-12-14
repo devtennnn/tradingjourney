@@ -1,0 +1,83 @@
+// @ts-nocheck
+// Supabase Edge Function: ai-brain (AROM Market Brain · RESEARCH ONLY, never posts and never changes what members receive)
+// The brain (brain.mjs) reads the gold market at the moment an engine signal fires; a panel of 5 language models (one OpenAI-compatible
+// gateway, the same JURY_API_KEY / JURY_BASE_URL as ai-jury) votes take / skip on the anonymised read. This function runs the historical
+// replay: rows in public.ai_brain_replay (built offline by tools/brain-replay-build.mjs from the real engine on past candles) get one vote
+// per model, then ?report compares every signal with the panel-approved ones. Deploy with verify_jwt = false: it checks the cron key itself.
+//   GET ?replay=<run>&n=10      votes for the next n rows of that run that still miss a model's vote (sequential calls only)
+//   GET ?report=<run>           the comparison (all signals vs approved 3/5, 4/5, 5/5; each model's take vs skip; tokens; cost)
+//   GET ?test=1                 one row-free prompt to every model: checks the ids and the answer format. Writes nothing.
+// Optional &models=a,b,c overrides the panel (gateway model ids). Model names never reach the app.
+import { createClient } from "jsr:@supabase/supabase-js@2";
+import { PANEL_SYS, parseVote, report } from "./brain.mjs";
+
+const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
+function safeEqual(a, b) { const x = new TextEncoder().encode(String(a)), y = new TextEncoder().encode(String(b)); let d = x.length ^ y.length; for (let i = 0; i < Math.max(x.length, y.length); i++) d |= (x[i] ?? 0) ^ (y[i] ?? 0); return d === 0; }
+const BASE = (Deno.env.get("JURY_BASE_URL") || "https://ai-gateway.vercel.sh/v1").replace(/\/$/, "");
+const KEY = (Deno.env.get("JURY_API_KEY") || "").trim();
+export const PANEL = ["deepseek/deepseek-v4.1-flash-1017", "alibaba/qwen3.8-flash", "google/gemini-3.8-flash", "openai/gpt-5.4-mini", "anthropic/claude-haiku-5.5"];
+
+// same two-attempt pattern as ai-jury: cheap first (no thinking, small cap), then once with room to think if refused / cut off
+const ATTEMPTS = [{ extra: { reasoning: { effort: "none" } }, max: 400 }, { extra: {}, max: 2500 }];
+async function ask(model, prompt) {
+  const t0 = Date.now(); let last = { verdict: "error", reason: "no attempt", ms: 0 };
+  for (const a of ATTEMPTS) {
+    try {
+      const r = await fetch(BASE + "/chat/completions", {
+        method: "POST", signal: AbortSignal.timeout(45000),
+        headers: { Authorization: `Bearer ${KEY}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ model, temperature: 0, max_tokens: a.max, ...a.extra, messages: [{ role: "system", content: PANEL_SYS }, { role: "user", content: prompt }] }),
+      });
+      const j = await r.json().catch(() => null), ms = Date.now() - t0;
+      if (!r.ok) { last = { verdict: "error", reason: `http ${r.status} ${String(j?.error?.message || j?.error || "").slice(0, 120)}`, ms }; if (r.status === 400 || r.status === 422) continue; return last; }
+      const raw = j?.choices?.[0]?.message?.content, out = parseVote(raw), u = j?.usage || {};
+      const cost = Number(u.cost ?? u.total_cost ?? j?.providerMetadata?.gateway?.cost ?? 0) || 0;
+      if (out) return { ...out, ms, tin: u.prompt_tokens ?? null, tout: u.completion_tokens ?? null, cost };
+      last = { verdict: "error", reason: "unparseable: " + String(raw ?? "").replace(/\s+/g, " ").slice(0, 120) + " [finish=" + (j?.choices?.[0]?.finish_reason ?? "?") + "]", ms };
+    } catch (e) { last = { verdict: "error", reason: String(e?.message || e).slice(0, 120), ms: Date.now() - t0 }; }
+  }
+  return last;
+}
+
+Deno.serve(async (req) => {
+  const { data: rows } = await db.from("ai_bot_config").select("key,value").eq("key", "cron_secret");
+  const secret = rows?.[0]?.value;
+  if (!secret || !safeEqual(req.headers.get("x-cron-key") || "", secret)) return json({ error: "unauthorized" }, 401);
+  if (!KEY) return json({ error: "JURY_API_KEY is not set" }, 500);
+  const url = new URL(req.url), q = (k) => url.searchParams.get(k);
+  const models = (q("models") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const panel = models.length ? models : PANEL;
+
+  if (q("test") === "1") {
+    const p = `Signal: BUY · engine mode test · entry timeframe M15\nPlan (entry = 0.00): stop -0.60 ATR, TP1 = 1.5R, TP2 = 3R, break-even win rate 40%\nMarket read: {"trend":{"H4":"BULLISH","H1":"BULLISH","M15":"BULLISH"}}\nBrain flags: with H4 and H1 trend\nLast 4 H1 candles (o h l c, oldest first):\n-1.20 -0.60 -1.30 -0.70\n-0.70 -0.20 -0.80 -0.30\n-0.30 0.10 -0.40 0.00\n0.00 0.20 -0.20 0.05`;
+    return json({ ok: true, test: await Promise.all(panel.map(async (m) => ({ model: m, ...(await ask(m, p)) }))) });
+  }
+
+  if (q("report")) {
+    const all = []; for (let from = 0; ; from += 1000) {
+      const { data, error } = await db.from("ai_brain_replay").select("id,mode,net,votes").eq("run", q("report")).order("t").range(from, from + 999);
+      if (error) return json({ error: error.message }, 500); all.push(...data); if (data.length < 1000) break; }
+    return json({ ok: true, run: q("report"), panel_size: panel.length, ...report(all, panel) });
+  }
+
+  if (q("replay")) {
+    const run = q("replay"), n = Math.max(1, Math.min(20, Number(q("n")) || 10));
+    const { data: idx, error } = await db.from("ai_brain_replay").select("id,votes").eq("run", run).order("t").limit(2000);
+    if (error) return json({ error: error.message }, 500);
+    const todo = (idx || []).filter((r) => panel.some((m) => !r.votes?.[m] || r.votes[m].verdict === "error")).slice(0, n);
+    const out = [];
+    for (const { id } of todo) {
+      const { data: row } = await db.from("ai_brain_replay").select("id,prompt,votes").eq("id", id).single();
+      const miss = panel.filter((m) => !row.votes?.[m] || row.votes[m].verdict === "error");
+      const res = await Promise.all(miss.map(async (m) => [m, await ask(m, row.prompt)]));
+      const votes = { ...(row.votes || {}), ...Object.fromEntries(res) };
+      const { error: ue } = await db.from("ai_brain_replay").update({ votes, updated_at: new Date().toISOString() }).eq("id", id);
+      out.push({ id, votes: res.map(([m, v]) => `${m.split("/")[0]}:${v.verdict}${v.verdict === "error" ? "(" + v.reason + ")" : ""}`), err: ue?.message });
+      if (res.some(([, v]) => /http 402/.test(v.reason || ""))) break;   // out of credits: stop at once
+    }
+    const left = (idx || []).length - (idx || []).filter((r) => panel.every((m) => r.votes?.[m] && r.votes[m].verdict !== "error")).length - out.length;
+    return json({ ok: true, done: out.length, left_approx: Math.max(0, left), out });
+  }
+  return json({ error: "use ?test=1, ?replay=<run>&n=10 or ?report=<run>" }, 400);
+});

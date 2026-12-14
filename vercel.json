@@ -88,6 +88,16 @@
       "permanent": true
     },
     {
+      "source": "/orderflow",
+      "destination": "/chart",
+      "permanent": false
+    },
+    {
+      "source": "/km/orderflow",
+      "destination": "/km/chart",
+      "permanent": false
+    },
+    {
       "source": "/analysis",
       "destination": "/",
       "permanent": false
