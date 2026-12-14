@@ -2101,11 +2101,11 @@ header.nav2 .tools-menu a.util-btn{text-decoration:none}
 header.nav2 .nd-ico,header.nav2 .nd-sub{display:none}
 header.nav2 .nav-links > a .nd-txt{display:contents}
 header.nav2.nav-burger-mode.nav-open .nav-links{width:min(90vw,370px);gap:6px;padding-left:14px;padding-right:14px}
-header.nav2.nav-burger-mode .nav-links > a{display:flex;align-items:center;gap:14px;height:auto!important;min-height:64px;padding:10px 40px 10px 10px!important;
+header.nav2.nav-burger-mode .nav-links > a{display:flex;align-items:center;gap:14px;height:auto!important;min-height:54px;padding:6px 40px 6px 8px!important;
   border-radius:16px;background:rgba(255,255,255,.025);border:1px solid rgba(255,255,255,.055);color:#eef3f8;font-size:16.5px!important;font-weight:650!important;letter-spacing:-.01em;
   transition:transform .18s ease,background .18s ease,border-color .18s ease}
 header.nav2.nav-burger-mode .nav-links > a .nd-txt{display:flex;flex-direction:column;gap:3px;min-width:0;line-height:1.2}
-header.nav2.nav-burger-mode .nav-links > a .nd-sub{display:block;font-size:12.5px;font-weight:500;color:#8fa3b8;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.nav2.nav-burger-mode .nav-links > a .nd-sub{display:none!important}
 header.nav2.nav-burger-mode .nav-links > a .nd-ico{display:flex;flex:none;align-items:center;justify-content:center;width:42px;height:42px;border-radius:13px;
   background:linear-gradient(145deg,rgba(43,240,138,.14),rgba(43,240,138,.04));border:1px solid rgba(43,240,138,.22);color:#2bf08a}
 header.nav2.nav-burger-mode .nav-links > a .nd-ico svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
@@ -3791,6 +3791,7 @@ body[data-page="analysis"] .ad-ctx .dk-s span{font-size:11.5px;max-width:160px}
 /* ===== App shell v2 (2026-12): every page except the landing (/) gets a left sidebar on desktop and a bottom bar on phones.
    It reuses the existing #topNav (same links, same JS); the landing keeps its top menu unchanged. ===== */
 .bnav{display:none}
+body:has(#topNav.nav-open:not(.nav-closing)) .bnav{display:none!important}
 @media(min-width:1180px){
  body:not([data-page="main"]){padding-left:264px}
  body:not([data-page="main"]) header.top-nav.nav2{position:fixed!important;top:0!important;left:0!important;bottom:0!important;right:auto!important;width:264px!important;max-width:none!important;margin:0!important;
@@ -3802,7 +3803,7 @@ body[data-page="analysis"] .ad-ctx .dk-s span{font-size:11.5px;max-width:160px}
  body:not([data-page="main"]) header.nav2 .nav-links > a{display:flex!important;align-items:center;gap:12px;height:auto!important;min-height:0;padding:8px 10px!important;border-radius:11px;justify-content:flex-start;color:#aebccc;font-size:14px;font-weight:600;border:0}
  body:not([data-page="main"]) header.nav2 .nav-links > a::after{display:none}
  body:not([data-page="main"]) header.nav2 .nav-links > a .nd-txt{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
- body:not([data-page="main"]) header.nav2 .nav-links > a .nd-sub{display:block;font-size:11.5px;font-weight:500;color:#6f8399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not([data-page="main"]) header.nav2 .nav-links > a .nd-sub{display:none!important}
  body:not([data-page="main"]) header.nav2 .nav-links > a .nd-ico{display:flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(138,247,194,.08)}
  body:not([data-page="main"]) header.nav2 .nav-links > a .nd-ico svg{width:19px;height:19px}
  body:not([data-page="main"]) header.nav2 .nav-links > a:hover{background:rgba(255,255,255,.04);color:#fff}
