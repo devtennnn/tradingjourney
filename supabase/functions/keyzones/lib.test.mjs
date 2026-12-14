@@ -30,6 +30,24 @@ test("supply above price, demand below, at most 3, no overlaps", () => {
 
 test("post text has the header, bias and disclaimer", () => {
   const t = formatPost(keyZones(walk(1200)), "Fri 11 Dec");
-  assert.match(t, /KEYZONE · XAUUSD/); assert.match(t, /Bias:/); assert.match(t, /SUPPLY/); assert.match(t, /DEMAND/);
+  assert.match(t, /KEYZONE · XAUUSD/); assert.match(t, /Bias:/); assert.match(t, /RESISTANCE/); assert.match(t, /SUPPORT/); assert.doesNotMatch(t, /SUPPLY|DEMAND/);
   assert.match(t, /មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។/); assert.match(t, /https:\/\/t\.me\/aromxtrade$/);
+});
+
+test("chart card: valid SVG with candles, a line and label for every level, no Khmer", async () => {
+  const { chartSvg } = await import("./chart.mjs");
+  for (const seed of [1, 7, 42]) {
+    const h1 = walk(1200, seed), k = keyZones(h1), svg = chartSvg(k, h1, "Mon 14 Dec");
+    assert.match(svg, /^<svg[^>]+width="1080" height="760"/); assert.match(svg, /<\/svg>$/);
+    assert.match(svg, /KEYZONE · XAUUSD/); assert.match(svg, /Mon 14 Dec/);
+    assert.equal((svg.match(/stroke-width="2.4"/g) || []).length, k.supply.length + k.demand.length, "one line per level");
+    k.supply.forEach((z, i) => assert.ok(svg.includes(`>R${i + 1}<`)));
+    k.demand.forEach((z, i) => assert.ok(svg.includes(`>S${i + 1}<`)));
+    assert.ok(!/fill-opacity="0.16"/.test(svg), "no zone boxes");
+    assert.ok(!/[ក-៿]/.test(svg), "no Khmer in the picture (font has none)");
+    assert.ok(!/NaN|undefined|Infinity/.test(svg));
+  }
+  // no zones on one side still renders
+  const h1 = walk(1200), k = { ...keyZones(h1), supply: [] };
+  assert.ok(!/NaN|undefined/.test(chartSvg(k, h1, "x")));
 });

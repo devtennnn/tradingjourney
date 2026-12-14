@@ -1,4 +1,5 @@
 // KEYZONE morning post: the 3 nearest live supply zones above price, the 3 nearest live demand zones below, and the H4 / H1 bias.
+// The post shows each zone as one level (its midpoint): supply zones as Resistance R1–R3, demand zones as Support S1–S3.
 // Pure functions (no I/O) so they run the same in Deno and in node tests.
 import { zones } from "../_shared/intel/smc.mjs";
 import { analyzeTF } from "../_shared/intel/structure.mjs";
@@ -13,8 +14,8 @@ function pick(list, dist, n) {
   for (const z of [...list].sort((a, b) => dist(a) - dist(b))) {
     const hit = out.find((p) => z.bottom <= p.top && z.top >= p.bottom);
     const tag = `${z.tf} ${KINDS[z.kind]}`;
-    if (hit) { if (!hit.tags.includes(tag)) hit.tags.push(tag); continue; }
-    if (out.length < n) out.push({ top: z.top, bottom: z.bottom, tags: [tag] });
+    if (hit) { if (!hit.tags.includes(tag)) hit.tags.push(tag); hit.t = Math.min(hit.t, z.t); continue; }
+    if (out.length < n) out.push({ top: z.top, bottom: z.bottom, tags: [tag], t: z.t });
   }
   return out;
 }
@@ -36,23 +37,26 @@ export function keyZones(h1, n = 3) {
   return { price, as_of, bias, h4: t4, h1: t1, supply, demand };
 }
 
+/** the single price shown for a zone: its midpoint */
+export const level = (z) => Math.round((z.top + z.bottom) * 50) / 100;
+
 const f = (x) => Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const ICON = { BULLISH: "🟢", BEARISH: "🔴", MIXED: "⚪", RANGE: "⚪" };
 
 export function formatPost(k, dayLabel) {
-  const row = (p) => (z, i) => `${p}${i + 1}  <b>${f(z.bottom)} – ${f(z.top)}</b>  <i>${z.tags.slice(0, 3).join(", ")}</i>`;
+  const row = (p) => (z, i) => `${p}${i + 1}  <b>${f(level(z))}</b>  <i>${z.tags.slice(0, 3).join(", ")}</i>`;
   return [
     `🗝 <b>KEYZONE · XAUUSD</b> · ${dayLabel}`,
     `💰 Price: <b>${f(k.price)}</b>`,
     `🧭 Bias: <b>${k.bias}</b> ${ICON[k.bias]}  (H4 ${k.h4} · H1 ${k.h1})`,
     "",
-    "🔴 <b>SUPPLY</b>",
-    ...(k.supply.length ? k.supply.map(row("S")).reverse() : ["— គ្មាន zone ខាងលើនៅពេលនេះ"]),
+    "🔴 <b>RESISTANCE</b>",
+    ...(k.supply.length ? k.supply.map(row("R")).reverse() : ["— គ្មាន resistance ខាងលើនៅពេលនេះ"]),
     "",
-    "🟢 <b>DEMAND</b>",
-    ...(k.demand.length ? k.demand.map(row("D")) : ["— គ្មាន zone ខាងក្រោមនៅពេលនេះ"]),
+    "🟢 <b>SUPPORT</b>",
+    ...(k.demand.length ? k.demand.map(row("S")) : ["— គ្មាន support ខាងក្រោមនៅពេលនេះ"]),
     "",
-    "ℹ️ Zone ជាតំបន់យោងប៉ុណ្ណោះ មិនមែន signal ទិញ/លក់ទេ។ រង់ចាំការបញ្ជាក់នៅលើក្រាហ្វ។",
+    "ℹ️ Resistance / Support ជាកម្រិតយោងប៉ុណ្ណោះ មិនមែន signal ទិញ/លក់ទេ។ រង់ចាំការបញ្ជាក់នៅលើក្រាហ្វ។",
     "មិនមែនជាដំបូន្មានហិរញ្ញវត្ថុទេ។",
     "",
     "📢 Join: https://t.me/aromxtrade",
