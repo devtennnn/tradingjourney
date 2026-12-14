@@ -1,10 +1,13 @@
 // KEYZONE chart card: a pure function that returns an SVG string (1080 x 760). index.ts turns it into a PNG for Telegram.
-// Draws the last H1 candles, the supply (red) and demand (green) zones from keyZones(), the live price line and the bias.
+// Draws the last H1 candles, the resistance (red) and support (green) lines from keyZones() (one line per zone, at its midpoint),
+// the live price line and the bias.
 // Only Latin text: the PNG renderer has Inter fonts only (no Khmer, no colour emoji). The Khmer text stays in the caption.
+
+import { level } from "./lib.mjs";
 
 const W = 1080, H = 760;
 const C = { bg1: "#0a1a13", bg2: "#06100b", grid: "#ffffff10", line: "#23443a", text: "#eaf5ee", muted: "#8fa89a", dim: "#5f7a6c",
-  lime: "#b9f25a", up: "#2ee6a0", down: "#ff5d73", supply: "#ff5d73", demand: "#2ee6a0", gray: "#9aa7a0" };
+  lime: "#b9f25a", up: "#2ee6a0", down: "#ff5d73", res: "#ff5d73", sup: "#2ee6a0", gray: "#9aa7a0" };
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const f2 = (x) => Number(x).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const T = (x, y, s, o = {}) => `<text x="${x}" y="${y}" font-size="${o.size || 22}" font-weight="${o.w || 600}" fill="${o.fill || C.text}"${o.anchor ? ` text-anchor="${o.anchor}"` : ""}${o.ls ? ` letter-spacing="${o.ls}"` : ""}>${esc(s)}</text>`;
@@ -25,8 +28,9 @@ function spread(ys, gap, lo, hi) {
 export function chartSvg(k, h1, dayLabel, bars = 96) {
   const cs = h1.slice(-bars);
   const L = 40, Rt = 830, Tp = 168, Bt = 688; // chart box; labels live right of Rt
-  const zs = [...k.supply.map((z, i) => ({ ...z, side: "S", n: i + 1 })), ...k.demand.map((z, i) => ({ ...z, side: "D", n: i + 1 }))];
-  let lo = Math.min(...cs.map((c) => c.l), ...zs.map((z) => z.bottom), k.price), hi = Math.max(...cs.map((c) => c.h), ...zs.map((z) => z.top), k.price);
+  const zs = [...k.supply.map((z, i) => ({ ...z, side: "R", n: i + 1 })), ...k.demand.map((z, i) => ({ ...z, side: "S", n: i + 1 }))];
+  zs.forEach((z) => { z.lv = level(z); });
+  let lo = Math.min(...cs.map((c) => c.l), ...zs.map((z) => z.lv), k.price), hi = Math.max(...cs.map((c) => c.h), ...zs.map((z) => z.lv), k.price);
   const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
   const y = (p) => Tp + (hi - p) / (hi - lo) * (Bt - Tp);
   const step = (Rt - L) / cs.length, x = (i) => L + step * (i + 0.5), bw = Math.max(2, step * 0.62);
@@ -41,16 +45,15 @@ export function chartSvg(k, h1, dayLabel, bars = 96) {
   for (let i = 1; i < cs.length; i++) if (new Date((cs[i].t + 7 * 3600) * 1000).getUTCDate() !== new Date((cs[i - 1].t + 7 * 3600) * 1000).getUTCDate())
     grid += `<line x1="${(L + step * i).toFixed(1)}" x2="${(L + step * i).toFixed(1)}" y1="${Tp}" y2="${Bt}" stroke="${C.grid}" stroke-dasharray="4 6"/>`;
 
-  // zones (behind candles), labels on the right
-  let zones = "", boxes = "";
-  const ys = spread(zs.map((z) => (y(z.top) + y(z.bottom)) / 2), 30, Tp + 12, Bt - 12);
+  // resistance / support lines (behind candles), labels on the right
+  let zones = "", lines = "";
+  const ys = spread(zs.map((z) => y(z.lv)), 30, Tp + 12, Bt - 12);
   zs.forEach((z, i) => {
-    const col = z.side === "S" ? C.supply : C.demand, x0 = xt(z.t || t0), yt = y(z.top), yb = y(z.bottom), hgt = Math.max(3, yb - yt);
-    boxes += R(x0, yt - (hgt - (yb - yt)) / 2, Rt - x0, hgt, { fill: col, fo: 0.16, stroke: col, sw: 1.5, so: 0.7 });
-    const ly = ys[i];
-    zones += `<path d="M ${Rt} ${((yt + yb) / 2).toFixed(1)} L ${Rt + 10} ${ly.toFixed(1)}" stroke="${col}" stroke-opacity=".6" stroke-width="1.5" fill="none"/>`;
+    const col = z.side === "R" ? C.res : C.sup, ly0 = y(z.lv).toFixed(1), ly = ys[i];
+    lines += `<line x1="${L}" x2="${Rt}" y1="${ly0}" y2="${ly0}" stroke="${col}" stroke-width="2.4" stroke-opacity=".9"/>`;
+    zones += `<path d="M ${Rt} ${ly0} L ${Rt + 10} ${ly.toFixed(1)}" stroke="${col}" stroke-opacity=".7" stroke-width="1.5" fill="none"/>`;
     zones += R(Rt + 12, ly - 13, 40, 26, { rx: 6, fill: col, fo: 0.9 }) + T(Rt + 32, ly + 6, `${z.side}${z.n}`, { size: 16, w: 800, fill: "#06100b", anchor: "middle" });
-    zones += T(Rt + 60, ly + 7, `${f2(z.bottom)} - ${f2(z.top)}`, { size: 17, w: 600, fill: C.text });
+    zones += T(Rt + 62, ly + 7, f2(z.lv), { size: 19, w: 700, fill: C.text });
   });
 
   // candles
@@ -77,9 +80,9 @@ export function chartSvg(k, h1, dayLabel, bars = 96) {
     + T(W - 40, 94, `${dayLabel} · H1 chart · zones H4 + H1`, { size: 18, w: 500, fill: C.muted, anchor: "end" })
     + R(40, 116, bw2, 36, { rx: 18, fill: biasCol, fo: 0.15, stroke: biasCol, sw: 1.5 }) + T(40 + bw2 / 2, 140, `BIAS ${k.bias}`, { size: 17, w: 800, fill: biasCol, anchor: "middle", ls: 1 })
     + T(56 + bw2, 140, `H4 ${k.h4} · H1 ${k.h1}`, { size: 17, w: 600, fill: C.muted })
-    + `<circle cx="${W - 220}" cy="134" r="7" fill="${C.supply}"/>` + T(W - 206, 140, "Supply", { size: 17, w: 600, fill: C.muted })
-    + `<circle cx="${W - 120}" cy="134" r="7" fill="${C.demand}"/>` + T(W - 106, 140, "Demand", { size: 17, w: 600, fill: C.muted });
-  const foot = T(40, 730, "Zones are reference areas, not buy / sell signals. Not financial advice.", { size: 16, w: 500, fill: C.dim })
+    + `<circle cx="${W - 260}" cy="134" r="7" fill="${C.res}"/>` + T(W - 246, 140, "Resistance", { size: 17, w: 600, fill: C.muted })
+    + `<circle cx="${W - 125}" cy="134" r="7" fill="${C.sup}"/>` + T(W - 111, 140, "Support", { size: 17, w: 600, fill: C.muted });
+  const foot = T(40, 730, "Levels are reference areas, not buy / sell signals. Not financial advice.", { size: 16, w: 500, fill: C.dim })
     + T(W - 40, 730, "aromx.trade", { size: 18, w: 700, fill: C.lime, anchor: "end" });
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Inter">
@@ -88,7 +91,7 @@ export function chartSvg(k, h1, dayLabel, bars = 96) {
 ${R(0, 0, W, H, { fill: "url(#bg)" })}${R(1, 1, W - 2, H - 2, { stroke: C.line, sw: 2 })}
 ${head}
 ${R(L, Tp, Rt - L, Bt - Tp, { rx: 0, fill: "#000", fo: 0.18, stroke: C.line, sw: 1 })}
-<g clip-path="url(#plot)">${grid}${boxes}${candles}<g stroke="#06100b" stroke-width="4" paint-order="stroke">${ticks}</g>${price}</g>
+<g clip-path="url(#plot)">${grid}${lines}${candles}<g stroke="#06100b" stroke-width="4" paint-order="stroke">${ticks}</g>${price}</g>
 ${zones}
 ${foot}
 </svg>`;
