@@ -25,6 +25,7 @@ APP = [
     ("index",    "/",         "main",     'id="heroH1"'),
     ("journey",  "/journey",  "journey",  'id="jrIntroH"'),
     ("news",     "/news",     "news",     'id="nwIntroH"'),
+    ("analysis", "/analysis", "analysis", 'id="anH1"'),   # AI Desk: bot signals + AI vote badge (restored 2026-12-14)
     ("pricing",  "/pricing",  "pricing",  'data-i18n-html="prH1"'),
     ("refer",    "/refer",    "refer",    'id="rfH"'),
     ("profile",  "/profile",  "profile",  'id="pfH"'),   # private account page: noindex, not in the sitemap
@@ -178,7 +179,7 @@ def translations(src):
          "process.stdout.write(JSON.stringify(new Function('return '+s.slice(a+10,b+2))()));"
     return json.loads(subprocess.run(["node", "-e", js], input=src, capture_output=True, text=True, check=True).stdout)
 
-KM_PATHS = ["/chart", "/journey", "/news", "/refer", "/profile", "/course", "/replay", "/orderflow", "/rates", "/pricing", "/about", "/methodology", "/track-record", "/risk"]
+KM_PATHS = ["/chart", "/journey", "/news", "/analysis", "/refer", "/profile", "/course", "/replay", "/orderflow", "/rates", "/pricing", "/about", "/methodology", "/track-record", "/risk"]
 
 def markup_only(s, fn):
     """Apply fn to the HTML outside <script> and <style> blocks."""
@@ -611,7 +612,7 @@ def trust_page(name, lang):
 <body>
 <header class="top"><div class="in">
 <a class="brand" href="{L("/", lang)}"><img src="/icons/icon-192.png" alt="" width="28" height="28">AROM TRADE</a>
-<nav aria-label="AROM TRADE"><a href="{L("/journey", lang)}">{ui["journal"]}</a><a href="{L("/pricing", lang)}">{ui["pricing"]}</a><a class="lang" href="{L(path, other)}" hreflang="{other}" lang="{other}">{ui["other"]}</a></nav>
+<nav aria-label="AROM TRADE"><a href="{L("/journey", lang)}">{ui["journal"]}</a><a href="{L("/analysis", lang)}">{ui["desk"]}</a><a href="{L("/pricing", lang)}">{ui["pricing"]}</a><a class="lang" href="{L(path, other)}" hreflang="{other}" lang="{other}">{ui["other"]}</a></nav>
 </div></header>
 <main>
 <h1>{ESC(c["h1"])}</h1>
