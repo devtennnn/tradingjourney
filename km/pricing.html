@@ -3787,6 +3787,55 @@ body[data-page="analysis"] .ad-ctx .dk-s span{font-size:11.5px;max-width:160px}
   .ad-det{padding:0 12px 14px}.ad-det .ad-lv{grid-template-columns:repeat(3,minmax(0,1fr))}
   .ad-row .ad-act{max-width:none}
 }
+
+/* ===== App shell v2 (2026-12): every page except the landing (/) gets a left sidebar on desktop and a bottom bar on phones.
+   It reuses the existing #topNav (same links, same JS); the landing keeps its top menu unchanged. ===== */
+.bnav{display:none}
+@media(min-width:1180px){
+ body:not([data-page="main"]){padding-left:264px}
+ body:not([data-page="main"]) header.top-nav.nav2{position:fixed!important;top:0!important;left:0!important;bottom:0!important;right:auto!important;width:264px!important;max-width:none!important;margin:0!important;
+  display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:14px!important;padding:20px 14px 16px!important;border-radius:0!important;border:0!important;border-right:1px solid rgba(138,247,194,.1)!important;
+  background:#030817!important;box-shadow:none!important;overflow:hidden;z-index:60;transform:none!important;backdrop-filter:none!important}
+ body:not([data-page="main"]) header.nav2 .nav-left{padding:0 8px 6px}
+ body:not([data-page="main"]) header.nav2 .brand-sub{display:block!important}
+ body:not([data-page="main"]) header.nav2 .nav-links{display:flex!important;flex-direction:column;align-items:stretch;gap:2px;justify-self:auto;width:100%;flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;margin-right:-6px;padding-right:6px}
+ body:not([data-page="main"]) header.nav2 .nav-links > a{display:flex!important;align-items:center;gap:12px;height:auto!important;min-height:0;padding:8px 10px!important;border-radius:11px;justify-content:flex-start;color:#aebccc;font-size:14px;font-weight:600;border:0}
+ body:not([data-page="main"]) header.nav2 .nav-links > a::after{display:none}
+ body:not([data-page="main"]) header.nav2 .nav-links > a .nd-txt{display:flex;flex-direction:column;gap:1px;min-width:0;line-height:1.25}
+ body:not([data-page="main"]) header.nav2 .nav-links > a .nd-sub{display:block;font-size:11.5px;font-weight:500;color:#6f8399;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ body:not([data-page="main"]) header.nav2 .nav-links > a .nd-ico{display:flex;flex:none;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.03);border:1px solid rgba(138,247,194,.08)}
+ body:not([data-page="main"]) header.nav2 .nav-links > a .nd-ico svg{width:19px;height:19px}
+ body:not([data-page="main"]) header.nav2 .nav-links > a:hover{background:rgba(255,255,255,.04);color:#fff}
+ body:not([data-page="main"]) header.nav2 .nav-links > a.on{background:rgba(43,240,138,.09);color:#fff;box-shadow:inset 3px 0 0 #2bf08a}
+ body:not([data-page="main"]) header.nav2 .nav-links > a.on .nd-ico{border-color:rgba(43,240,138,.35);background:rgba(43,240,138,.08)}
+ body:not([data-page="main"]) header.nav2 .nav-links > a.nl-pf{display:flex!important}
+ body:not([data-page="main"]) header.nav2 .nl-ind,body:not([data-page="main"]) header.nav2 .nl-tools-btn,body:not([data-page="main"]) header.nav2 .nav-burger,body:not([data-page="main"]) header.nav2 .nd-top,body:not([data-page="main"]) header.nav2 .nav-scrim{display:none!important}
+ body:not([data-page="main"]) header.nav2 .nd-head{display:block!important;padding:14px 10px 6px;font-size:10.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#5f7389}
+ body:not([data-page="main"]) header.nav2 .nav-links > .nd-head:first-of-type{padding-top:0}
+ body:not([data-page="main"]) header.nav2 .nl-tools{position:static}
+ body:not([data-page="main"]) header.nav2 .tools-menu{position:static!important;transform:none!important;opacity:1!important;visibility:visible!important;pointer-events:auto!important;display:flex!important;flex-direction:column;gap:2px;min-width:0;padding:0!important;background:transparent!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+ body:not([data-page="main"]) header.nav2 .tools-menu .util-btn{height:38px;padding:0 10px;font-size:13.5px;color:#aebccc;background:transparent;border:0}
+ body:not([data-page="main"]) header.nav2 .tools-menu .util-btn svg{width:18px;height:18px}
+ body:not([data-page="main"]) header.nav2 .tools-menu .util-btn:hover{background:rgba(255,255,255,.04);color:#fff}
+ body:not([data-page="main"]) header.nav2 .nav-util{display:flex!important;align-items:center;justify-content:space-between;gap:8px;padding:12px 4px 0;margin-top:auto;border-top:1px solid rgba(138,247,194,.08)}
+ body:not([data-page="main"]) header.nav2 .nav-util .nd-head{padding:0!important}
+ body:not([data-page="main"]) header.nav2 .action-group{display:flex!important;flex-wrap:wrap;align-items:center;gap:8px}
+ body:not([data-page="main"]) header.nav2 .action-group > .btn,body:not([data-page="main"]) header.nav2 .nav-signin{flex:1 1 100%;justify-content:center}
+ body:not([data-page="main"]) header.nav2 .auth-chip{flex:1 1 100%;display:flex;align-items:center;gap:8px;min-width:0}
+ body:not([data-page="main"]) header.nav2 .auth-chip-mail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+ body:not([data-page="main"]) header.nav2 .kbd{display:none}
+}
+@media(max-width:1179.98px){
+ body:not([data-page="main"]) .bnav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;left:0;right:0;bottom:0;z-index:58;padding:7px 6px calc(7px + env(safe-area-inset-bottom));background:rgba(3,8,23,.96);border-top:1px solid rgba(138,247,194,.12);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+ body:not([data-page="main"]) .bnav a,body:not([data-page="main"]) .bnav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;border:0;background:none;color:#8fa3b8;font:600 10.5px/1.2 Inter,"Kantumruy Pro",sans-serif;text-decoration:none;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ body:not([data-page="main"]) .bnav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+ body:not([data-page="main"]) .bnav .on{color:#2bf08a}
+ body:not([data-page="main"]) .bnav .bn-add i{width:46px;height:46px;margin-top:-24px;border-radius:15px;background:#2bf08a;color:#03140b;display:grid;place-items:center;box-shadow:0 8px 22px rgba(43,240,138,.35)}
+ body:not([data-page="main"]) .bnav .bn-add i svg{stroke-width:2.4}
+ body:not([data-page="main"]){padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+ body:not([data-page="main"]) .hb-fab{bottom:calc(84px + env(safe-area-inset-bottom))}
+ body:not([data-page="main"]) #addTop{display:none!important}
+}
 </style>
 </head>
 <body data-page="pricing"><svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="aromIcoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5dffb0"/><stop offset="1" stop-color="#ffd76a"/></linearGradient></defs></svg>
@@ -3904,6 +3953,7 @@ body[data-page="analysis"] .ad-ctx .dk-s span{font-size:11.5px;max-width:160px}
     <button type="button" class="nav-burger" id="navBurger" aria-label="Menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
   </div>
 </header>
+<nav class="bnav" id="bnav" aria-label="App"><a href="/km/" data-bn="main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg><span data-i18n="nlOverview">ទិដ្ឋភាពទូទៅ</span></a><a href="/km/journey" data-bn="journey"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg><span data-i18n="nlJournal">ដំណើរ</span></a><button type="button" class="bn-add" id="bnAdd"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></i><span data-i18n="addTrade">បន្ថែម Trade</span></button><a href="/km/analysis" data-bn="analysis"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M12 5a3 3 0 1 1 5.997.125 4 4 0 0 1 2.526 5.77 4 4 0 0 1-.556 6.588A4 4 0 1 1 12 18Z"/><path d="M12 5v13"/></svg><span data-i18n="nlDesk">តុ AI</span></a><a href="/km/chart" data-bn="chart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M9 5v4"/><rect x="7" y="9" width="4" height="6" rx="1"/><path d="M9 15v2"/><path d="M17 3v2"/><rect x="15" y="5" width="4" height="8" rx="1"/><path d="M17 13v3"/></svg><span data-i18n="chNav">ក្រាហ្វ</span></a></nav>
 
 <!-- Live market prices: AROM cards fed by /api/quotes (real futures quotes; nothing generated by this site) -->
 <section class="mq" id="mktStrip" aria-label="Live market prices">
@@ -7348,6 +7398,7 @@ $('tradesBody').addEventListener('click', async e => {
 });
 
 ['addTop','addTrade'].forEach(i => $(i).onclick = () => openTrade());
+if($('bnAdd')){ $('bnAdd').onclick = () => openTrade(); document.querySelectorAll('#bnav [data-bn]').forEach(x => x.classList.toggle('on', x.dataset.bn === document.body.dataset.page)); }
 ['closeTrade','cancelTrade'].forEach(i => $(i).onclick = () => close('tradeModal'));
 $('closeLightboxBtn').onclick = () => close('lightboxModal');
 
@@ -14330,6 +14381,7 @@ function fitNav(){
   const nav = $('topNav'); if(!nav) return;
   const wasOpen = nav.classList.contains('nav-open');
   nav.classList.remove('nav-burger-mode');
+  if(document.body.dataset.page !== 'main' && window.innerWidth >= 1180){ navSpyPaint(); return; }   // app shell: the menu is the left sidebar
   if(window.innerWidth <= 1060){ nav.classList.add('nav-burger-mode'); navSpyPaint(); return; }
   const links = $('navLinks'), util = nav.querySelector('.nav-util'), act = nav.querySelector('.action-group'), left = nav.querySelector('.nav-left');
   const l = links.getBoundingClientRect(), u = util.getBoundingClientRect(), a = act.getBoundingClientRect(), b = left.getBoundingClientRect();
