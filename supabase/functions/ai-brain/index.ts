@@ -7,9 +7,12 @@
 //   GET ?replay=<run>&n=10      votes for the next n rows of that run that still miss a model's vote (sequential calls only)
 //   GET ?report=<run>           the comparison (all signals vs approved 3/5, 4/5, 5/5; each model's take vs skip; tokens; cost)
 //   GET ?test=1                 one row-free prompt to every model: checks the ids and the answer format. Writes nothing.
+//   GET ?live=1                 (cron) the panel votes on gold signals the bot POSTED in the last 3 h that have no vote yet (max 3 per call),
+//                               reading only candles closed by the signal time. Stored in public.ai_brain_live; the AI Desk shows it as an
+//                               information badge ("AI 3/5") next to the signal. It never blocks, changes or delays a signal.
 // Optional &models=a,b,c overrides the panel (gateway model ids). Model names never reach the app.
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { PANEL_SYS, parseVote, report } from "./brain.mjs";
+import { PANEL_SYS, parseVote, report, marketRead, panelPrompt, consensus } from "./brain.mjs";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const json = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "Content-Type": "application/json" } });
@@ -40,6 +43,39 @@ async function ask(model, prompt) {
   return last;
 }
 
+const SITE = (Deno.env.get("SITE_URL") || "https://aromx.trade").replace(/\/$/, "");
+async function feed(tf) {
+  try { const r = await fetch(`${SITE}/api/candles?symbol=XAUUSD&tf=${tf}`, { signal: AbortSignal.timeout(20000) }); const j = await r.json().catch(() => null);
+    return r.ok && Array.isArray(j?.candles) ? j.candles : null; } catch (_) { return null; }
+}
+async function live() {
+  const since = Math.floor(Date.now() / 1000) - 3 * 3600;
+  const { data: sigs, error } = await db.from("ai_signals").select("id,t,side,entry,sl,tp1,tp2,mode").eq("symbol", "XAUUSD")
+    .not("tg_message_id", "is", null).gte("t", since).order("t", { ascending: false }).limit(10);
+  if (error) return json({ error: error.message }, 500);
+  if (!sigs?.length) return json({ ok: true, done: 0 });
+  const { data: have } = await db.from("ai_brain_live").select("signal_id").in("signal_id", sigs.map((s) => s.id));
+  const seen = new Set((have || []).map((h) => h.signal_id)), todo = sigs.filter((s) => !seen.has(s.id)).slice(0, 3);
+  if (!todo.length) return json({ ok: true, done: 0 });
+  const [h1all, m15all] = await Promise.all([feed(60), feed(15)]);
+  if (!h1all || !m15all) return json({ error: "no_data" }, 502);
+  const out = [];
+  for (const s of todo) {
+    // only candles that had closed when the signal fired (t = the signal candle's close)
+    const h1 = h1all.filter((b) => b.t + 3600 <= s.t), m15 = m15all.filter((b) => b.t + 900 <= s.t);
+    const base = String(s.mode || "").startsWith("swing") ? 3600 : String(s.mode) === "m5" ? 300 : 900;
+    const sig = { side: s.side, entry: +s.entry, sl: +s.sl, tp1: +s.tp1, tp2: s.tp2 == null ? null : +s.tp2, t: s.t, mode: s.mode, tf: base };
+    const read = marketRead(h1, m15, sig);
+    if (!read) { await db.from("ai_brain_live").insert({ signal_id: s.id, votes: {}, takes: null, answered: 0, note: "no read" }); out.push({ id: s.id, note: "no read" }); continue; }
+    const prompt = panelPrompt(read, h1, m15, sig.entry);
+    const votes = Object.fromEntries(await Promise.all(PANEL.map(async (m) => [m, await ask(m, prompt)])));
+    const c = consensus(votes, 3);
+    const { error: ie } = await db.from("ai_brain_live").insert({ signal_id: s.id, votes, takes: c.takes, answered: c.valid, avg_p: c.avg_p });
+    out.push({ id: s.id, takes: c.takes, answered: c.valid, err: ie?.message });
+  }
+  return json({ ok: true, done: out.length, out });
+}
+
 Deno.serve(async (req) => {
   const { data: rows } = await db.from("ai_bot_config").select("key,value").eq("key", "cron_secret");
   const secret = rows?.[0]?.value;
@@ -49,6 +85,7 @@ Deno.serve(async (req) => {
   const models = (q("models") || "").split(",").map((s) => s.trim()).filter(Boolean);
   const panel = models.length ? models : PANEL;
 
+  if (q("live") === "1") return await live();
   if (q("test") === "1") {
     const p = `Signal: BUY · engine mode test · entry timeframe M15\nPlan (entry = 0.00): stop -0.60 ATR, TP1 = 1.5R, TP2 = 3R, break-even win rate 40%\nMarket read: {"trend":{"H4":"BULLISH","H1":"BULLISH","M15":"BULLISH"}}\nBrain flags: with H4 and H1 trend\nLast 4 H1 candles (o h l c, oldest first):\n-1.20 -0.60 -1.30 -0.70\n-0.70 -0.20 -0.80 -0.30\n-0.30 0.10 -0.40 0.00\n0.00 0.20 -0.20 0.05`;
     return json({ ok: true, test: await Promise.all(panel.map(async (m) => ({ model: m, ...(await ask(m, p)) }))) });
