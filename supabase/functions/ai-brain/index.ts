@@ -7,7 +7,7 @@
 //   GET ?replay=<run>&n=10      votes for the next n rows of that run that still miss a model's vote (sequential calls only)
 //   GET ?report=<run>           the comparison (all signals vs approved 3/5, 4/5, 5/5; each model's take vs skip; tokens; cost)
 //   GET ?test=1                 one row-free prompt to every model: checks the ids and the answer format. Writes nothing.
-//   GET ?live=1                 (cron) the panel votes on gold signals the bot POSTED in the last 3 h that have no vote yet (max 3 per call),
+//   GET ?live=1                 (cron) the panel votes on gold signals the bot POSTED in the last 48 h that have no vote yet (max 3 per call),
 //                               reading only candles closed by the signal time. Stored in public.ai_brain_live; the AI Desk shows it as an
 //                               information badge ("AI 3/5") next to the signal. It never blocks, changes or delays a signal.
 // Optional &models=a,b,c overrides the panel (gateway model ids). Model names never reach the app.
@@ -49,7 +49,7 @@ async function feed(tf) {
     return r.ok && Array.isArray(j?.candles) ? j.candles : null; } catch (_) { return null; }
 }
 async function live() {
-  const since = Math.floor(Date.now() / 1000) - 3 * 3600;
+  const since = Math.floor(Date.now() / 1000) - 48 * 3600;   // same 48 h as the AI Desk feed
   const { data: sigs, error } = await db.from("ai_signals").select("id,t,side,entry,sl,tp1,tp2,mode").eq("symbol", "XAUUSD")
     .not("tg_message_id", "is", null).gte("t", since).order("t", { ascending: false }).limit(10);
   if (error) return json({ error: error.message }, 500);
