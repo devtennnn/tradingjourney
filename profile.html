@@ -1841,6 +1841,7 @@ tbody tr:hover{background:#ffffff05}
   padding:12px;display:grid;place-items:center;margin-top:10px;
 }
 .summary-canvas-wrap canvas{max-width:100%;max-height:68vh;width:auto;height:auto;border-radius:10px;display:block}
+.summary-canvas-wrap canvas[height="1920"]{max-height:52vh}
 .sum-bg-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
 .sum-crop{display:flex;gap:10px 14px;align-items:center;flex-wrap:wrap;margin-top:8px;padding:8px 12px;border:1px dashed var(--line);border-radius:10px;font-size:12.5px;color:var(--muted)}
 .sum-crop[hidden]{display:none}
@@ -4883,7 +4884,7 @@ body:has(#topNav.nav-open:not(.nav-closing)) .bnav{display:none!important}
 
 <!-- Trade History Table -->
 <header class="pg-intro jr jr-hero"><div class="jr-hero-txt"><h2 id="jrIntroH" data-i18n-html="jrIntroH"><span class="jr-g">Your</span> <em>trading</em> <span class="jr-w">journal</span><em>.</em></h2><p data-i18n="jrIntroP">Log every trade with its screenshot and see what is working: win rate, profit factor, R multiples and your best sessions. Free, private and synced to the cloud.</p></div>
-  <div class="jr-hero-act"><button type="button" class="btn" id="jrAdd"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addTrade">Add Trade</span></button><button type="button" class="btn secondary" id="jrNote"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addNote">Note</span></button></div>
+  <div class="jr-hero-act"><button type="button" class="btn" id="jrAdd"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addTrade">Add Trade</span></button><button type="button" class="btn secondary" id="jrNote"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addNote">Note</span></button><button type="button" class="btn secondary" id="jrShare"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span data-i18n="jrShare">Share</span></button></div>
 </header>
 <section class="pg-main pg-jr jr-kpis" id="jrKpis">
   <div class="jr-k jr-k-net"><small data-i18n="jkNet">Net P/L</small><strong id="jrkNet">$0.00</strong><span id="jrkNetF"></span></div>
@@ -5248,7 +5249,7 @@ body:has(#topNav.nav-open:not(.nav-closing)) .bnav{display:none!important}
     </div>
     <div class="sum-bg-row" id="sumThemeRow">
       <span class="hint" data-i18n="sumTheme">Card style:</span>
-      <div class="seg" id="sumThemeSeg"><button type="button" data-th="poster" data-i18n="sumThPoster">Poster</button><button type="button" data-th="calendar" data-i18n="sumThCal">Calendar</button><button type="button" data-th="dash" data-i18n="sumThDash">Dashboard</button></div>
+      <div class="seg" id="sumThemeSeg"><button type="button" data-th="poster" data-i18n="sumThPoster">Poster</button><button type="button" data-th="calendar" data-i18n="sumThCal">Calendar</button><button type="button" data-th="dash" data-i18n="sumThDash">Dashboard</button><button type="button" data-th="story" data-i18n="sumThStory">Story</button></div>
     </div>
     <div class="sum-bg-row" id="sumMonthNav" hidden>
       <span class="hint" data-i18n="sumMonth">Month:</span>
@@ -5954,7 +5955,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgDef:"Default",sumBgMine:"My photo",sumBgFreeHint:"Phnom Penh and Angkor Wat are free. Your own photo is for Premium members.",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"Share",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgDef:"Default",sumBgMine:"My photo",sumBgFreeHint:"Phnom Penh and Angkor Wat are free. Your own photo is for Premium members.",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -6028,7 +6029,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgDef:"ដើម",sumBgMine:"រូបរបស់ខ្ញុំ",sumBgFreeHint:"រូបភ្នំពេញ និងអង្គរវត្ត ប្រើបានឥតគិតថ្លៃ។ រូបផ្ទាល់ខ្លួន សម្រាប់សមាជិក Premium។",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"ចែករំលែក",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgDef:"ដើម",sumBgMine:"រូបរបស់ខ្ញុំ",sumBgFreeHint:"រូបភ្នំពេញ និងអង្គរវត្ត ប្រើបានឥតគិតថ្លៃ។ រូបផ្ទាល់ខ្លួន សម្រាប់សមាជិក Premium។",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -7309,6 +7310,7 @@ if($('jrTabs')){
   jrTab(jt, false);
   $('jrAdd').onclick = () => $('addTrade').click();
   $('jrNote').onclick = () => $('addNote').click();
+  $('jrShare').onclick = () => { summaryPeriod = '7d'; [...$('summaryPeriodSeg').children].forEach(x => x.classList.toggle('on', x.dataset.sp === '7d')); sumTheme = 'story'; $('summaryCardBtn').click(); };
 }
 
 $('screenshotDropzone').onclick = () => { if(needPremium()) return; $('imgUploadFile').click(); };
@@ -7619,7 +7621,7 @@ function sumUserName(){
   return (P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '')).toUpperCase();
 }
 /* Summary card themes: poster (picture background), calendar (one month, dark), dashboard (light). One trade always uses the poster. */
-let sumTheme = (() => { try{ const v = localStorage.getItem('aromSumTheme'); return ['poster','calendar','dash'].includes(v) ? v : 'poster'; }catch(e){ return 'poster'; } })();
+let sumTheme = (() => { try{ const v = localStorage.getItem('aromSumTheme'); return ['poster','calendar','dash','story'].includes(v) ? v : 'poster'; }catch(e){ return 'poster'; } })();
 let sumCalY = new Date().getFullYear(), sumCalM = new Date().getMonth();
 const SUM_MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 function sumUi(){
@@ -7644,9 +7646,9 @@ function drawSummaryCanvas(){
   if(!sumSerifAsk && document.fonts && document.fonts.load){ sumSerifAsk = true;
     document.fonts.load(SUM_SERIF(40)).then(() => drawSummaryCanvas()).catch(() => {}); }
   const th = summaryTrade ? 'poster' : sumTheme;
-  const size = th === 'calendar' ? [1200, 1500] : [1600, 900];
+  const size = th === 'calendar' ? [1200, 1500] : th === 'story' ? [1080, 1920] : [1600, 900];
   if(cv.width !== size[0] || cv.height !== size[1]){ cv.width = size[0]; cv.height = size[1]; }
-  if(th === 'calendar') sumDrawCal(cv); else if(th === 'dash') sumDrawDash(cv); else sumDrawPoster(cv);
+  if(th === 'calendar') sumDrawCal(cv); else if(th === 'dash') sumDrawDash(cv); else if(th === 'story') sumDrawStory(cv); else sumDrawPoster(cv);
 }
 const sumShort = v => { const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; return sg + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? (a / 1e3).toFixed(1) + 'K' : a >= 1e3 ? (a / 1e3).toFixed(2) + 'K' : a.toFixed(a % 1 ? 2 : 0)); };
 function sumDrawCal(cv){
@@ -7864,6 +7866,92 @@ function sumDrawPoster(cv){
   ctx.textAlign = 'left'; sp('AROMX.TRADE', P, H - 66, 4);
   ctx.textAlign = 'right'; sp(`MEMBER SINCE ${yr}  ·  ${plan}`, W - P, H - 66, 4);
   ctx.shadowBlur = 0; ctx.shadowColor = 'transparent';
+}
+
+/* Story card (1080x1920) for TikTok / Facebook / Instagram stories: win rate, R and the days of the period, with the AROM link */
+function sumDrawStory(cv){
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, P = 84, KM = S.lang === 'km';
+  const l = getSummaryTrades(), c = calc(l);
+  const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
+  const UP = '#2bf08a', DN = '#ff6b86', FG = '#ffffff', MU = 'rgba(214,226,238,.66)', LINE = 'rgba(138,247,194,.16)';
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(!KM && ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
+  const fit = (txt, w, px, min, wt) => { let f = px; ctx.font = F(wt, f); while(ctx.measureText(txt).width > w && f > min){ f -= 2; ctx.font = F(wt, f); } };
+  // background
+  ctx.clearRect(0, 0, W, H);
+  if(sumBgCover(ctx, W, H)){ const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,4,18,.55)'); g.addColorStop(.35, 'rgba(0,4,18,.78)'); g.addColorStop(1, 'rgba(0,4,18,.94)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  else {
+    let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#04140e'); g.addColorStop(.5, '#000412'); g.addColorStop(1, '#030a18'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .8, H * .2, 0, W * .8, H * .2, 760); g.addColorStop(0, 'rgba(43,240,138,.26)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .1, H * .9, 0, W * .1, H * .9, 620); g.addColorStop(0, 'rgba(43,240,138,.12)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(138,247,194,.05)'; ctx.lineWidth = 1;
+    for(let x = 0; x <= W; x += 90){ ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+    for(let y = 0; y <= H; y += 90){ ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  }
+  ctx.strokeStyle = 'rgba(138,247,194,.22)'; ctx.lineWidth = 2; rr(36, 36, W - 72, H - 72, 40); ctx.stroke();
+  ctx.textBaseline = 'alphabetic';
+  // brand
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(900, 52); ctx.fillText('AROM', P, 168);
+  ctx.fillStyle = UP; ctx.fillText('TRADE', P + ctx.measureText('AROM ').width, 168);
+  ctx.fillStyle = MU; ctx.font = F(700, 22); sp('TRADING JOURNEY', P, 206, 6);
+  // period chip
+  const pLbl = summaryPeriod === 'month' ? (KM ? 'ខែនេះ' : 'THIS MONTH') : summaryPeriod === '7d' ? (KM ? '7 ថ្ងៃចុងក្រោយ' : 'LAST 7 DAYS') : (KM ? 'ទាំងអស់' : 'ALL TIME');
+  ctx.font = F(800, 24); const cw0 = ctx.measureText(pLbl).width + (KM ? 0 : pLbl.length * 3) + 48;
+  rr(W - P - cw0, 128, cw0, 54, 27); ctx.fillStyle = 'rgba(43,240,138,.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(43,240,138,.5)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = UP; ctx.textAlign = 'center'; sp(pLbl, W - P - cw0 / 2, 164, 3);
+  // headline
+  ctx.textAlign = 'left'; ctx.fillStyle = FG;
+  const h1 = KM ? 'ដំណើរជួញដូររបស់ខ្ញុំ' : 'My trading', h2 = KM ? '' : 'journey.';
+  if(KM){ fit(h1, W - 2 * P, 92, 50, 800); ctx.fillText(h1, P, 380); }
+  else { ctx.font = F(800, 104); ctx.fillText(h1, P, 360); ctx.font = SUM_SERIF(118); ctx.fillStyle = UP; ctx.fillText(h2, P, 470); }
+  ctx.fillStyle = MU; ctx.font = F(600, 30); ctx.fillText(sumUserName(), P, KM ? 470 : 540);
+  // win rate hero
+  const y0 = 640; rr(P, y0, W - 2 * P, 420, 36); ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = MU; ctx.font = F(800, 26); sp(KM ? 'អត្រាឈ្នះ' : 'WIN RATE', P + 48, y0 + 84, 5);
+  const wr = c.n ? c.wr.toFixed(c.wr % 1 ? 1 : 0) + '%' : '—';
+  ctx.fillStyle = c.n ? (c.wr >= 50 ? UP : FG) : FG; fit(wr, 520, 210, 120, 900); ctx.fillText(wr, P + 40, y0 + 290);
+  // net P&L at the top right of the box, hidden in privacy mode
+  if(c.n){ const nt = (c.net > 0 ? '+' : c.net < 0 ? '−' : '') + '$' + Math.abs(c.net).toLocaleString('en-US', {maximumFractionDigits: 2});
+    ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(800, 22); sp('NET P&L', W - P - 48, y0 + 84, 4);
+    ctx.fillStyle = c.net > 0 ? UP : c.net < 0 ? DN : FG; fit(nt, 300, 54, 28, 900);
+    ctx.filter = PRIV ? 'blur(14px)' : 'none'; ctx.fillText(nt, W - P - 48, y0 + 150); ctx.filter = 'none'; ctx.textAlign = 'left'; }
+  ctx.fillStyle = MU; ctx.font = F(600, 32);
+  ctx.fillText(KM ? `ឈ្នះ ${c.winsN}  ·  ចាញ់ ${c.lossN}  ·  សរុប ${c.n}` : `${c.winsN} wins  ·  ${c.lossN} losses  ·  ${c.n} trades`, P + 48, y0 + 362);
+  // 3 tiles
+  const rs = l.filter(x => x.rmultiple != null), sumR = rs.reduce((a, x) => a + x.rmultiple, 0);
+  const tiles = [
+    [KM ? 'R សរុប' : 'TOTAL R', rs.length ? (sumR > 0 ? '+' : '') + sumR.toFixed(2) + 'R' : '—', rs.length ? (sumR > 0 ? UP : sumR < 0 ? DN : FG) : FG],
+    [KM ? 'R មធ្យម' : 'AVG R', c.avgR == null ? '—' : (c.avgR > 0 ? '+' : '') + c.avgR.toFixed(2) + 'R', FG],
+    ['PROFIT FACTOR', c.pf == null ? '—' : c.pf === Infinity ? '∞' : c.pf.toFixed(2), FG]
+  ];
+  const ty = y0 + 460, gap = 22, tw = (W - 2 * P - 2 * gap) / 3;
+  tiles.forEach(([lb, v, col], i) => { const x = P + i * (tw + gap);
+    rr(x, ty, tw, 210, 28); ctx.fillStyle = 'rgba(255,255,255,.035)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = MU; fit(lb, tw - 56, 22, 14, 800); sp(lb, x + 28, ty + 64, 3);
+    ctx.fillStyle = col; fit(v, tw - 56, 64, 30, 900); ctx.fillText(v, x + 28, ty + 160); });
+  // day strip: one square per day with trades (green = up day, red = down day)
+  const days = {}; l.forEach(x => { days[x.date] = (days[x.date] || 0) + (+x.pl || 0); });
+  const n = summaryPeriod === 'month' ? new Date().getDate() : summaryPeriod === '7d' ? 7 : 0;
+  const sy = ty + 300;
+  if(n){
+    ctx.fillStyle = MU; ctx.font = F(800, 24); sp(KM ? 'ថ្ងៃដែលបានជួញដូរ' : 'TRADING DAYS', P, sy, 5);
+    const cols = n <= 7 ? 7 : 16, sq = Math.min(110, (W - 2 * P - (cols - 1) * 14) / cols), dd = new Date();
+    for(let i = 0; i < n; i++){
+      const d = new Date(dd); d.setDate(dd.getDate() - (summaryPeriod === '7d' ? 6 - i : n - 1 - i)); const k = ymd(d), v = days[k];
+      const x = P + (i % cols) * (sq + 14), y = sy + 30 + Math.floor(i / cols) * (sq + 14);
+      rr(x, y, sq, sq, 18); ctx.fillStyle = v == null ? 'rgba(255,255,255,.05)' : v > 0 ? 'rgba(43,240,138,.85)' : v < 0 ? 'rgba(255,107,134,.85)' : 'rgba(255,255,255,.4)'; ctx.fill();
+      ctx.fillStyle = v == null ? 'rgba(214,226,238,.4)' : '#000412'; ctx.textAlign = 'center'; ctx.font = F(800, Math.round(sq * .3)); ctx.fillText(String(d.getDate()), x + sq / 2, y + sq * .62); ctx.textAlign = 'left';
+    }
+  }
+  // footer: call to action + link
+  const fy = H - 290; ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, fy); ctx.lineTo(W - P, fy); ctx.stroke();
+  ctx.fillStyle = FG; ctx.font = F(800, 38); ctx.fillText(KM ? 'កត់ត្រាការជួញដូររបស់អ្នក ឥតគិតថ្លៃ' : 'Journal your trades for free', P, fy + 82);
+  const link = sumQrUrl().replace('https://', '').replace(/\/$/, '');
+  rr(P, fy + 116, W - 2 * P, 84, 42); ctx.fillStyle = UP; ctx.fill();
+  ctx.fillStyle = '#000412'; ctx.textAlign = 'center'; fit(link, W - 2 * P - 60, 40, 24, 900); ctx.fillText(link, W / 2, fy + 172);
+  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(214,226,238,.45)'; ctx.font = F(500, 20);
+  ctx.fillText(KM ? 'លទ្ធផលកន្លងមក មិនធានាលទ្ធផលអនាគតទេ' : 'Past results do not guarantee future results', W / 2, H - 70);
+  ctx.textAlign = 'left';
 }
 
 function sumMode(){ sumUi(); }
