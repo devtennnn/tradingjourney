@@ -4,3 +4,6 @@ setup/*.csv
 *.backup.csv
 __pycache__/
 aurum/web/out/
+
+# test screenshots must not land in the repo root
+/*.png
