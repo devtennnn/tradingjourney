@@ -1800,6 +1800,13 @@ tbody tr:hover{background:#ffffff05}
 .sub-title:first-of-type{margin-top:0}
 
 /* Modals */
+#snowFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
+#snowTg{position:fixed;left:16px;bottom:16px;z-index:86;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(138,247,194,.3);background:rgba(3,8,23,.82);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
+#snowTg svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round}
+#snowTg.off{opacity:.5}#snowTg.off svg{stroke:#8fa3b8}
+@media(min-width:1180px){body:not([data-page="main"]) #snowTg{left:280px}}
+@media(max-width:1179.98px){#snowTg{bottom:calc(78px + env(safe-area-inset-bottom))}}
+body:has(#topNav.nav-open) #snowTg{display:none}
 .modal-backdrop{
   position:fixed;inset:0;background:rgba(0,0,0,.76);display:none;
   place-items:center;padding:18px;z-index:100;backdrop-filter:blur(5px);
@@ -3612,6 +3619,8 @@ body[data-page="journey"] #secJournal td{font-size:13px}
   body[data-page="journey"] .pg-intro.jr.jr-hero{flex-direction:column;align-items:stretch;gap:14px;padding-top:16px}
   body[data-page="journey"] .jr-hero p{font-size:13.5px}
   body[data-page="journey"] .jr-hero-act .btn{flex:1;justify-content:center;min-height:46px;font-size:15px}
+  body[data-page="journey"] .jr-hero-act{flex-wrap:wrap}
+  body[data-page="journey"] #jrWrap{flex-basis:100%;border-color:rgba(255,215,106,.45);color:#ffd76a}
   body[data-page="journey"] .jr-kpis{grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
   .jr-k{padding:11px 12px;border-radius:14px}
   .jr-k strong{font-size:18px}.jr-k-net strong{font-size:26px}
@@ -4895,7 +4904,7 @@ body:has(#topNav.nav-open:not(.nav-closing)) .bnav{display:none!important}
 
 <!-- Trade History Table -->
 <header class="pg-intro jr jr-hero"><div class="jr-hero-txt"><h1 id="jrIntroH" data-i18n-html="jrIntroH"><span class="jr-g">Your</span> <em>trading</em> <span class="jr-w">journal</span><em>.</em></h1><p data-i18n="jrIntroP">Log every trade with its screenshot and see what is working: win rate, profit factor, R multiples and your best sessions. Free, private and synced to the cloud.</p></div>
-  <div class="jr-hero-act"><button type="button" class="btn" id="jrAdd"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addTrade">Add Trade</span></button><button type="button" class="btn secondary" id="jrNote"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addNote">Note</span></button><button type="button" class="btn secondary" id="jrShare"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span data-i18n="jrShare">Share</span></button></div>
+  <div class="jr-hero-act"><button type="button" class="btn" id="jrAdd"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addTrade">Add Trade</span></button><button type="button" class="btn secondary" id="jrNote"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg><span data-i18n="addNote">Note</span></button><button type="button" class="btn secondary" id="jrShare"><svg class="svg-ico sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.6" y1="13.5" x2="15.4" y2="17.5"/><line x1="15.4" y1="6.5" x2="8.6" y2="10.5"/></svg><span data-i18n="jrShare">Share</span></button><button type="button" class="btn secondary" id="jrWrap" hidden><span aria-hidden="true">🎄</span><span id="jrWrapTx" data-i18n="jrWrap">My 2026</span></button></div>
 </header>
 <section class="pg-main pg-jr jr-kpis" id="jrKpis">
   <div class="jr-k jr-k-net"><small data-i18n="jkNet">Net P/L</small><strong id="jrkNet">$0.00</strong><span id="jrkNetF"></span></div>
@@ -5260,7 +5269,7 @@ body:has(#topNav.nav-open:not(.nav-closing)) .bnav{display:none!important}
     </div>
     <div class="sum-bg-row" id="sumThemeRow">
       <span class="hint" data-i18n="sumTheme">Card style:</span>
-      <div class="seg" id="sumThemeSeg"><button type="button" data-th="poster" data-i18n="sumThPoster">Poster</button><button type="button" data-th="calendar" data-i18n="sumThCal">Calendar</button><button type="button" data-th="dash" data-i18n="sumThDash">Dashboard</button><button type="button" data-th="story" data-i18n="sumThStory">Story</button></div>
+      <div class="seg" id="sumThemeSeg"><button type="button" data-th="poster" data-i18n="sumThPoster">Poster</button><button type="button" data-th="calendar" data-i18n="sumThCal">Calendar</button><button type="button" data-th="dash" data-i18n="sumThDash">Dashboard</button><button type="button" data-th="story" data-i18n="sumThStory">Story</button><button type="button" data-th="wrap" id="sumThWrap" hidden>2026</button></div>
     </div>
     <div class="sum-bg-row" id="sumMonthNav" hidden>
       <span class="hint" data-i18n="sumMonth">Month:</span>
@@ -5966,7 +5975,7 @@ const T = {
     m_Focused:"Focused",m_Confident:"Confident",m_Patient:"Patient",m_Anxious:"Anxious",m_Frustrated:"Frustrated",m_Tired:"Tired",
     calcTitle:"POSITION SIZE & RISK CALCULATOR",calcSub:"Define exact lot size, dollar risk and R-targets before entering",preTradeTag:"PRE-TRADE",calcAccSize:"Account Balance ($)",calcRiskPct:"Risk (%)",calcStopDist:"Stop Loss Distance (pips / points)",calcPipVal:"Pip / Point Value ($ per 1.00 lot)",calcDollarRisk:"RISK ($)",calcLotSize:"LOT SIZE",
     routineTitle:"Pre-Market Execution Ritual",routineSub:"Complete these 5 readiness checks before executing your first trade today.",saveRoutine:"Lock In Pre-Market Readiness",
-    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"Share",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgDef:"Default",sumBgMine:"My photo",sumBgFreeHint:"Phnom Penh and Angkor Wat are free. Your own photo is for Premium members.",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
+    summaryTitle:"Executive Performance Snapshot",tradeCard:"Share card",sumTheme:"Card style:",sumThPoster:"Poster",sumThCal:"Calendar",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"Share",snowOn:"Snow: on",snowOff:"Snow: off",sumMonth:"Month:",sumBg:"Custom background",sumBgClear:"Default background",sumBgDef:"Default",sumBgMine:"My photo",sumBgFreeHint:"Phnom Penh and Angkor Wat are free. Your own photo is for Premium members.",sumBgHint:"Your picture stays on this device only.",sumCropHint:"Drag the picture to move it",sumZoom:"Zoom",sumCropReset:"Reset",sumBgLock:"Custom background is for Premium members.",sumBgBig:"This picture is too big to keep. Try a smaller one.",summarySelectPeriod:"Select snapshot period:",spAll:"All Time",spMonth:"This Month",sp7D:"Last 7 Days",copySummaryCard:"Copy Summary Text",downloadSummaryPng:"Download PNG Card",
     startBalances:"STARTING BALANCE PER ACCOUNT (USD)",startBalance1:"STARTING BALANCE (USD)",riskLimits:"DAILY LOSS LIMIT",limitLabel:"Warn me when today's loss reaches (USD, 0 = off)",backup:"CLOUD DATA & BACKUP",exportJSON:"Export backup (JSON)",importJSON:"Import backup",wipe:"Delete all cloud data",save:"Save",
     confirmAction:"Confirm Action",confirmYes:"Confirm",
     tSaved:"Trade saved to cloud",tDeleted:"Trade deleted",tNote:"Note saved to cloud",tNoteDel:"Note deleted",tSet:"Settings saved to cloud",tImp:"Backup imported to cloud",tBad:"That file is not a valid backup",tWiped:"All cloud data deleted",tExp:"Backup downloaded",tCsv:"CSV downloaded",tRoutineSaved:"Pre-market readiness synced!",tSummaryCopied:"Performance summary copied!",tPngSaved:"Executive PNG card downloaded!",tAuthReq:"Please log in or sign up to save data to the cloud.",
@@ -6040,7 +6049,7 @@ const T = {
     m_Focused:"ផ្តោតអារម្មណ៍",m_Confident:"ទំនុកចិត្ត",m_Patient:"អត់ធ្មត់",m_Anxious:"ភ័យបារម្ភ",m_Frustrated:"ខកចិត្ត",m_Tired:"អស់កម្លាំង",
     calcTitle:"គណនាទំហំ Lot និងហានិភ័យ",calcSub:"កំណត់ទំហំ Lot និងហានិភ័យឱ្យច្បាស់មុនចូលទីផ្សារ",preTradeTag:"មុនចូលទីផ្សារ",calcAccSize:"សមតុល្យគណនី ($)",calcRiskPct:"ហានិភ័យ (%)",calcStopDist:"ចម្ងាយ Stop Loss (Pips / Points)",calcPipVal:"តម្លៃក្នុង 1 Pip ($ ក្នុង 1.00 Lot)",calcDollarRisk:"ប្រាក់ហានិភ័យ ($)",calcLotSize:"ទំហំ LOT",
     routineTitle:"បញ្ជីត្រួតពិនិត្យមុនពេលជួញដូរ",routineSub:"បំពេញការពិនិត្យទាំង 5 នេះមុននឹងបើក Trade ដំបូងថ្ងៃនេះ។",saveRoutine:"រក្សាទុកការត្រៀមខ្លួន",
-    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"ចែករំលែក",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgDef:"ដើម",sumBgMine:"រូបរបស់ខ្ញុំ",sumBgFreeHint:"រូបភ្នំពេញ និងអង្គរវត្ត ប្រើបានឥតគិតថ្លៃ។ រូបផ្ទាល់ខ្លួន សម្រាប់សមាជិក Premium។",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
+    summaryTitle:"កាតសង្ខេបប្រតិបត្តិការ",tradeCard:"កាតចែករំលែក",sumTheme:"រចនាកាត៖",sumThPoster:"Poster",sumThCal:"ប្រតិទិន",sumThDash:"Dashboard",sumThStory:"Story",jrShare:"ចែករំលែក",snowOn:"ព្រិល៖ បើក",snowOff:"ព្រិល៖ បិទ",sumMonth:"ខែ៖",sumBg:"ប្តូររូបផ្ទៃខាងក្រោយ",sumBgClear:"ផ្ទៃខាងក្រោយដើម",sumBgDef:"ដើម",sumBgMine:"រូបរបស់ខ្ញុំ",sumBgFreeHint:"រូបភ្នំពេញ និងអង្គរវត្ត ប្រើបានឥតគិតថ្លៃ។ រូបផ្ទាល់ខ្លួន សម្រាប់សមាជិក Premium។",sumBgHint:"រូបរបស់អ្នកនៅតែលើឧបករណ៍នេះប៉ុណ្ណោះ។",sumCropHint:"អូសរូបដើម្បីផ្លាស់ទីតំណែង",sumZoom:"ពង្រីក",sumCropReset:"កំណត់ឡើងវិញ",sumBgLock:"ការប្តូររូបផ្ទៃខាងក្រោយ សម្រាប់សមាជិក Premium ប៉ុណ្ណោះ។",sumBgBig:"រូបនេះធំពេក។ សូមសាករូបតូចជាងនេះ។",summarySelectPeriod:"ជ្រើសរើសរយៈពេល៖",spAll:"ទាំងអស់",spMonth:"ខែនេះ",sp7D:"7 ថ្ងៃចុងក្រោយ",copySummaryCard:"ចម្លងអត្ថបទសង្ខេប",downloadSummaryPng:"ទាញយករូបភាព PNG",
     startBalances:"សមតុល្យចាប់ផ្តើមតាមគណនី (USD)",startBalance1:"សមតុល្យចាប់ផ្តើម (USD)",riskLimits:"កម្រិតខាតប្រចាំថ្ងៃ",limitLabel:"ព្រមានខ្ញុំពេលខាតថ្ងៃនេះដល់ (USD, 0 = បិទ)",backup:"ទិន្នន័យលើពពក និងការបម្រុងទុក",exportJSON:"ទាញយកការបម្រុងទុក (JSON)",importJSON:"នាំចូលការបម្រុងទុក",wipe:"លុបទិន្នន័យទាំងអស់",save:"រក្សាទុក",
     confirmAction:"បញ្ជាក់សកម្មភាព",confirmYes:"បញ្ជាក់",
     tSaved:"បានរក្សាទុក Trade ទៅកាន់ Cloud",tDeleted:"បានលុប Trade",tNote:"បានរក្សាទុកកំណត់ត្រា",tNoteDel:"បានលុបកំណត់ត្រា",tSet:"បានរក្សាទុកការកំណត់",tImp:"បាននាំចូលការបម្រុងទុក",tBad:"ឯកសារនេះមិនមែនជាការបម្រុងទុកត្រឹមត្រូវទេ",tWiped:"បានលុបទិន្នន័យទាំងអស់",tExp:"បានទាញយកការបម្រុងទុក",tCsv:"បានទាញយក CSV",tRoutineSaved:"បានរក្សាទុកការត្រៀមខ្លួនមុនពេលជួញដូរ!",tSummaryCopied:"បានចម្លងអត្ថបទសង្ខេប!",tPngSaved:"បានទាញយកកាតសង្ខេប PNG!",tAuthReq:"សូមចូលគណនី ឬចុះឈ្មោះជាមុនសិន ដើម្បីរក្សាទុកទិន្នន័យ។",
@@ -7632,13 +7641,16 @@ function sumUserName(){
   return (P.username ? '@' + P.username : (P.name || (currentUser.email || '').split('@')[0] || '')).toUpperCase();
 }
 /* Summary card themes: poster (picture background), calendar (one month, dark), dashboard (light). One trade always uses the poster. */
-let sumTheme = (() => { try{ const v = localStorage.getItem('aromSumTheme'); return ['poster','calendar','dash','story'].includes(v) ? v : 'poster'; }catch(e){ return 'poster'; } })();
+// Year-end season: the "My year" card shows Dec 1 - Jan 31 (in January it covers the year that just ended)
+const WRAP_ON = (() => { const d = new Date(); return d.getMonth() === 11 || d.getMonth() === 0; })();
+const WRAP_Y = (() => { const d = new Date(); return d.getMonth() === 0 ? d.getFullYear() - 1 : d.getFullYear(); })();
+let sumTheme = (() => { try{ const v = localStorage.getItem('aromSumTheme'); return ['poster','calendar','dash','story'].concat(WRAP_ON ? ['wrap'] : []).includes(v) ? v : 'poster'; }catch(e){ return 'poster'; } })();
 let sumCalY = new Date().getFullYear(), sumCalM = new Date().getMonth();
 const SUM_MON = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 function sumUi(){
   const one = !!summaryTrade, th = one ? 'poster' : sumTheme;
   $('sumThemeRow').hidden = one;
-  $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar';
+  $('summaryPeriodSeg').parentElement.hidden = one || th === 'calendar' || th === 'wrap';
   $('sumMonthNav').hidden = one || th !== 'calendar';
   $('sumBgRow').hidden = false;   // every card style takes a custom picture (paid plans)
   const ok = sumBgOk(); $('sumBgLockIc').hidden = ok;
@@ -7657,9 +7669,9 @@ function drawSummaryCanvas(){
   if(!sumSerifAsk && document.fonts && document.fonts.load){ sumSerifAsk = true;
     document.fonts.load(SUM_SERIF(40)).then(() => drawSummaryCanvas()).catch(() => {}); }
   const th = summaryTrade ? 'poster' : sumTheme;
-  const size = th === 'calendar' ? [1200, 1500] : th === 'story' ? [1080, 1920] : [1600, 900];
+  const size = th === 'calendar' ? [1200, 1500] : th === 'story' || th === 'wrap' ? [1080, 1920] : [1600, 900];
   if(cv.width !== size[0] || cv.height !== size[1]){ cv.width = size[0]; cv.height = size[1]; }
-  if(th === 'calendar') sumDrawCal(cv); else if(th === 'dash') sumDrawDash(cv); else if(th === 'story') sumDrawStory(cv); else sumDrawPoster(cv);
+  if(th === 'calendar') sumDrawCal(cv); else if(th === 'dash') sumDrawDash(cv); else if(th === 'story') sumDrawStory(cv); else if(th === 'wrap') sumDrawWrap(cv); else sumDrawPoster(cv);
 }
 const sumShort = v => { const a = Math.abs(v), sg = v > 0 ? '+' : v < 0 ? '−' : ''; return sg + '$' + (a >= 1e6 ? (a / 1e6).toFixed(2) + 'M' : a >= 1e4 ? (a / 1e3).toFixed(1) + 'K' : a >= 1e3 ? (a / 1e3).toFixed(2) + 'K' : a.toFixed(a % 1 ? 2 : 0)); };
 function sumDrawCal(cv){
@@ -7965,6 +7977,127 @@ function sumDrawStory(cv){
   ctx.textAlign = 'left';
 }
 
+/* "My year" card (Dec - Jan): the member's own trades for the whole year, festive story size */
+function sumDrawWrap(cv){
+  const ctx = cv.getContext('2d'), W = cv.width, H = cv.height, P = 84, KM = S.lang === 'km', Y = String(WRAP_Y);
+  const l = view().filter(x => x.date && x.date.startsWith(Y)), c = calc(l);
+  const F = (w, px) => `${w} ${px}px Inter, "Kantumruy Pro", sans-serif`;
+  const UP = '#2bf08a', DN = '#ff6b86', GOLD = '#ffd76a', FG = '#ffffff', MU = 'rgba(214,226,238,.66)', LINE = 'rgba(138,247,194,.16)';
+  const rr = (x, y, w, h, r) => { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); };
+  const sp = (txt, x, y, gap) => { if(!KM && ctx.letterSpacing !== undefined){ ctx.letterSpacing = gap + 'px'; ctx.fillText(txt, x, y); ctx.letterSpacing = '0px'; } else ctx.fillText(txt, x, y); };
+  const fit = (txt, w, px, min, wt) => { let f = px; ctx.font = F(wt, f); while(ctx.measureText(txt).width > w && f > min){ f -= 2; ctx.font = F(wt, f); } };
+  const box = (x, y, w, h, r) => { rr(x, y, w, h, r); ctx.fillStyle = 'rgba(255,255,255,.04)'; ctx.fill(); ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.stroke(); };
+  const flake = (x, y, r, a) => { ctx.save(); ctx.translate(x, y); ctx.strokeStyle = `rgba(255,255,255,${a})`; ctx.lineWidth = Math.max(1.5, r / 7); ctx.lineCap = 'round';
+    for(let i = 0; i < 6; i++){ ctx.rotate(Math.PI / 3); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r); ctx.moveTo(0, -r * .55); ctx.lineTo(r * .25, -r * .78); ctx.moveTo(0, -r * .55); ctx.lineTo(-r * .25, -r * .78); ctx.stroke(); }
+    ctx.restore(); };
+  // background: night sky, soft green and gold glow, still snow
+  ctx.clearRect(0, 0, W, H);
+  if(sumBgCover(ctx, W, H)){ const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgba(0,4,18,.6)'); g.addColorStop(.35, 'rgba(0,4,18,.8)'); g.addColorStop(1, 'rgba(0,4,18,.95)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+  else {
+    let g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#071a2c'); g.addColorStop(.45, '#000412'); g.addColorStop(1, '#03110c'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .85, H * .12, 0, W * .85, H * .12, 700); g.addColorStop(0, 'rgba(255,215,106,.18)'); g.addColorStop(1, 'rgba(255,215,106,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    g = ctx.createRadialGradient(W * .1, H * .85, 0, W * .1, H * .85, 700); g.addColorStop(0, 'rgba(43,240,138,.16)'); g.addColorStop(1, 'rgba(43,240,138,0)'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  }
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for(let i = 0; i < 90; i++){ ctx.beginPath(); ctx.arc(rnd() * W, rnd() * H, 1.5 + rnd() * 3.5, 0, 7); ctx.fillStyle = `rgba(255,255,255,${.12 + rnd() * .3})`; ctx.fill(); }
+  flake(W - 150, 300, 46, .5); flake(W - 250, 420, 24, .35); flake(110, 1290, 30, .28); flake(W - 120, 1260, 20, .3);
+  ctx.strokeStyle = 'rgba(255,215,106,.28)'; ctx.lineWidth = 2; rr(36, 36, W - 72, H - 72, 40); ctx.stroke();
+  ctx.textBaseline = 'alphabetic';
+  // brand + chip
+  ctx.textAlign = 'left'; ctx.fillStyle = FG; ctx.font = F(900, 52); ctx.fillText('AROM', P, 168);
+  ctx.fillStyle = UP; ctx.fillText('TRADE', P + ctx.measureText('AROM ').width, 168);
+  ctx.fillStyle = MU; ctx.font = F(700, 22); sp(KM ? 'សង្ខេបប្រចាំឆ្នាំ' : 'YEAR IN REVIEW', P, 206, 6);
+  const chip = Y + ' WRAPPED'; ctx.font = F(800, 24); const cw0 = ctx.measureText(chip).width + chip.length * 3 + 48;
+  rr(W - P - cw0, 128, cw0, 54, 27); ctx.fillStyle = 'rgba(255,215,106,.12)'; ctx.fill(); ctx.strokeStyle = 'rgba(255,215,106,.55)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.fillStyle = GOLD; ctx.textAlign = 'center'; sp(chip, W - P - cw0 / 2, 164, 3);
+  // headline
+  ctx.textAlign = 'left'; ctx.fillStyle = FG;
+  if(KM){ fit('ឆ្នាំ ' + Y + ' របស់ខ្ញុំ', W - 2 * P - 120, 104, 56, 800); ctx.fillText('ឆ្នាំ ' + Y + ' របស់ខ្ញុំ', P, 380); }
+  else { ctx.font = F(800, 120); ctx.fillText('My ' + Y, P, 370); ctx.font = SUM_SERIF(104); ctx.fillStyle = GOLD; ctx.fillText('in trading.', P, 470); }
+  ctx.fillStyle = MU; ctx.font = F(600, 30); ctx.fillText(sumUserName(), P, KM ? 460 : 535);
+  // hero: number of trades and trading days
+  const days = new Set(l.map(x => x.date)).size;
+  const y0 = 600; box(P, y0, W - 2 * P, 250, 36);
+  ctx.fillStyle = MU; ctx.font = F(800, 24); sp(KM ? 'ការជួញដូរពេញមួយឆ្នាំ' : 'TRADES THIS YEAR', P + 48, y0 + 72, 5);
+  ctx.fillStyle = FG; fit(String(c.n), 420, 150, 80, 900); ctx.fillText(String(c.n), P + 42, y0 + 210);
+  ctx.textAlign = 'right'; ctx.fillStyle = MU; ctx.font = F(800, 22); sp(KM ? 'ថ្ងៃជួញដូរ' : 'TRADING DAYS', W - P - 48, y0 + 72, 4);
+  ctx.fillStyle = UP; ctx.font = F(900, 84); ctx.fillText(String(days), W - P - 48, y0 + 200); ctx.textAlign = 'left';
+  // 2 x 2 tiles: win rate, total R, best month, most traded
+  const MON = KM ? ['មករា','កុម្ភៈ','មីនា','មេសា','ឧសភា','មិថុនា','កក្កដា','សីហា','កញ្ញា','តុលា','វិច្ឆិកា','ធ្នូ'] : SUM_MON;
+  const mon = Array(12).fill(0), monN = Array(12).fill(0); l.forEach(x => { const m = +x.date.slice(5, 7) - 1; if(m >= 0 && m < 12){ mon[m] += +x.pl || 0; monN[m]++; } });
+  let bm = -1; mon.forEach((v, i) => { if(monN[i] && (bm < 0 || v > mon[bm])) bm = i; });
+  const sym = {}; l.forEach(x => { const k = (x.symbol || '').toUpperCase(); if(k) sym[k] = (sym[k] || 0) + 1; });
+  const top = Object.keys(sym).sort((a, b) => sym[b] - sym[a])[0];
+  const rs = l.filter(x => x.rmultiple != null), sumR = rs.reduce((a, x) => a + x.rmultiple, 0);
+  const tiles = [
+    [KM ? 'អត្រាឈ្នះ' : 'WIN RATE', c.n ? c.wr.toFixed(c.wr % 1 ? 1 : 0) + '%' : '—', c.n && c.wr >= 50 ? UP : FG],
+    [KM ? 'R សរុប' : 'TOTAL R', rs.length ? (sumR > 0 ? '+' : '') + sumR.toFixed(1) + 'R' : '—', rs.length ? (sumR > 0 ? UP : sumR < 0 ? DN : FG) : FG],
+    [KM ? 'ខែល្អបំផុត' : 'BEST MONTH', bm >= 0 && mon[bm] > 0 ? MON[bm] : '—', GOLD],
+    [KM ? 'ជួញដូរច្រើនជាងគេ' : 'MOST TRADED', top || '—', FG]
+  ];
+  const ty = y0 + 290, gap = 22, tw = (W - 2 * P - gap) / 2, th = 190;
+  tiles.forEach(([lb, v, col], i) => { const x = P + (i % 2) * (tw + gap), y = ty + Math.floor(i / 2) * (th + gap);
+    box(x, y, tw, th, 28);
+    ctx.fillStyle = MU; fit(lb, tw - 56, 22, 14, 800); sp(lb, x + 30, y + 60, 3);
+    ctx.fillStyle = col; fit(v, tw - 60, 70, 30, 900); ctx.fillText(v, x + 30, y + 150); });
+  // month bars: green = month up, red = month down (no money shown)
+  const by = ty + 2 * th + gap + 60;
+  ctx.fillStyle = MU; ctx.font = F(800, 24); sp(KM ? 'លទ្ធផលប្រចាំខែ' : 'MONTH BY MONTH', P, by, 5);
+  const mx = Math.max(1e-9, ...mon.map(Math.abs)), bw = (W - 2 * P - 11 * 14) / 12, bh = 110, base = by + 36 + bh;
+  mon.forEach((v, i) => { const x = P + i * (bw + 14), h = monN[i] ? Math.max(10, Math.abs(v) / mx * bh) : 6;
+    rr(x, base - h, bw, h, Math.min(10, h / 2)); ctx.fillStyle = !monN[i] ? 'rgba(255,255,255,.08)' : v > 0 ? 'rgba(43,240,138,.85)' : v < 0 ? 'rgba(255,107,134,.85)' : 'rgba(255,255,255,.4)'; ctx.fill();
+    ctx.fillStyle = 'rgba(214,226,238,.55)'; ctx.textAlign = 'center'; ctx.font = F(700, 20); ctx.fillText(KM ? String(i + 1) : SUM_MON[i][0], x + bw / 2, base + 32); });
+  ctx.textAlign = 'left';
+  // greeting + call to action + link
+  const fy = H - 310;
+  ctx.textAlign = 'center'; ctx.fillStyle = GOLD; fit(KM ? 'រីករាយបុណ្យណូអែល និងឆ្នាំថ្មី 🎄' : 'Merry Christmas & Happy New Year 🎄', W - 2 * P, 40, 24, 800); ctx.fillText(KM ? 'រីករាយបុណ្យណូអែល និងឆ្នាំថ្មី 🎄' : 'Merry Christmas & Happy New Year 🎄', W / 2, fy);
+  ctx.strokeStyle = LINE; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(P, fy + 36); ctx.lineTo(W - P, fy + 36); ctx.stroke();
+  ctx.fillStyle = FG; ctx.font = F(800, 34); ctx.fillText(KM ? 'កត់ត្រាការជួញដូររបស់អ្នក ឥតគិតថ្លៃ' : 'Journal your trades for free', W / 2, fy + 98);
+  const link = sumQrUrl().replace('https://', '').replace(/\/$/, '');
+  rr(P, fy + 122, W - 2 * P, 84, 42); ctx.fillStyle = UP; ctx.fill();
+  ctx.fillStyle = '#000412'; fit(link, W - 2 * P - 60, 40, 24, 900); ctx.fillText(link, W / 2, fy + 178);
+  ctx.fillStyle = 'rgba(214,226,238,.45)'; ctx.font = F(500, 20);
+  ctx.fillText(KM ? 'លទ្ធផលកន្លងមក មិនធានាលទ្ធផលអនាគតទេ' : 'Past results do not guarantee future results', W / 2, H - 70);
+  ctx.textAlign = 'left';
+}
+// season buttons: the "2026" card style, and the Journey button that opens it
+(function(){
+  if(!WRAP_ON) return;
+  const b = $('sumThWrap'), j = $('jrWrap'); if(b){ b.hidden = false; b.textContent = String(WRAP_Y); }
+  T.en.jrWrap = 'My ' + WRAP_Y; if(T.km) T.km.jrWrap = 'ឆ្នាំ ' + WRAP_Y + ' របស់ខ្ញុំ';
+  if(j){ j.hidden = false; $('jrWrapTx').textContent = t('jrWrap');
+    j.onclick = () => { sumTheme = 'wrap'; $('summaryCardBtn').click(); }; }
+})();
+// falling snow, Dec 1 - Jan 2, app pages only (the landing page stays as it is); members can switch it off
+(function(){
+  const d = new Date(); if(!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2))) return;
+  if(document.body.dataset.page === 'main') return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let off = false; try{ off = localStorage.getItem('aromSnowOff') === '1'; }catch(e){}
+  const btn = document.createElement('button'); btn.type = 'button'; btn.id = 'snowTg';
+  btn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/></svg>';
+  document.body.appendChild(btn);
+  const lbl = () => { const s = t(off ? 'snowOff' : 'snowOn'); btn.title = s; btn.setAttribute('aria-label', s); btn.setAttribute('aria-pressed', String(!off)); btn.classList.toggle('off', off); };
+  btn.addEventListener('mouseenter', lbl);
+  { lbl(); btn.onclick = () => { off = !off; try{ localStorage.setItem('aromSnowOff', off ? '1' : '0'); }catch(e){} lbl(); off ? stop() : start(); }; }
+  let cv = null, ctx = null, raf = 0, fl = [], last = 0;
+  const size = () => { if(!cv) return; const r = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * r; cv.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); };
+  const mk = top => ({x:Math.random() * innerWidth, y:top ? -10 : Math.random() * innerHeight, r:1 + Math.random() * 2.6, v:18 + Math.random() * 42, w:Math.random() * 6.28, a:.35 + Math.random() * .5});
+  function frame(ts){
+    raf = requestAnimationFrame(frame); const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
+    if(document.hidden) return;
+    ctx.clearRect(0, 0, innerWidth, innerHeight);
+    for(const f of fl){ f.y += f.v * dt; f.w += dt; f.x += Math.sin(f.w) * 12 * dt;
+      if(f.y > innerHeight + 10) Object.assign(f, mk(true));
+      ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.283); ctx.fillStyle = `rgba(255,255,255,${f.a})`; ctx.fill(); }
+  }
+  function start(){ if(cv) return; cv = document.createElement('canvas'); cv.id = 'snowFx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
+    ctx = cv.getContext('2d'); size(); addEventListener('resize', size);
+    fl = Array.from({length: innerWidth < 700 ? 35 : 70}, () => mk(false)); last = 0; raf = requestAnimationFrame(frame); }
+  function stop(){ if(!cv) return; cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); cv = null; }
+  if(!off) start();
+})();
+
 function sumMode(){ sumUi(); }
 $('summaryCardBtn').onclick = () => {
   summaryTrade = null; sumCalY = new Date().getFullYear(); sumCalM = new Date().getMonth(); sumMode();
@@ -8013,7 +8146,7 @@ $('sumMNext').onclick = () => { if(++sumCalM > 11){ sumCalM = 0; sumCalY++; } su
 $('downloadSummaryPngBtn').onclick = () => {
   drawSummaryCanvas();
   const cv = $('summaryCanvas');
-  const name = !summaryTrade && sumTheme === 'calendar' ? `arom-trade-${sumCalY}-${String(sumCalM + 1).padStart(2, '0')}.png` : summaryTrade ? `arom-trade-${summaryTrade.symbol || 'position'}-${summaryTrade.date}.png` : `arom-trade-journey-${today()}.png`;
+  const name = !summaryTrade && sumTheme === 'wrap' ? `arom-trade-${WRAP_Y}-wrapped.png` : !summaryTrade && sumTheme === 'calendar' ? `arom-trade-${sumCalY}-${String(sumCalM + 1).padStart(2, '0')}.png` : summaryTrade ? `arom-trade-${summaryTrade.symbol || 'position'}-${summaryTrade.date}.png` : `arom-trade-journey-${today()}.png`;
   const saveFile = blob => {
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob); a.download = name;
