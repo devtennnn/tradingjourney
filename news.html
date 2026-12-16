@@ -8088,7 +8088,7 @@ function sumDrawWrap(cv){
   { lbl(); btn.onclick = () => { off = !off; try{ localStorage.setItem('aromSnowOff', off ? '1' : '0'); }catch(e){} lbl(); off ? stop() : start(); }; }
   let cv = null, ctx = null, raf = 0, fl = [], last = 0;
   const size = () => { if(!cv) return; const r = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * r; cv.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); };
-  const mk = top => ({x:Math.random() * innerWidth, y:top ? -10 : Math.random() * innerHeight, r:1 + Math.random() * 2.6, v:18 + Math.random() * 42, w:Math.random() * 6.28, a:.35 + Math.random() * .5});
+  const mk = top => ({x:Math.random() * innerWidth, y:top ? -10 : Math.random() * innerHeight, r:1 + Math.random() * 2.2, v:18 + Math.random() * 38, w:Math.random() * 6.28, a:.3 + Math.random() * .45});
   function frame(ts){
     raf = requestAnimationFrame(frame); const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
     if(document.hidden) return;
@@ -8099,7 +8099,7 @@ function sumDrawWrap(cv){
   }
   function start(){ if(cv) return; cv = document.createElement('canvas'); cv.id = 'snowFx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
     ctx = cv.getContext('2d'); size(); addEventListener('resize', size);
-    fl = Array.from({length: innerWidth < 700 ? 35 : 70}, () => mk(false)); last = 0; raf = requestAnimationFrame(frame); }
+    fl = Array.from({length: innerWidth < 700 ? 20 : 40}, () => mk(false)); last = 0; raf = requestAnimationFrame(frame); }
   function stop(){ if(!cv) return; cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); cv = null; }
   if(!off) start();
 })();
