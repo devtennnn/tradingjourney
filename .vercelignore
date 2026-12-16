@@ -4,9 +4,7 @@
 setup/
 supabase/
 tools/
-aws/
 data/
-amplify.yml
 *.md
 *.sql
 *.csv
@@ -15,7 +13,5 @@ amplify.yml
 !logo/**
 !academy/*.png
 
-# AURUM ENGINE source: built and served separately (aurum/docs/DEPLOY-VPS.md)
-aurum/
 
 academy/src/
