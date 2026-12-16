@@ -1802,8 +1802,8 @@ tbody tr:hover{background:#ffffff05}
 
 /* Modals */
 body.xmas header .brand .mark{overflow:visible;position:relative}
-body.xmas header .brand .mark::after{content:"";position:absolute;width:28px;height:24px;top:-15px;right:-11px;transform:rotate(16deg);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 34'><path d='M5 26C7 15 13 6 22 3.5c7-2 12.5 2 14 9.5-2.5-2.6-6.5-3-8.5-.5 2 4 3 8.5 3.5 13.5z' fill='%23e63946'/><path d='M12 9c4-4 10-5.5 15-4' fill='none' stroke='%23ff7b85' stroke-width='1.6' stroke-linecap='round'/><circle cx='35.5' cy='14' r='4.2' fill='%23fff'/><rect x='2' y='23.5' width='33' height='9' rx='4.5' fill='%23f5f5f5'/></svg>") no-repeat center/contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:30% 90%;animation:xmasHat 3.2s ease-in-out infinite}
-@keyframes xmasHat{0%,52%,100%{transform:translateY(0) rotate(16deg)}60%{transform:translateY(-9px) rotate(6deg)}68%{transform:translateY(0) rotate(22deg)}74%{transform:translateY(-4px) rotate(12deg)}80%{transform:translateY(0) rotate(16deg)}}
+body.xmas header .brand .mark::after{content:"";position:absolute;width:22px;height:20px;top:-12px;right:-8px;transform:rotate(16deg);background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 36'><path d='M6 27C6.5 16 12 7.5 21 6.5c7.5-.8 12.5 3.5 13.8 10.5.6 3.3.5 6.5-.4 9.5-1.4-3.2-3.6-5.4-6.4-6 1 2.3 1.5 4.6 1.5 6.5z' fill='%23d62839'/><path d='M6 27C6.5 16 12 7.5 21 6.5c-5 3-8 10-8.6 20.5z' fill='%23a4161a'/><path d='M23 9.5c4.5.3 8 3.3 9.2 8' fill='none' stroke='%23ff6b6b' stroke-width='1.5' stroke-linecap='round'/><circle cx='34.3' cy='28.2' r='4' fill='%23fff'/><g fill='%23fff'><circle cx='6' cy='29' r='3.6'/><circle cx='11.5' cy='28.6' r='3.8'/><circle cx='17.2' cy='28.8' r='3.8'/><circle cx='22.8' cy='28.6' r='3.7'/><circle cx='27.8' cy='29' r='3.4'/></g></svg>") no-repeat center/contain;pointer-events:none;filter:drop-shadow(0 2px 3px rgba(0,0,0,.45));transform-origin:30% 90%;animation:xmasHat 3.2s ease-in-out infinite}
+@keyframes xmasHat{0%,52%,100%{transform:translateY(0) rotate(16deg)}60%{transform:translateY(-7px) rotate(6deg)}68%{transform:translateY(0) rotate(22deg)}74%{transform:translateY(-3px) rotate(12deg)}80%{transform:translateY(0) rotate(16deg)}}
 @media(prefers-reduced-motion:reduce){body.xmas header .brand .mark::after{animation:none}}
 #snowFx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:85}
 #snowTg{position:fixed;left:16px;bottom:16px;z-index:86;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid rgba(138,247,194,.3);background:rgba(3,8,23,.82);color:#fff;display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
@@ -8073,8 +8073,8 @@ function sumDrawWrap(cv){
   if(j){ j.hidden = false; $('jrWrapTx').textContent = t('jrWrap');
     j.onclick = () => { sumTheme = 'wrap'; $('summaryCardBtn').click(); }; }
 })();
-// Santa hat on the logo, same dates and pages as the snow
-(function(){ const d = new Date(); if((d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2)) && document.body.dataset.page !== 'main') document.body.classList.add('xmas'); })();
+// Santa hat on the logo, same dates as the snow, on every page including the home page
+(function(){ const d = new Date(); if(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2)) document.body.classList.add('xmas'); })();
 // falling snow, Dec 1 - Jan 2, app pages only (the landing page stays as it is); members can switch it off
 (function(){
   const d = new Date(); if(!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2))) return;
@@ -8089,7 +8089,7 @@ function sumDrawWrap(cv){
   { lbl(); btn.onclick = () => { off = !off; try{ localStorage.setItem('aromSnowOff', off ? '1' : '0'); }catch(e){} lbl(); off ? stop() : start(); }; }
   let cv = null, ctx = null, raf = 0, fl = [], last = 0;
   const size = () => { if(!cv) return; const r = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * r; cv.height = innerHeight * r; ctx.setTransform(r, 0, 0, r, 0, 0); };
-  const mk = top => ({x:Math.random() * innerWidth, y:top ? -10 : Math.random() * innerHeight, r:1 + Math.random() * 2.6, v:18 + Math.random() * 42, w:Math.random() * 6.28, a:.35 + Math.random() * .5});
+  const mk = top => ({x:Math.random() * innerWidth, y:top ? -10 : Math.random() * innerHeight, r:1 + Math.random() * 2.2, v:18 + Math.random() * 38, w:Math.random() * 6.28, a:.3 + Math.random() * .45});
   function frame(ts){
     raf = requestAnimationFrame(frame); const dt = Math.min(.05, (ts - (last || ts)) / 1000); last = ts;
     if(document.hidden) return;
@@ -8100,7 +8100,7 @@ function sumDrawWrap(cv){
   }
   function start(){ if(cv) return; cv = document.createElement('canvas'); cv.id = 'snowFx'; cv.setAttribute('aria-hidden', 'true'); document.body.appendChild(cv);
     ctx = cv.getContext('2d'); size(); addEventListener('resize', size);
-    fl = Array.from({length: innerWidth < 700 ? 35 : 70}, () => mk(false)); last = 0; raf = requestAnimationFrame(frame); }
+    fl = Array.from({length: innerWidth < 700 ? 20 : 40}, () => mk(false)); last = 0; raf = requestAnimationFrame(frame); }
   function stop(){ if(!cv) return; cancelAnimationFrame(raf); removeEventListener('resize', size); cv.remove(); cv = null; }
   if(!off) start();
 })();
