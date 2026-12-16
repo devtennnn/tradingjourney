@@ -8072,8 +8072,8 @@ function sumDrawWrap(cv){
   if(j){ j.hidden = false; $('jrWrapTx').textContent = t('jrWrap');
     j.onclick = () => { sumTheme = 'wrap'; $('summaryCardBtn').click(); }; }
 })();
-// Santa hat on the logo, same dates and pages as the snow
-(function(){ const d = new Date(); if((d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2)) && document.body.dataset.page !== 'main') document.body.classList.add('xmas'); })();
+// Santa hat on the logo, same dates as the snow, on every page including the home page
+(function(){ const d = new Date(); if(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2)) document.body.classList.add('xmas'); })();
 // falling snow, Dec 1 - Jan 2, app pages only (the landing page stays as it is); members can switch it off
 (function(){
   const d = new Date(); if(!(d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 2))) return;
