@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import {schedule,settle,step} from './engine.mjs';
+const at=Date.UTC(2026,11,17,14)/1000;
+for(const d of [1,-1]){
+ const diag={regular:true,parent:true,nyMorning:true,reason:'ready',dir:d,risk:5,side:d===1?'BUY':'SELL',reference:100,expires:at+14400};
+ const {changes,tUntil}=schedule(at,diag,{},new Set());
+ assert.deepEqual(changes.map(s=>s.model),['X','Z','AA','T']);
+ assert.equal(schedule(at+300,diag,{tUntil},new Set(['Z'])).changes.length,2);
+ assert.equal(schedule(at,{...diag,reason:'yield'}, {},new Set()).changes.length,0);
+ const [x,z,a,t]=changes;
+ const bar=(lo,hi,c=0)=>({o:100,c:100+c*d,h:100+(d===1?hi:-lo),l:100+(d===1?lo:-hi)});
+ const run=(s,b)=>settle(s,new Map([[at,b]]),at+300);
+ assert.equal(run(x,bar(-5,16)).status,'stop');
+ assert.equal(run(x,bar(-4,10)).status,'target');
+ assert.equal(run(z,bar(-4,10)).status,'open');
+ assert.equal(run(z,bar(-4,15)).status,'target');
+ assert.equal(run(t,bar(-4,10)).status,'target');
+ const half=run(a,bar(-1,6));
+ assert.equal(half.status,'partial');
+ assert(Math.abs(settle(half,new Map([[at+300,bar(-1,10)]]),at+600).net-1.38)<1e-12);
+ assert.equal(settle(half,new Map([[at+300,bar(-6,10)]]),at+600).net,-.12);
+ assert.equal(run({...x,expires:at+300},bar(-1,1,1)).status,'time');
+ assert.equal(run(x,{...bar(-1,2),o:101}).status,'gap');
+ assert.equal(settle(x,new Map(),at+1500).status,'missing');
+}
+const input={now:at+120,started:at-300,previous:{},orders:[],raw5:[],raw15:[],macro:[]};
+assert.equal(step(input).info.health,'stale');
+assert.equal(step({...input,previous:{bar:at}}).changes.length,0);
+assert.equal(step({...input,started:at+1}).changes.length,0);
+console.log('Forward cutoff, stale input, four orders, long/short exits, gap, expiry, partial fills and reservations passed');
