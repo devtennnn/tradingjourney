@@ -46,6 +46,11 @@ const AiEng = (() => {
     //         one 2R target, 3-day time stop: n 90, PF 1.52, +9.3 / +8.1 / +7.8R.
     intraday_lbo: {key:'intraday_lbo', base:900,  htf:3600,  valid:3600,  rr:[2, 2, 2],     session:true,  maxBars:28,  mktExit:true, eName:'M15', hName:'H1', setup:'srb', srbRange:6, srbFrom:6.75, srbTo:11, srbW:[0, 999], srbMaxRisk:99, shadow:true, pub:true, one:true},
     swing_pdb:    {key:'swing_pdb',    base:3600, htf:14400, valid:3600,  rr:[2, 2, 2],     session:false, maxBars:72,  mktExit:true, eName:'H1',  hName:'H4', setup:'pdb', shadow:true, pub:true, one:true},
+    // Trend breakout (don), SHADOW research (Dec 2026): an H4 candle closes beyond the high (low) of the 30 H4 candles before it, in the direction of the
+    //   daily EMA 50 (close beyond it and EMA rising / falling over 3 days). Stop 2 x ATR14(H4), one 3R target, ~10-day time stop.
+    //   Rule and settings picked on Sep 2020 - Jun 2024 only, then checked once on Jul 2024 - Dec 2026 (gold token PAXG H1, $0.40 costs):
+    //   +0.36R n=74 (95% -0.04 to +0.76), then +0.85R n=70 (95% +0.41 to +1.30). Gold futures Jul 2024 - Dec 2026: +0.64R n=60. Mostly buys in a rising market.
+    swing_don:    {key:'swing_don',    base:3600, htf:14400, valid:14400, rr:[3, 3, 3],     session:false, maxBars:240, mktExit:true, eName:'H4',  hName:'D1', setup:'don', donN:30, donAtr:2, shadow:true, pub:true, one:true},
     swing_brt:    {key:'swing_brt', qGate:true,    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'brt', lvlAge:20 * 86400, win:24, shadow:true, pub:true, one:true},
     swing_lsr:    {key:'swing_lsr',    base:3600, htf:14400, valid:14400, rr:[2, 4, 6],     session:false, maxBars:120, eName:'H1',  hName:'H4', daily:true, setup:'lsr', lvlAge:20 * 86400, shadow:true, pub:true, one:true},
     // MSNR (Malaysian SNR), SHADOW research: levels from the higher-timeframe LINE chart (closes only). msnr = first touch of a fresh A/V level in the storyline direction · qm = Quasimodo left-shoulder level
@@ -115,6 +120,7 @@ const AiEng = (() => {
     if(M.v3 || M.sweep || M.setup) prepV3(P);
     if(M.setup === 'pdb'){ P.d1 = P.d1 || agg(bars, 86400, M.base, 0.75); P.pdE = ema(P.d1.map(x => x.c), 20); }
     if(M.setup === 'msnr' || M.setup === 'qm') prepLine(P);
+    if(M.setup === 'don') prepDon(P);
     if(M.setup === 'pat') prepPat(P);
     if(M.smcHtf && !P.smcH){ P.hAtrS = atrF(htf.map(x => x.h), htf.map(x => x.l), htf.map(x => x.c)); P.smcH = smcZones(htf, P.hAtrS, {life:300}); }
     if(M.setup === 'mss' || M.setup === 'judas'){ P.ny = bars.map(b => nyMin(b.t));
@@ -249,6 +255,12 @@ const AiEng = (() => {
   }
   /* MSNR line-chart levels on the higher timeframe, from CLOSES only (2 closes each side, known once the 2 right-hand candles have closed).
      A-level = peak of an A shape (resistance), V-level = bottom of a V shape (support). P.legs = alternating A / V turning points (QM structure). */
+  // don: own H4 and daily candles. They keep the candles shortened by the daily market break (agg drops those); the trading day runs 22:00 - 22:00 UTC.
+  function prepDon(P){
+    const b = P.m, base = P.M.base, H = agg(b, 14400, base, 0), S = 7200;
+    P.dnH = H; P.dnA = atrF(H.map(x => x.h), H.map(x => x.l), H.map(x => x.c));
+    P.dnD = agg(b.map(x => ({...x, t:x.t + S})), 86400, base, 0).map(x => ({...x, t:x.t - S})); P.dnE = ema(P.dnD.map(x => x.c), 50);
+  }
   function prepLine(P){
     const H = P.htf, step = P.M.htf; P.lv = []; P.legs = [];
     for(let k = 2; k < H.length - 2; k++){ const c = H[k].c, known = H[k + 2].t + step;
@@ -532,6 +544,17 @@ const AiEng = (() => {
         if(side){ feat.pdh = pd.h; feat.pdl = pd.l; feat.withBias = bias === side; }
       }
     }
+    if(M.setup === 'don' && closeT % 14400 === 0){   // decided once per H4 candle, at its close
+      maxRisk = 99;
+      let j = -1; for(let k = P.dnH.length - 1; k >= 0; k--){ if(P.dnH[k].t + 14400 <= closeT){ j = k; break; } }
+      let q = -1; for(let k = P.dnD.length - 1; k >= 0; k--){ if(P.dnD[k].t + 86400 <= closeT){ q = k; break; } }
+      if(j >= M.donN && P.dnH[j].t + 14400 === closeT && P.dnA[j] != null && q >= 53 && P.dnE[q - 3] != null){
+        const e = P.dnE[q], e3 = P.dnE[q - 3], dc = P.dnD[q].c, up = dc > e && e > e3, dn = dc < e && e < e3;
+        let hi = -Infinity, lo = Infinity; for(let k = j - M.donN; k < j; k++){ hi = Math.max(hi, P.dnH[k].h); lo = Math.min(lo, P.dnH[k].l); }
+        if(up && b.c > hi) side = 'BUY'; else if(dn && b.c < lo) side = 'SELL';
+        if(side){ stopBase = b.c + (side === 'BUY' ? -1 : 1) * M.donAtr * P.dnA[j]; feat.lvl = side === 'BUY' ? hi : lo; feat.withBias = bias === side; }
+      }
+    }
     if(M.setup === 'msnr' && bias){
       const sup = bias === 'BUY', lv = P.lv.filter(s => s.known <= closeT && s.side === (sup ? 'V' : 'A') && s.t >= closeT - M.lvlAge && (sup ? s.p < b.c : s.p > b.c)).reverse();
       for(const s of lv){
@@ -659,7 +682,7 @@ const AiEng = (() => {
     add('session', (P.allWeek || (wd >= 1 && wd <= 5)) && (!M.session || (hr >= SESSION.from && hr < SESSION.to)), M.session ? null : 'any', true);
     const nz = news ? news(closeT) : true;
     add('news', nz === true, nz === null ? 'unknown' : null, true);
-    const pad = M.setup === 'sb' || M.setup === 'mss' || M.setup === 'judas' ? (M.sbPad == null ? 0.1 : M.sbPad) : 0.25, entry = b.c, sl = M.setup === 'srb' ? stopBase : L ? stopBase - pad * A : stopBase + pad * A, risk = Math.abs(entry - sl);
+    const pad = M.setup === 'sb' || M.setup === 'mss' || M.setup === 'judas' ? (M.sbPad == null ? 0.1 : M.sbPad) : 0.25, entry = b.c, sl = M.setup === 'srb' || M.setup === 'don' ? stopBase : L ? stopBase - pad * A : stopBase + pad * A, risk = Math.abs(entry - sl);
     add('risk', (L ? sl < entry : sl > entry) && risk >= 0.5 * A && risk <= maxRisk * A, +(risk / A).toFixed(2), true);
     out.score = out.checks.filter(x => x.pass).length; out.max = out.checks.length;
     out.grade = out.checks.every(x => x.pass) ? 'A+' : 'C';
