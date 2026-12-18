@@ -1,0 +1,63 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>AROM Trade · Demo</title>
+<style>
+*{box-sizing:border-box}body{background:#080e19;color:#f4f6ff;font:15px system-ui;margin:0;font-variant-numeric:tabular-nums}main{max-width:540px;margin:auto;padding:22px 15px}header,article,.row{display:flex;align-items:center;justify-content:space-between;gap:10px}header{letter-spacing:2px;font-weight:800}em{color:#ffd17b;font-style:normal}small,label,footer{color:#aab9d0;font-size:13px}section{padding:18px;margin:16px 0;border:1px solid #26354c;border-radius:21px;background:#111d31}section:first-of-type{background:linear-gradient(120deg,#203453,#101929)}h1{margin:6px 0;font-size:30px}h3{margin:0 0 14px}canvas{width:100%;height:88px;margin:12px 0}input,button{border:1px solid #344661;border-radius:12px;background:#091426;color:white;padding:13px;width:100%;font:bold 16px system-ui;margin:7px 0}label,button{flex:1;min-width:0}button{cursor:pointer;background:#263853}button:disabled{opacity:.55}#sell{background:#ce374e}#buy{background:#2064dc}#mode{color:#77e6cb;letter-spacing:1px;font-size:11px}#msg{color:#ffce80;line-height:1.6}footer{line-height:1.6}article{white-space:pre-line;line-height:1.7}article button{max-width:90px}
+</style>
+<main><header><span><em>◈ AROM</em> TRADE</span><span id=mode></span></header><section><h3>Cloud Trading</h3><small id=info>Checking AROM session…</small><p><a style="color:#ffd17b" href="/">AROM sign in</a></p></section><div id=panel>
+<section><div class=row><b id=sym>Gold</b><small id=status>Connecting…</small></div>
+<canvas width=900 height=170></canvas><div class=row><div><small>Equity</small><h1 id=eq>—</h1></div><div><small>Balance</small><div id=bal>—</div></div></div></section>
+<section><div class=row><h3>Risk Manager</h3><small>Market order</small></div>
+<div class=row><label>Risk %<input id=risk type=number step=.1 value=1></label><label>SL distance<input id=dist type=number step=.1 value=5></label><label>Reward / risk<input id=rr type=number step=.5 value=2></label></div>
+<p class=row><small>Risk budget</small><em id=budget></em></p>
+<div class=row><button id=sell disabled>SELL</button><button id=buy disabled>BUY</button></div>
+<div id=msg role=status></div><button id=confirm hidden>Confirm demo order</button><button id=cancel hidden>Cancel</button></section>
+<section><h3>Open positions</h3><div id=list>—</div></section>
+<footer>Reload to reconnect. SL distance is in gold price units. Risk is estimated before fees and slippage. Chart shows bid samples since opening this page. Demo only. Maximum 2% risk per order. Verify fills in MT5.</footer></div></main>
+<script src="/vendor/supabase-2.119.0.js"></script><script>
+const $=id=>document.getElementById(id)
+let x,plan,busy=false,series=[],polling=false,active=false
+$('mode').textContent='MT5 DEMO'
+const client=supabase.createClient('https://sksvwikfyrdhgjngekqp.supabase.co','sb_publishable_9HxgkobAgQtKb2Jx8dkX-A_DxWy_m6e')
+async function api(body){
+ const {data:{session}}=await client.auth.getSession()
+ if(!session)throw Error('Sign in to AROM in this browser, then reload.')
+ const {data,error}=await client.functions.invoke('arom-mt5-demo',{body})
+ if(error||data?.error)throw Error(data?.error||'Cloud unavailable. Verify MT5 before retrying.')
+ return data
+}
+function reset(m=''){plan=null;$('msg').textContent=m;$('confirm').hidden=$('cancel').hidden=true}
+function totals(){$('budget').textContent=x?(x.equity*+$('risk').value/100).toFixed(2)+' '+x.unit:'—'}
+document.querySelectorAll('input').forEach(i=>i.oninput=()=>{reset();totals()})
+$('cancel').onclick=()=>reset()
+function draw(){
+ let c=document.querySelector('canvas').getContext('2d');c.clearRect(0,0,900,170)
+ series.push(x.bid);if(series.length>70)series.shift()
+ let lo=Math.min(...series),hi=Math.max(...series)
+ c.beginPath();series.forEach((n,i)=>c.lineTo(i*900/Math.max(1,series.length-1),155-140*(n-lo)/Math.max(.01,hi-lo)))
+ c.strokeStyle='#ffd17b';c.lineWidth=4;c.stroke()
+}
+async function refresh(){
+ if(busy)return
+ try{const fresh=await api({action:'state'});if(busy)return;x=fresh;active=true;$('info').textContent='MT5 Demo connected • '+x.name
+ $('sym').textContent=x.name+' · Gold';$('status').textContent='Quote age '+Math.round(x.age)+'s'
+ $('eq').textContent=x.equity.toFixed(2)+' '+x.unit;$('bal').textContent=x.balance.toFixed(2);totals();draw()
+ $('list').textContent=x.positions.length?'':'No open positions'
+ for(let p of x.positions){let a=document.createElement('article'),b=document.createElement('button');a.textContent=p.side+' '+p.volume+' @ '+p.entry+' • '+p.pnl.toFixed(2)+'\nSL '+p.sl+'   TP '+p.tp;b.textContent='Close';b.onclick=()=>preview(p.side,p.id);a.append(b);$('list').append(a)}
+ for(let s of ['buy','sell']){$(s).disabled=x.age>=15||!!x.positions.length;$(s).innerText=s.toUpperCase()+'\n'+x[s==='buy'?'ask':'bid'].toFixed(3)}
+ }catch(e){if(busy)return;active=false;$('info').textContent=e.message;$('status').textContent='Disconnected';$('buy').disabled=$('sell').disabled=true;reset(e.message)}
+}
+async function preview(side,id){
+ if(busy)return;busy=true;reset()
+ try{let risk=+$('risk').value,dist=+$('dist').value,rr=+$('rr').value,d={side,id,risk,dist,rr,action:'preview'}
+ let r=await api(d);plan={...d,key:r.key};$('msg').textContent=r.summary
+ $('confirm').hidden=$('cancel').hidden=false
+ }catch(e){reset(e.message)}finally{busy=false}
+}
+$('buy').onclick=()=>preview('BUY');$('sell').onclick=()=>preview('SELL')
+$('confirm').onclick=async()=>{
+ if(!plan||busy)return;busy=true;let p=plan;reset('Processing…')
+ try{reset((await api({...p,action:'execute'})).message)}
+ catch(e){reset(e.message+' • Check MT5 before retrying.')}finally{busy=false;refresh()}
+}
+async function poll(){if(document.hidden||polling||busy)return;polling=true;await refresh();polling=false}
+poll();setInterval(()=>{if(active)poll()},5000)
+</script>
