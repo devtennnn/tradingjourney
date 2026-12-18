@@ -9,6 +9,12 @@ export const HISTORY = {
   KXCPI: { n: 45, from: "2023", to: "2026", hot: { down: 8, n: 10, med: -6 }, cool: { up: 11, n: 13, med: 6 }, range30: 14 },
 };
 
+// FOMC: the market's favourite outcome was the actual decision 30 of 30 times (2023-05 to 2026-12), so there is no
+// "surprise" split. Gold direction after the statement was close to a coin flip; the size of the move is what is useful.
+// range30/range60 = median high-low in 2025-2026 (16 meetings; the press conference starts 30 minutes after the statement).
+// Stored as fed_hist (not history) so pages built before this field existed keep working.
+export const FED_HISTORY = { n: 30, from: "2023", to: "2026", right: 30, m30: { down: 17, up: 12 }, m60: { down: 17, up: 13 }, range30: 24, range60: 43, recent_n: 16 };
+
 export const SERIES = ["KXPAYROLLS", "KXCPI", "KXFEDDECISION"];
 
 const mid = (m) => {
@@ -66,7 +72,7 @@ export function build(series, ev) {
     const order = ["cut_big", "cut", "hold", "hike", "hike_big"];
     opts = opts.map((o) => ({ ...o, p: r3(o.p / s) })).sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
     const top = opts.reduce((a, o) => (o.p > a.p ? o : a), opts[0]);
-    row.payload = { ...row.payload, kind: "fed", options: opts, expected: top.key, expected_p: top.p };
+    row.payload = { ...row.payload, kind: "fed", options: opts, expected: top.key, expected_p: top.p, fed_hist: FED_HISTORY };
     return row;
   }
   const L = ms.filter((m) => m.strike_type === "greater" && m.floor_strike != null).map((m) => ({ k: +m.floor_strike, p: mid(m) })).sort((a, b) => a.k - b.k);
